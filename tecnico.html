@@ -1,0 +1,4055 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060a14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NEXUS Técnico" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='26' fill='%2306101f'%3ENX%3C/text%3E%3C/svg%3E" />
+  <title>NEXUS · App Técnico en Terreno (Offline-First)</title>
+  <link rel="stylesheet" href="erp-ui.css" />
+  <style>
+    /* --- Override shell escritorio para experiencia App Móvil pura --- */
+    body {
+      display: block;
+      min-height: 100dvh;
+      padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- Header fijo superior --- */
+    .m-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 11, 21, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    html[data-theme="light"] .m-header { background: rgba(255, 255, 255, 0.92); }
+
+    .m-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .m-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .m-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .m-brand-text { min-width: 0; }
+    .m-brand-text strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+    .m-brand-text span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+      margin-top: 1px;
+    }
+
+    .m-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--ok);
+      cursor: pointer;
+    }
+    .net-pill.offline {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.16);
+      color: var(--danger);
+    }
+    .net-pill.syncing {
+      border-color: rgba(245, 158, 11, 0.48);
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warn);
+    }
+    .net-pill.local {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+    .net-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .net-pill.syncing .net-dot { animation: nexusPulseDot 1s infinite; }
+
+    /* --- Toast reposicionado sobre barra inferior --- */
+    .erp-toast {
+      left: 14px;
+      right: 14px;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      max-width: 500px;
+      margin: 0 auto;
+      text-align: center;
+      border-left: 4px solid var(--accent);
+    }
+
+    /* --- Banner Offline / Cola / Borrador --- */
+    .sync-banner {
+      display: none;
+      margin: 12px 14px 0;
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: var(--text-main);
+    }
+    .sync-banner.show { display: flex; }
+    .sync-banner.info {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .sync-banner.danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.42);
+    }
+
+    /* --- Contenido de Vistas --- */
+    .m-view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      padding: 14px;
+      animation: nexusFadeUp 0.2s ease-out;
+    }
+    .m-view.active { display: flex; }
+
+    /* --- Selector de estado del técnico --- */
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      padding: 6px;
+      border-radius: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .st-pill-btn {
+      min-height: 40px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.14s;
+    }
+    .st-pill-btn.active-disp { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.45); color: var(--ok); }
+    .st-pill-btn.active-ruta { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); color: var(--warn); }
+    .st-pill-btn.active-terr { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+
+    /* --- Filtros tipo chips táctiles --- */
+    .chip-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .f-chip {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .f-chip.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--border-bright);
+      color: var(--accent);
+    }
+
+    /* --- Resumen KPI compacto 3 columnas --- */
+    .mini-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    .mini-kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 10px;
+      text-align: center;
+    }
+    .mini-kpi strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .mini-kpi span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    /* --- Tarjetas de Orden de Trabajo / Informe --- */
+    .ot-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+    .ot-card.is-critical { border-left: 4px solid var(--danger); }
+    .ot-card.is-high { border-left: 4px solid var(--warn); }
+    .ot-card.is-process { border-left: 4px solid var(--accent); }
+    .ot-card.is-queued { border-left: 4px solid var(--warn); background: rgba(245, 158, 11, 0.06); }
+    .ot-card.is-error { border-left: 4px solid var(--danger); background: rgba(244, 63, 94, 0.07); }
+    .ot-card.is-done { opacity: 0.72; border-left: 4px solid var(--ok); }
+
+    .ot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ot-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .ot-client {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .ot-eq {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ot-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .ot-note {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.38;
+    }
+    html[data-theme="light"] .ot-note { background: #f8fafc; }
+
+    .ot-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .ot-actions.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .ot-actions .btn-full { grid-column: 1 / -1; }
+    .btn-touch {
+      min-height: 46px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .btn-wa-m { color: #22c55e; border-color: rgba(34, 197, 94, 0.42); background: rgba(34, 197, 94, 0.1); }
+    .btn-ok-m { color: var(--ok); border-color: rgba(16, 185, 129, 0.42); background: rgba(16, 185, 129, 0.1); }
+    .btn-info-m { color: var(--accent); border-color: rgba(56, 189, 248, 0.42); background: rgba(56, 189, 248, 0.1); }
+    .btn-warn-m { color: var(--warn); border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.1); }
+
+    /* --- Formularios Móviles (16px evita zoom automático en iOS) --- */
+    .m-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .m-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .m-field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .m-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .m-input, .m-select, .m-textarea {
+      width: 100%;
+      min-height: 46px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .m-textarea { min-height: 92px; resize: vertical; line-height: 1.4; }
+    .m-input:focus, .m-select:focus, .m-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .mic-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-bright);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 30px;
+    }
+    .mic-btn.recording {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: nexusPulseDot 1.2s infinite;
+    }
+
+    /* --- Stepper Wizard 4 Pasos --- */
+    .wizard-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+    }
+    .w-step-btn {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: all 0.15s;
+    }
+    .w-step-btn .s-num { font-family: var(--font-mono); font-size: 12px; font-weight: 800; }
+    .w-step-btn.active { background: rgba(56, 189, 248, 0.16); border-color: var(--border-bright); color: var(--accent); }
+    .w-step-btn.done { color: var(--ok); }
+
+    .w-panel { display: none; flex-direction: column; gap: 13px; }
+    .w-panel.active { display: flex; }
+
+    .wizard-footer {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    /* --- Selector pills tipo visita / estado equipo --- */
+    .pill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .pill-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .tap-pill {
+      min-height: 42px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s;
+    }
+    .tap-pill.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+    .tap-pill.active-ok { background: rgba(16, 185, 129, 0.18); border-color: var(--ok); color: var(--ok); }
+    .tap-pill.active-warn { background: rgba(245, 158, 11, 0.18); border-color: var(--warn); color: var(--warn); }
+    .tap-pill.active-danger { background: rgba(244, 63, 94, 0.18); border-color: var(--danger); color: var(--danger); }
+
+    /* --- Timer Llegada / Salida --- */
+    .time-stamp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .time-box {
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    html[data-theme="light"] .time-box { background: #f8fafc; }
+
+    /* --- Acordeón Multi-Equipo --- */
+    .eq-acc { border: 1px solid var(--border-bright); border-radius: 15px; background: var(--bg-card); overflow: hidden; }
+    .eq-acc-head {
+      width: 100%;
+      padding: 13px 14px;
+      background: rgba(56, 189, 248, 0.08);
+      border: none;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .eq-acc-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .eq-acc-title strong { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eq-acc-title span { font-size: 11.5px; color: var(--text-muted); font-family: var(--font-mono); }
+    .eq-acc-body { display: none; flex-direction: column; gap: 12px; padding: 14px; border-top: 1px solid var(--border); }
+    .eq-acc.open .eq-acc-body { display: flex; }
+    .eq-chev { transition: transform 0.2s; font-size: 14px; color: var(--accent); flex-shrink: 0; }
+    .eq-acc.open .eq-chev { transform: rotate(180deg); }
+
+    /* --- Checklist táctil OK / OBS / N/A --- */
+    .m-chk-list { display: flex; flex-direction: column; gap: 8px; }
+    .m-chk-item {
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .m-chk-item.is-ok { border-color: rgba(16, 185, 129, 0.42); background: rgba(16, 185, 129, 0.07); }
+    .m-chk-item.is-obs { border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.08); }
+    .m-chk-txt { font-size: 13.5px; font-weight: 500; line-height: 1.35; }
+    .m-chk-btns { display: grid; grid-template-columns: 1fr 1fr 1fr 40px; gap: 6px; }
+    .chk-big-btn {
+      min-height: 40px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chk-big-btn.act-ok { background: rgba(16, 185, 129, 0.24); border-color: var(--ok); color: var(--ok); }
+    .chk-big-btn.act-obs { background: rgba(244, 63, 94, 0.24); border-color: var(--danger); color: var(--danger); }
+    .chk-big-btn.act-na { background: rgba(148, 163, 184, 0.24); border-color: var(--text-muted); color: var(--text-main); }
+
+    .grid-2-m { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+    /* --- Cámara / Fotos WebP (3 slots dedicados) --- */
+    .photo-slot-card {
+      background: var(--bg-input);
+      border: 1px dashed var(--border-bright);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .photo-slot-card.filled { border-style: solid; border-color: rgba(16, 185, 129, 0.45); }
+    .photo-slot-preview {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(9, 14, 26, 0.65);
+      display: grid;
+      place-items: center;
+      position: relative;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+    html[data-theme="light"] .photo-slot-preview { background: #e2e8f0; }
+    .photo-slot-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-del-fab {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(244, 63, 94, 0.92);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cam-btn-row { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+
+    /* --- Toggles de cierre --- */
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      min-height: 48px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .toggle-card input { width: 22px; height: 22px; accent-color: var(--ok); flex-shrink: 0; }
+
+    /* --- Estrellas grandes --- */
+    .stars-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .star-btn {
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .star-btn.lit { background: rgba(245, 158, 11, 0.18); border-color: var(--warn); color: var(--warn); }
+
+    /* --- Firma Digital Móvil --- */
+    .sig-box-m {
+      background: #ffffff;
+      border: 2px dashed rgba(56, 189, 248, 0.65);
+      border-radius: 14px;
+      height: 168px;
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .sig-box-m canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .sig-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* --- Scanner QR --- */
+    .qr-viewport {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #020617;
+      border: 2px solid var(--border-bright);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .qr-viewport video { width: 100%; height: 100%; object-fit: cover; }
+    .qr-reticle {
+      position: absolute;
+      width: 62%;
+      aspect-ratio: 1 / 1;
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+      box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.42);
+      pointer-events: none;
+    }
+
+    /* --- Bottom Navigation Bar --- */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 540px;
+      height: calc(68px + env(safe-area-inset-bottom));
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      background: rgba(7, 11, 21, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      z-index: 50;
+    }
+    html[data-theme="light"] .bottom-nav { background: rgba(255, 255, 255, 0.96); }
+
+    .bnav-btn {
+      position: relative;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .bnav-btn svg { width: 21px; height: 21px; }
+    .bnav-btn.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .bnav-btn.cta { color: #06101f; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+    .bnav-btn.cta.active { filter: brightness(1.06); }
+    .bnav-badge {
+      position: absolute;
+      top: 4px;
+      right: 18%;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      place-items: center;
+    }
+    .bnav-badge.warn { background: var(--warn); color: #0f172a; }
+    .bnav-badge.show { display: grid; }
+
+    /* --- Sheets / Modales Móviles --- */
+    .m-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .m-modal.open { display: flex; }
+    .m-modal.center { align-items: center; }
+    .m-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-bright);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: var(--shadow-pop);
+    }
+    .m-sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .m-sheet-head h3 { font-size: 16.5px; font-weight: 700; }
+    .m-close-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .sync-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .sync-stat { padding: 10px 12px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--border); }
+    .sync-stat span { display: block; font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .sync-stat strong { display: block; font-size: 13.5px; font-family: var(--font-mono); margin-top: 2px; }
+
+    .tech-pick-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    .tech-pick-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s;
+    }
+    .tech-pick-card:hover, .tech-pick-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .t-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .t-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Firma fullscreen */
+    .sig-full-modal .m-sheet { max-width: 100%; height: 92dvh; max-height: 92dvh; }
+    .sig-full-box {
+      flex: 1;
+      min-height: 280px;
+      background: #ffffff;
+      border: 2px dashed rgba(56, 189, 248, 0.7);
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .sig-full-box canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    .part-mini-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+    }
+    .mini-tag.ok { background: rgba(16, 185, 129, 0.14); color: var(--ok); border-color: rgba(16, 185, 129, 0.3); }
+    .mini-tag.warn { background: rgba(245, 158, 11, 0.14); color: var(--warn); border-color: rgba(245, 158, 11, 0.3); }
+    .mini-tag.danger { background: rgba(244, 63, 94, 0.14); color: var(--danger); border-color: rgba(244, 63, 94, 0.3); }
+
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--warn);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      border-radius: 16px;
+      border: 1px dashed var(--border-strong);
+      color: var(--text-muted);
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .success-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--ok);
+      color: var(--ok);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      margin: 4px auto;
+    }
+    .success-icon.warn { background: rgba(245, 158, 11, 0.18); border-color: var(--warn); color: var(--warn); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Móvil -->
+    <header class="m-header">
+      <div class="m-brand" id="btnOpenTechPicker" title="Cambiar perfil de técnico">
+        <div class="m-logo" id="hdrAvatar">NX</div>
+        <div class="m-brand-text">
+          <strong id="hdrTechName">Seleccionar Técnico</strong>
+          <span id="hdrSubText">Toca para elegir tu perfil</span>
+        </div>
+      </div>
+      <div class="m-header-actions">
+        <a href="consulta_tecnico.html" class="btn btn-sm" style="min-height:32px;padding:4px 8px;font-size:11.5px;text-decoration:none;" title="Consultar servicios cerrados por N° de servicio">Cerrados</a>
+        <button type="button" class="net-pill" id="netPill" title="Ver estado sin señal y sincronización"><span class="net-dot"></span><span id="netText">En línea</span></button>
+        <button type="button" class="icon-btn" id="btnThemeMob" title="Cambiar tema" aria-label="Cambiar tema"></button>
+        <button type="button" class="icon-btn" id="btnMobLogout" title="Cerrar sesión" aria-label="Cerrar sesión"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+      </div>
+    </header>
+
+    <!-- Banner Cola Offline -->
+    <div class="sync-banner" id="offlineQueueBanner">
+      <span id="offlineQueueText"><strong>0</strong> pendiente(s) por subir</span>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button type="button" class="btn btn-sm" id="btnOpenQueueView">Ver</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnSyncQueue">Subir</button>
+      </div>
+    </div>
+
+    <!-- Banner Borrador Recuperado -->
+    <div class="sync-banner info" id="draftBanner">
+      <span id="draftBannerText">Tienes un informe en curso guardado en el celular.</span>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button type="button" class="btn btn-sm btn-primary" id="btnResumeDraft">Seguir</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnDiscardDraft">Borrar</button>
+      </div>
+    </div>
+
+    <!-- ================= VISTA 1: MIS ÓRDENES DE TRABAJO ================= -->
+    <main class="m-view active" id="view-ot">
+      <div class="status-strip">
+        <button type="button" class="st-pill-btn" data-my-status="Disponible">Disponible</button>
+        <button type="button" class="st-pill-btn" data-my-status="En Ruta">En Ruta</button>
+        <button type="button" class="st-pill-btn" data-my-status="En Terreno">En Terreno</button>
+      </div>
+
+      <div class="mini-kpi-row">
+        <div class="mini-kpi"><strong id="kpiHoy" style="color:var(--accent);">0</strong><span>Para Hoy</span></div>
+        <div class="mini-kpi"><strong id="kpiAbiertas" style="color:var(--warn);">0</strong><span>Abiertas</span></div>
+        <div class="mini-kpi"><strong id="kpiInfMes" style="color:var(--ok);">0</strong><span>Inf. este mes</span></div>
+      </div>
+
+      <div class="chip-row" id="otFilterChips">
+        <button type="button" class="f-chip active" data-ot-scope="MINE">Mis OT</button>
+        <button type="button" class="f-chip" data-ot-scope="TODAY">De Hoy</button>
+        <button type="button" class="f-chip" data-ot-scope="UNASSIGNED">Sin asignar</button>
+        <button type="button" class="f-chip" data-ot-scope="ALL">Todas abiertas</button>
+      </div>
+
+      <input type="search" id="otSearchInput" class="m-input" placeholder="Buscar OT, cliente, sucursal o equipo..." />
+      <div id="otCardsList" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </main>
+
+    <!-- ================= VISTA 2: WIZARD INFORME TÉCNICO ================= -->
+    <main class="m-view" id="view-report">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:800;" id="wizTitle">Nuevo Informe Técnico</h2>
+          <span style="font-size:11.5px;color:var(--text-muted);" id="wizDraftStamp">Guardado local automático activo</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" id="btnResetWizard">Limpiar</button>
+      </div>
+
+      <div class="wizard-steps">
+        <button type="button" class="w-step-btn active" data-step="1"><span class="s-num">1</span><span>Visita</span></button>
+        <button type="button" class="w-step-btn" data-step="2"><span class="s-num">2</span><span>Equipos</span></button>
+        <button type="button" class="w-step-btn" data-step="3"><span class="s-num">3</span><span>Fotos</span></button>
+        <button type="button" class="w-step-btn" data-step="4"><span class="s-num">4</span><span>Firma</span></button>
+      </div>
+
+      <!-- PASO 1 -->
+      <section class="w-panel active" id="step-1">
+        <div class="m-card">
+          <div class="m-field">
+            <label>Vincular Orden de Trabajo (Opcional)</label>
+            <select id="wOtSelect" class="m-select"></select>
+          </div>
+          <div class="m-field">
+            <label>Cliente / Sucursal *</label>
+            <input type="text" id="wCliente" class="m-input" list="mClientesDL" placeholder="Ej: Hiper Lider San Felipe" />
+            <datalist id="mClientesDL"></datalist>
+          </div>
+          <div class="m-field">
+            <label>Técnico Ejecutor *</label>
+            <input type="text" id="wTecnico" class="m-input" list="mTecnicosDL" placeholder="Tu nombre completo" />
+            <datalist id="mTecnicosDL"></datalist>
+          </div>
+          <div class="m-field">
+            <label>Tipo de Visita</label>
+            <div class="pill-grid cols-3" id="wTipoPills">
+              <button type="button" class="tap-pill active" data-tipo="Correctivo">Correctivo</button>
+              <button type="button" class="tap-pill" data-tipo="Preventivo">Preventivo</button>
+              <button type="button" class="tap-pill" data-tipo="Instalación">Instalación</button>
+              <button type="button" class="tap-pill" data-tipo="Garantía">Garantía</button>
+              <button type="button" class="tap-pill" data-tipo="Diagnóstico">Diagnóstico</button>
+            </div>
+          </div>
+          <div class="m-field">
+            <label>Fecha y N° Informe</label>
+            <div class="grid-2-m">
+              <input type="date" id="wFecha" class="m-input mono" />
+              <input type="text" id="wCodigo" class="m-input mono" placeholder="INF-1001" />
+            </div>
+          </div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-field-head">
+            <strong style="font-size:13.5px;">Control de Horario</strong>
+            <span class="mini-tag" id="wHorasBadge">1.5 hrs</span>
+          </div>
+          <div class="time-stamp-row">
+            <div class="time-box">
+              <span style="font-size:11px;color:var(--text-muted);font-weight:700;">LLEGADA</span>
+              <input type="time" id="wHoraIni" class="m-input mono" value="09:00" />
+              <button type="button" class="btn btn-sm btn-info-m" id="btnStampLlegada">Marcar ahora</button>
+            </div>
+            <div class="time-box">
+              <span style="font-size:11px;color:var(--text-muted);font-weight:700;">SALIDA</span>
+              <input type="time" id="wHoraFin" class="m-input mono" value="10:30" />
+              <button type="button" class="btn btn-sm btn-ok-m" id="btnStampSalida">Marcar ahora</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 2 -->
+      <section class="w-panel" id="step-2">
+        <div class="m-card" style="gap:9px;">
+          <div class="m-field-head">
+            <strong style="font-size:13.5px;">Agregar equipo al servicio</strong>
+            <span class="mini-tag ok" id="wEqCountTag">1 eq.</span>
+          </div>
+          <select id="wEqPicker" class="m-select"></select>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7px;">
+            <button type="button" class="btn btn-sm btn-info-m" style="min-height:42px;" id="btnWAddPM">+ Parque PM</button>
+            <button type="button" class="btn btn-sm btn-ok-m" style="min-height:42px;" id="btnWScanQR">Leer QR</button>
+            <button type="button" class="btn btn-sm btn-primary" style="min-height:42px;" id="btnWAddManual">+ Manual</button>
+          </div>
+        </div>
+
+        <div id="wEquiposList" style="display:flex;flex-direction:column;gap:11px;"></div>
+
+        <div class="m-card">
+          <div class="m-field-head">
+            <strong style="font-size:13.5px;">Repuestos usados (Bodega MM)</strong>
+            <span class="mini-tag" id="wPartsCountTag">0</span>
+          </div>
+          <div id="wPartsExistingBox" style="display:none;flex-direction:column;gap:6px;"></div>
+          <select id="wPartSelect" class="m-select"></select>
+          <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;">
+            <input type="number" id="wPartQty" class="m-input mono" min="1" value="1" />
+            <button type="button" class="btn btn-info-m btn-touch" id="btnWAddPart">+ Agregar repuesto</button>
+          </div>
+          <div id="wPartsNewList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <span style="font-size:11px;color:var(--text-muted);" id="wPartHint">Si estás sin señal, el descuento de Bodega MM se aplica automáticamente apenas se suba el informe.</span>
+        </div>
+      </section>
+
+      <!-- PASO 3 -->
+      <section class="w-panel" id="step-3">
+        <div class="m-card" style="gap:6px;">
+          <div class="m-field-head">
+            <strong style="font-size:14px;">Evidencia Fotográfica (Máx. 3)</strong>
+            <span class="mini-tag ok" id="wPhotoWeightTag">0 KB</span>
+          </div>
+          <span style="font-size:12px;color:var(--text-muted);">Las fotos se comprimen a WebP y se guardan en el almacenamiento local del celular (IndexedDB) hasta subirse.</span>
+        </div>
+        <div id="wPhotoSlots" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </section>
+
+      <!-- PASO 4 -->
+      <section class="w-panel" id="step-4">
+        <div class="m-card">
+          <div class="m-field">
+            <label>Estado Global del Servicio</label>
+            <div class="pill-grid" id="wGlobalStatePills">
+              <button type="button" class="tap-pill active-ok" data-gstate="Operativo">Operativo 100%</button>
+              <button type="button" class="tap-pill" data-gstate="Operativo con Observaciones">Con Observaciones</button>
+              <button type="button" class="tap-pill" data-gstate="En Espera Repuesto">Espera Repuesto</button>
+              <button type="button" class="tap-pill" data-gstate="Fuera de Servicio">Fuera de Servicio</button>
+            </div>
+          </div>
+
+          <div class="m-field">
+            <div class="m-field-head">
+              <label>Recomendaciones / Obs. Generales</label>
+              <button type="button" class="mic-btn" data-dictate="wRecomendaciones">Dictar</button>
+            </div>
+            <textarea id="wRecomendaciones" class="m-textarea" placeholder="Ej: Mantener limpieza semanal de filtros, próxima preventiva en 90 días..."></textarea>
+          </div>
+        </div>
+
+        <div class="m-card" style="gap:8px;">
+          <strong style="font-size:13.5px;">Validación General de Cierre</strong>
+          <label class="toggle-card"><span>Pruebas de seguridad (gas/eléctrica) OK</span><input type="checkbox" id="wChkSeguridad" checked /></label>
+          <label class="toggle-card"><span>Temperatura / parámetros calibrados</span><input type="checkbox" id="wChkParametros" checked /></label>
+          <label class="toggle-card"><span>Revisión mecánica, sellos y fugas OK</span><input type="checkbox" id="wChkMecanica" checked /></label>
+          <label class="toggle-card"><span>Área de trabajo limpia y ordenada</span><input type="checkbox" id="wChkLimpieza" checked /></label>
+          <label class="toggle-card"><span>Equipos probados con personal local</span><input type="checkbox" id="wChkPruebaOp" checked /></label>
+          <label class="toggle-card"><span>Recomendaciones de uso entregadas</span><input type="checkbox" id="wChkCapacitacion" checked /></label>
+        </div>
+
+        <div class="m-card">
+          <div class="m-field">
+            <label>Recepcionado por (Nombre y Cargo) *</label>
+            <input type="text" id="wReceptor" class="m-input" placeholder="Ej: María Soto · Jefa de Local" />
+          </div>
+          <div class="m-field">
+            <label>RUT Receptor (Opcional)</label>
+            <input type="text" id="wReceptorRut" class="m-input mono" placeholder="Ej: 15.234.567-K" />
+            <span id="wRutFeedback" style="font-size:11.5px;font-weight:700;"></span>
+          </div>
+          <div class="m-field">
+            <label>Evaluación del Cliente</label>
+            <div class="stars-row" id="wStarsRow">
+              <button type="button" class="star-btn lit" data-star="1">★</button>
+              <button type="button" class="star-btn lit" data-star="2">★</button>
+              <button type="button" class="star-btn lit" data-star="3">★</button>
+              <button type="button" class="star-btn lit" data-star="4">★</button>
+              <button type="button" class="star-btn lit" data-star="5">★</button>
+            </div>
+          </div>
+
+          <div class="m-field">
+            <div class="m-field-head">
+              <label>Firma de Conformidad Cliente</label>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-sm btn-info-m" id="btnExpandSig">Ampliar</button>
+                <button type="button" class="btn btn-sm" id="btnClearSigM">Limpiar</button>
+              </div>
+            </div>
+            <div class="sig-box-m">
+              <canvas id="mSigCanvas"></canvas>
+              <div class="sig-placeholder" id="mSigHint">Firme aquí con el dedo</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="m-card" style="gap:8px;">
+          <label class="toggle-card" id="wSyncPmWrap" style="display:none;">
+            <span>Actualizar <strong>N° Serie, Modelo y Estado</strong> en PM</span>
+            <input type="checkbox" id="wSyncPm" checked />
+          </label>
+          <label class="toggle-card" id="wCloseOtWrap" style="display:none;">
+            <span>Marcar OT vinculada como <strong>Finalizada</strong></span>
+            <input type="checkbox" id="wCloseOt" checked />
+          </label>
+        </div>
+      </section>
+
+      <div class="wizard-footer">
+        <button type="button" class="btn btn-touch" id="btnWizPrev">← Atrás</button>
+        <button type="button" class="btn btn-primary btn-touch" id="btnWizNext">Siguiente →</button>
+      </div>
+    </main>
+
+    <!-- ================= VISTA 3: SCANNER QR Y EQUIPOS ================= -->
+    <main class="m-view" id="view-qr">
+      <div class="m-card">
+        <div class="m-field-head">
+          <div>
+            <h2 style="font-size:17px;font-weight:800;">Escáner QR de Equipos</h2>
+            <span style="font-size:12px;color:var(--text-muted);">Apunta la cámara al sticker QR impreso desde PM.</span>
+          </div>
+        </div>
+        <div class="qr-viewport" id="qrViewport">
+          <video id="qrVideo" playsinline muted style="display:none;"></video>
+          <div class="qr-reticle" id="qrReticle" style="display:none;"></div>
+          <div id="qrIdleMsg" style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">
+            Presiona "Activar Cámara" para escanear un código QR o busca abajo por código / N° serie.
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-primary btn-touch" id="btnStartQR">Activar Cámara</button>
+          <button type="button" class="btn btn-touch" id="btnStopQR" disabled>Detener</button>
+        </div>
+        <span id="qrSupportMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+      </div>
+
+      <div class="m-card">
+        <div class="m-field">
+          <label>Buscar Equipo por Código, Serie o Local</label>
+          <input type="search" id="qrSearchInput" class="m-input" placeholder="Ej: EQ-101, SN-8841 o Lider..." />
+        </div>
+        <div id="qrResultsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </main>
+
+    <!-- ================= VISTA 4: HISTORIAL + PENDIENTES OFFLINE ================= -->
+    <main class="m-view" id="view-history">
+      <div id="pendingSectionWrap" style="display:none;flex-direction:column;gap:10px;">
+        <div class="section-kicker">
+          <span id="pendingSectionTitle">Pendientes en tu celular (0)</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btnSyncAllFromHist">Subir todo</button>
+        </div>
+        <div id="pendingQueueList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div style="height:1px;background:var(--border);margin:4px 0;"></div>
+      </div>
+
+      <div class="m-field-head">
+        <h2 style="font-size:18px;font-weight:800;">Informes Sincronizados</h2>
+        <span class="mini-tag" id="histCountTag">0</span>
+      </div>
+      <div class="chip-row" id="histFilterChips">
+        <button type="button" class="f-chip active" data-hist-scope="MINE">Solo míos</button>
+        <button type="button" class="f-chip" data-hist-scope="TODAY">Hoy</button>
+        <button type="button" class="f-chip" data-hist-scope="ALL">Todos</button>
+      </div>
+      <input type="search" id="histSearchInput" class="m-input" placeholder="Buscar informe, OT, cliente o serie..." />
+      <div id="histCardsList" style="display:flex;flex-direction:column;gap:11px;"></div>
+    </main>
+  </div>
+
+  <!-- Barra de Navegación Inferior Fija -->
+  <nav class="bottom-nav">
+    <button type="button" class="bnav-btn active" data-nav="ot">
+      <span class="bnav-badge" id="navOtBadge">0</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Mis OT</span>
+    </button>
+    <button type="button" class="bnav-btn cta" data-nav="report">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Informe</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="qr">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6M20 20v0"/></svg>
+      <span>QR / Eq.</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="history">
+      <span class="bnav-badge warn" id="navHistBadge">0</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Historial</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: CENTRO DE SINCRONIZACIÓN Y MODO SIN SEÑAL -->
+  <div class="m-modal" id="modalSyncCenter">
+    <div class="m-sheet">
+      <div class="m-sheet-head">
+        <h3>Estado Sin Señal y Respaldo</h3>
+        <button type="button" class="m-close-btn" data-mclose="modalSyncCenter">&times;</button>
+      </div>
+      <div class="sync-stat-grid">
+        <div class="sync-stat"><span>Conexión Actual</span><strong id="scNetVal">En línea</strong></div>
+        <div class="sync-stat"><span>App Offline (SW)</span><strong id="scSwVal">Verificando...</strong></div>
+        <div class="sync-stat"><span>Pendientes por Subir</span><strong id="scQueueVal">0 inf · 0 acc</strong></div>
+        <div class="sync-stat"><span>Almacenamiento Usado</span><strong id="scStorageVal">--</strong></div>
+        <div class="sync-stat" style="grid-column:1/-1;">
+          <span>Última Copia de Datos (OT / Equipos / Checklists / Repuestos)</span>
+          <strong id="scCatVal">Nunca</strong>
+        </div>
+      </div>
+
+      <label class="toggle-card">
+        <span><strong>Subir automáticamente</strong> apenas vuelva la señal</span>
+        <input type="checkbox" id="chkAutoSync" checked />
+      </label>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-primary btn-touch" id="btnScSyncNow">Subir pendientes ahora</button>
+        <button type="button" class="btn btn-info-m btn-touch" id="btnScRefreshCats">Actualizar catálogos para terreno</button>
+        <button type="button" class="btn btn-touch" id="btnScBackupJSON">Descargar respaldo (.json)</button>
+      </div>
+
+      <div class="ot-note" style="font-size:11.5px;">
+        Mientras veas informes pendientes, <strong>no borres los datos del navegador</strong>. Tus fotos, firmas y textos quedan guardados en este celular (IndexedDB) y se suben sin duplicarse al recuperar conexión.
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SELECCIONAR PERFIL DE TÉCNICO -->
+  <div class="m-modal" id="modalTechPicker">
+    <div class="m-sheet">
+      <div class="m-sheet-head">
+        <h3>¿Quién está usando la App?</h3>
+        <button type="button" class="m-close-btn" data-mclose="modalTechPicker">&times;</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);">Elige tu nombre para ver tus OT asignadas y firmar automáticamente tus informes. Queda guardado en tu celular.</p>
+      <div class="tech-pick-grid" id="techPickList"></div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;">
+        <input type="text" id="manualTechNameInp" class="m-input" placeholder="O escribe tu nombre..." />
+        <button type="button" class="btn btn-primary" id="btnSetManualTech">Usar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FIRMA PANTALLA COMPLETA -->
+  <div class="m-modal sig-full-modal" id="modalSigFull">
+    <div class="m-sheet">
+      <div class="m-sheet-head">
+        <h3>Firma del Cliente (Pantalla Completa)</h3>
+        <button type="button" class="m-close-btn" data-mclose="modalSigFull">&times;</button>
+      </div>
+      <div class="sig-full-box">
+        <canvas id="fullSigCanvas"></canvas>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:10px;">
+        <button type="button" class="btn btn-touch" id="btnClearFullSig">Limpiar</button>
+        <button type="button" class="btn btn-primary btn-touch" id="btnApplyFullSig">Listo · Usar firma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ÉXITO POST-ENVÍO -->
+  <div class="m-modal center" id="modalSuccess">
+    <div class="m-sheet" style="text-align:center;">
+      <div class="success-icon" id="sucIcon">✓</div>
+      <h3 id="sucTitle" style="font-size:19px;">Informe Guardado</h3>
+      <p id="sucSub" style="font-size:13px;color:var(--text-muted);"></p>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px;">
+        <button type="button" class="btn btn-wa-m btn-touch" id="btnSucWA">Enviar Resumen por WhatsApp</button>
+        <button type="button" class="btn btn-info-m btn-touch" id="btnSucPDF">Ver / Compartir PDF</button>
+        <button type="button" class="btn btn-primary btn-touch" id="btnSucDone">Volver a Mis OT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALLE DE INFORME -->
+  <div class="m-modal" id="modalInfView">
+    <div class="m-sheet">
+      <div class="m-sheet-head">
+        <h3 id="ivTitle">Informe Técnico</h3>
+        <button type="button" class="m-close-btn" data-mclose="modalInfView">&times;</button>
+      </div>
+      <div id="ivBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-wa-m btn-touch" id="btnIvWA">WhatsApp</button>
+        <button type="button" class="btn btn-info-m btn-touch" id="btnIvPDF">PDF</button>
+        <button type="button" class="btn btn-primary btn-touch" id="btnIvEdit">Editar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + Núcleo Compartido -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="erp-core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof ERP === "undefined") {
+        alert("No se pudo cargar erp-core.js. Verifica que esté en la misma carpeta que tecnico.html.");
+        return;
+      }
+
+      ERP.init("CS");
+
+      const isCloudTarget = () =>
+        ERP.getMode() === "CLOUD" ||
+        (typeof ERP_CONFIG !== "undefined" && Boolean(ERP_CONFIG && ERP_CONFIG.firebase && ERP_CONFIG.firebase.apiKey));
+
+      if (!isCloudTarget()) {
+        await ERP.seedDemoIfEmpty();
+      }
+
+      const KEY_TECH = "nexus_tech_profile_v1";
+      const KEY_DRAFT_LEGACY = "nexus_tech_draft_v1";
+      const KEY_DRAFT_LITE = "nexus_tech_draft_lite_v1";
+      const KEY_QUEUE_LEGACY = "nexus_tech_offline_queue_v1";
+      const CATALOG_NAMES = ["cs_tecnicos", "pm_ordenes", "pm_equipos", "pm_checklists", "mm_materiales", "sd_clientes", "cs_informes"];
+
+      // =====================================================================
+      // CAPA OFFLINE-FIRST (IndexedDB + respaldo de texto en localStorage)
+      // =====================================================================
+      const OfflineDB = (() => {
+        const DB_NAME = "nexus_tech_offline_db_v1";
+        const DB_VER = 1;
+        let dbPromise = null;
+        const memFallback = { kv: {}, catalogs: {}, queue_informes: {}, queue_actions: {} };
+
+        function open() {
+          if (dbPromise) return dbPromise;
+          if (!("indexedDB" in window)) return Promise.resolve(null);
+          dbPromise = new Promise((resolve) => {
+            try {
+              const req = indexedDB.open(DB_NAME, DB_VER);
+              req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv", { keyPath: "key" });
+                if (!db.objectStoreNames.contains("catalogs")) db.createObjectStore("catalogs", { keyPath: "name" });
+                if (!db.objectStoreNames.contains("queue_informes")) db.createObjectStore("queue_informes", { keyPath: "txId" });
+                if (!db.objectStoreNames.contains("queue_actions")) db.createObjectStore("queue_actions", { keyPath: "actionId" });
+              };
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => resolve(null);
+            } catch {
+              resolve(null);
+            }
+          });
+          return dbPromise;
+        }
+
+        async function put(store, val) {
+          const db = await open();
+          if (!db) {
+            const k = store === "kv" ? val.key : store === "catalogs" ? val.name : store === "queue_informes" ? val.txId : val.actionId;
+            memFallback[store][k] = val;
+            return true;
+          }
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(store, "readwrite");
+              tx.objectStore(store).put(val);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch { resolve(false); }
+          });
+        }
+
+        async function get(store, key) {
+          const db = await open();
+          if (!db) return memFallback[store][key] || null;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(store, "readonly");
+              const req = tx.objectStore(store).get(key);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => resolve(null);
+            } catch { resolve(null); }
+          });
+        }
+
+        async function del(store, key) {
+          const db = await open();
+          if (!db) { delete memFallback[store][key]; return true; }
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(store, "readwrite");
+              tx.objectStore(store).delete(key);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch { resolve(false); }
+          });
+        }
+
+        async function getAll(store) {
+          const db = await open();
+          if (!db) return Object.values(memFallback[store]);
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(store, "readonly");
+              const req = tx.objectStore(store).getAll();
+              req.onsuccess = () => resolve(req.result || []);
+              req.onerror = () => resolve([]);
+            } catch { resolve([]); }
+          });
+        }
+
+        return {
+          open,
+          getKV: async (key, fallback = null) => { const r = await get("kv", key); return r ? r.value : fallback; },
+          setKV: (key, value) => put("kv", { key, value, updatedAt: new Date().toISOString() }),
+          delKV: (key) => del("kv", key),
+          saveCatalog: (name, rows) => put("catalogs", { name, rows, updatedAt: new Date().toISOString() }),
+          getAllCatalogs: () => getAll("catalogs"),
+          saveQueuedInf: (job) => put("queue_informes", job),
+          delQueuedInf: (txId) => del("queue_informes", txId),
+          getAllQueuedInf: () => getAll("queue_informes"),
+          saveQueuedAct: (act) => put("queue_actions", act),
+          delQueuedAct: (actionId) => del("queue_actions", actionId),
+          getAllQueuedAct: () => getAll("queue_actions")
+        };
+      })();
+
+      // =====================================================================
+      // SERVICE WORKER (HTTPS / localhost)
+      // =====================================================================
+      let swStateLabel = "No disponible";
+      async function registerOfflineSW() {
+        const isSecure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+        if (!("serviceWorker" in navigator)) { swStateLabel = "Sin soporte"; return; }
+        if (!isSecure) { swStateLabel = "Requiere HTTPS"; return; }
+        try {
+          const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+          swStateLabel = reg.active ? "Listo sin señal" : "Instalando caché...";
+          reg.addEventListener("updatefound", () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", () => {
+              if (nw.state === "activated") { swStateLabel = "Listo sin señal"; updateSyncCenterModal(); }
+            });
+          });
+        } catch {
+          swStateLabel = "No registrado (sw.js)";
+        }
+      }
+
+      // =====================================================================
+      // ESTADO EN MEMORIA
+      // =====================================================================
+      let tecnicosRaw = [];
+      let ordenesPMRaw = [];
+      let tecnicos = [];
+      let ordenesPM = [];
+      let equiposPM = [];
+      let checklistsPM = [];
+      let materialesMM = [];
+      let informes = [];
+      let clientesSD = [];
+
+      let queuedInformes = [];
+      let queuedActions = [];
+      let settings = { autoSync: true, lastCatalogSync: "" };
+      let isSyncing = false;
+      let syncInterval = null;
+      let swPromptShown = false;
+
+      let activeTech = loadJSON(KEY_TECH, null);
+      let activeNav = "ot";
+      let otScope = "MINE";
+      let histScope = "MINE";
+      let wizStep = 1;
+      let editingInfId = "";
+      let editingQueueTxId = "";
+      let openEqIndex = 0;
+
+      let wiz = createFreshWizState();
+      let draftTimer = null;
+      let qrStream = null;
+      let qrScanRaf = null;
+      let lastSavedInf = null;
+      let currentViewInf = null;
+      let currentViewIsQueue = false;
+      let activeSpeechRec = null;
+      let qrAddMode = false;
+
+      const PHOTO_LABELS = ["1. Antes / Falla", "2. Proceso / Placa", "3. Después / Terminado"];
+      const SUN_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      const MOON_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+
+      // --- Helpers ---
+      function loadJSON(key, fallback) {
+        try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      }
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; }
+      }
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+      function nowTimeHHMM() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+      function formatShortDT(iso) {
+        if (!iso) return "Nunca";
+        try { return new Date(iso).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+        catch { return iso; }
+      }
+      function genTxId(prefix = "inf_mob") {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+      function withTimeout(promise, ms = 12000, msg = "Tiempo de espera agotado (señal débil)") {
+        return new Promise((resolve, reject) => {
+          const t = setTimeout(() => reject(new Error(msg)), ms);
+          Promise.resolve(promise)
+            .then((v) => { clearTimeout(t); resolve(v); })
+            .catch((err) => { clearTimeout(t); reject(err); });
+        });
+      }
+      function isFirestoreReady() {
+        if (ERP.getMode() !== "CLOUD") return false;
+        if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return false;
+        if (typeof ERP.getCurrentUser === "function" && !ERP.getCurrentUser()) return false;
+        return true;
+      }
+      function diffDays(dateStr) {
+        if (!dateStr) return null;
+        const h = new Date(todayISO() + "T00:00:00");
+        const t = new Date(dateStr + "T00:00:00");
+        return Math.ceil((t - h) / (1000 * 60 * 60 * 24));
+      }
+      function getInitials(name) {
+        return String(name || "TC").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "TC";
+      }
+      function cleanRut(rut) { return String(rut || "").replace(/[^0-9kK]/g, "").toUpperCase(); }
+      function formatRut(rut) {
+        const c = cleanRut(rut);
+        if (c.length < 2) return c;
+        return c.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + c.slice(-1);
+      }
+      function validateRut(rut) {
+        const c = cleanRut(rut);
+        if (c.length < 7) return false;
+        const body = c.slice(0, -1), dv = c.slice(-1);
+        if (!/^\d+$/.test(body)) return false;
+        let sum = 0, mul = 2;
+        for (let i = body.length - 1; i >= 0; i--) { sum += Number(body[i]) * mul; mul = mul === 7 ? 2 : mul + 1; }
+        const rem = 11 - (sum % 11);
+        const exp = rem === 11 ? "0" : rem === 10 ? "K" : String(rem);
+        return dv === exp;
+      }
+      function vibrate(ms = 18) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
+      function openWA(msg, phone = "") {
+        let d = String(phone || "").replace(/\D/g, "");
+        if (d.length === 9 && d.startsWith("9")) d = "56" + d;
+        window.open(d ? `https://wa.me/${d}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+      }
+      function estimateJobKB(job) {
+        try { return Math.max(1, Math.round(JSON.stringify(job).length / 1024)); } catch { return 1; }
+      }
+
+      // --- Aplicar acciones pendientes de forma optimista ---
+      function applyOptimisticActions() {
+        ordenesPM = ordenesPMRaw.map(o => ({ ...o }));
+        tecnicos = tecnicosRaw.map(t => ({ ...t }));
+
+        queuedActions.forEach(a => {
+          if (a.type === "ot_start") {
+            const idx = ordenesPM.findIndex(o => String(o.id) === String(a.payload.otId));
+            if (idx >= 0) {
+              ordenesPM[idx].estado = "En Proceso";
+              ordenesPM[idx].tecnico = a.payload.tecnico || ordenesPM[idx].tecnico;
+              ordenesPM[idx].tecnicoId = a.payload.tecnicoId || ordenesPM[idx].tecnicoId;
+            }
+            if (a.payload.tecnicoId) {
+              const ti = tecnicos.findIndex(t => String(t.id) === String(a.payload.tecnicoId));
+              if (ti >= 0) tecnicos[ti].estado = "En Terreno";
+            }
+          } else if (a.type === "tech_status") {
+            const ti = tecnicos.findIndex(t => String(t.id) === String(a.payload.techId));
+            if (ti >= 0) tecnicos[ti].estado = a.payload.estado;
+          }
+        });
+
+        queuedInformes.forEach(job => {
+          if (job.closeOt && job.payload && job.payload.otId && !job.editId) {
+            const idx = ordenesPM.findIndex(o => String(o.id) === String(job.payload.otId));
+            if (idx >= 0) ordenesPM[idx].estado = "Finalizada";
+          }
+        });
+      }
+
+      // --- Tema Claro / Oscuro ---
+      function syncThemeBtn() {
+        document.getElementById("btnThemeMob").innerHTML = ERP.getTheme() === "light" ? MOON_SVG : SUN_SVG;
+      }
+      syncThemeBtn();
+      document.getElementById("btnThemeMob").addEventListener("click", () => {
+        ERP.applyTheme(ERP.getTheme() === "light" ? "dark" : "light");
+        syncThemeBtn();
+      });
+
+      // --- Estado de Red / Cola Offline UI ---
+      function updateNetStatus() {
+        const online = navigator.onLine;
+        const pill = document.getElementById("netPill");
+        const txt = document.getElementById("netText");
+        pill.classList.remove("offline", "syncing", "local");
+
+        if (isSyncing) {
+          pill.classList.add("syncing");
+          txt.textContent = "Subiendo...";
+        } else if (!online) {
+          pill.classList.add("offline");
+          txt.textContent = "Sin señal";
+        } else if (isFirestoreReady()) {
+          txt.textContent = "Nube OK";
+        } else if (isCloudTarget()) {
+          pill.classList.add("offline");
+          txt.textContent = "Sin conexión";
+        } else {
+          pill.classList.add("local");
+          txt.textContent = "Local";
+        }
+        refreshQueueUI();
+      }
+
+      function refreshQueueUI() {
+        const totalInf = queuedInformes.length;
+        const totalAct = queuedActions.length;
+        const total = totalInf + totalAct;
+        const hasErr = queuedInformes.some(j => j.status === "error");
+
+        const ban = document.getElementById("offlineQueueBanner");
+        ban.classList.toggle("show", total > 0);
+        ban.classList.toggle("danger", hasErr);
+        if (total > 0) {
+          const parts = [];
+          if (totalInf) parts.push(`<strong>${totalInf}</strong> informe(s)`);
+          if (totalAct) parts.push(`<strong>${totalAct}</strong> estado(s)`);
+          document.getElementById("offlineQueueText").innerHTML = isSyncing
+            ? `Subiendo ${parts.join(" y ")} a la nube...`
+            : `${parts.join(" y ")} guardado(s) en el celular${hasErr ? " (revisar error)" : ""}.`;
+        }
+
+        const btnSync = document.getElementById("btnSyncQueue");
+        btnSync.disabled = isSyncing;
+        btnSync.textContent = isSyncing ? "..." : "Subir";
+
+        const navH = document.getElementById("navHistBadge");
+        navH.textContent = totalInf;
+        navH.classList.toggle("show", totalInf > 0);
+
+        if (activeNav === "history") renderPendingSection();
+        updateSyncCenterModal();
+      }
+
+      async function updateSyncCenterModal() {
+        if (!document.getElementById("modalSyncCenter").classList.contains("open")) return;
+        document.getElementById("scNetVal").textContent = !navigator.onLine ? "Sin señal (Offline)" : isFirestoreReady() ? "En línea (Firebase OK)" : isCloudTarget() ? "En línea (sin SDK)" : "Modo Local";
+        document.getElementById("scNetVal").style.color = (!navigator.onLine || (isCloudTarget() && !isFirestoreReady())) ? "var(--danger)" : "var(--ok)";
+        document.getElementById("scSwVal").textContent = swStateLabel;
+        document.getElementById("scQueueVal").textContent = `${queuedInformes.length} inf · ${queuedActions.length} acc`;
+        document.getElementById("scCatVal").textContent = settings.lastCatalogSync
+          ? `${formatShortDT(settings.lastCatalogSync)} (${ordenesPMRaw.length} OT · ${equiposPM.length} eq · ${materialesMM.length} rep)`
+          : "Aún sin copia local";
+        document.getElementById("chkAutoSync").checked = settings.autoSync !== false;
+
+        let storageTxt = "--";
+        try {
+          if (navigator.storage && navigator.storage.estimate) {
+            const est = await navigator.storage.estimate();
+            const mb = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+            storageTxt = `${mb} MB`;
+          } else {
+            const qKB = queuedInformes.reduce((a, j) => a + estimateJobKB(j), 0);
+            storageTxt = `~${qKB} KB en cola`;
+          }
+        } catch {}
+        document.getElementById("scStorageVal").textContent = storageTxt;
+      }
+
+      document.getElementById("netPill").addEventListener("click", () => {
+        openModal("modalSyncCenter");
+        updateSyncCenterModal();
+      });
+      document.getElementById("btnOpenQueueView").addEventListener("click", () => switchNav("history"));
+      document.getElementById("chkAutoSync").addEventListener("change", async (e) => {
+        settings.autoSync = e.target.checked;
+        await OfflineDB.setKV("settings", settings);
+        ERP.toast(settings.autoSync ? "Subida automática activada" : "Subida automática pausada");
+      });
+      document.getElementById("btnScSyncNow").addEventListener("click", () => processSyncQueue(true));
+      document.getElementById("btnScRefreshCats").addEventListener("click", async () => {
+        if (!navigator.onLine || !isFirestoreReady()) return ERP.toast("Necesitas señal para actualizar los catálogos", "warn");
+        const btn = document.getElementById("btnScRefreshCats");
+        btn.disabled = true; btn.textContent = "Descargando...";
+        try {
+          let okCount = 0;
+          for (const col of CATALOG_NAMES) {
+            const rows = await withTimeout(ERP.getAll(col), 10000, "Señal débil descargando " + col);
+            await OfflineDB.saveCatalog(col, rows);
+            applyCatalogRows(col, rows);
+            okCount++;
+          }
+          settings.lastCatalogSync = new Date().toISOString();
+          await OfflineDB.setKV("settings", settings);
+          ERP.toast(`Catálogos actualizados (${okCount}/7) listos para terreno`, "ok");
+        } catch (err) {
+          ERP.toast(err.message || "No se pudieron actualizar todos los datos", "warn");
+        } finally {
+          btn.disabled = false; btn.textContent = "Actualizar catálogos para terreno";
+          updateSyncCenterModal();
+        }
+      });
+
+      document.getElementById("btnScBackupJSON").addEventListener("click", () => {
+        const dump = {
+          exportedAt: new Date().toISOString(),
+          tecnico: activeTech,
+          pendingInformes: queuedInformes,
+          pendingActions: queuedActions,
+          draft: wiz
+        };
+        const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `NEXUS_Respaldo_Tecnico_${todayISO()}.json`;
+        a.click();
+        ERP.toast("Respaldo JSON descargado", "ok");
+      });
+
+      // --- Modelos de Datos ---
+      function normalizeChk(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(it => {
+          if (typeof it === "string") return { texto: it.trim(), critico: false, estado: "OK", nota: "" };
+          const st = ["OK", "OBS", "NA"].includes(it?.estado) ? it.estado : "OK";
+          return { texto: String(it?.texto || "").trim(), critico: Boolean(it?.critico), estado: st, nota: String(it?.nota || "").trim() };
+        }).filter(i => i.texto);
+      }
+
+      function createEqItem(ov = {}) {
+        return {
+          equipoId: ov.equipoId || "",
+          codigoActivo: ov.codigoActivo || "",
+          nombre: ov.nombre || "",
+          modelo: ov.modelo || "",
+          serie: ov.serie || "",
+          estado: ov.estado || "Operativo",
+          voltaje: ov.voltaje || "",
+          amperaje: ov.amperaje || "",
+          presionGas: ov.presionGas || "",
+          temperatura: ov.temperatura || "",
+          diagnostico: ov.diagnostico || "",
+          trabajos: ov.trabajos || "",
+          observaciones: ov.observaciones || "",
+          checklistTemplateName: ov.checklistTemplateName || "",
+          checklist: normalizeChk(ov.checklist)
+        };
+      }
+
+      function resolvePmChecklist(pmEq) {
+        if (!pmEq) return { templateName: "", items: [] };
+        if (Array.isArray(pmEq.checklist) && pmEq.checklist.length) {
+          return { templateName: pmEq.checklistTemplateName || pmEq.categoria || "Checklist propio", items: normalizeChk(pmEq.checklist) };
+        }
+        let tpl = null;
+        if (pmEq.checklistTemplateId) tpl = checklistsPM.find(c => String(c.id) === String(pmEq.checklistTemplateId));
+        if (!tpl && pmEq.categoria) {
+          const cat = pmEq.categoria.trim().toLowerCase();
+          tpl = checklistsPM.find(c => (c.categoria || "").trim().toLowerCase() === cat) ||
+                checklistsPM.find(c => (c.nombre || "").trim().toLowerCase().includes(cat));
+        }
+        if (tpl && Array.isArray(tpl.items) && tpl.items.length) {
+          return { templateName: tpl.nombre || tpl.categoria || "Plantilla PM", items: normalizeChk(tpl.items) };
+        }
+        return { templateName: "", items: [] };
+      }
+
+      function getInformeEquipos(inf) {
+        if (Array.isArray(inf?.equipos) && inf.equipos.length) return inf.equipos.map(eq => createEqItem(eq));
+        const med = inf?.mediciones || {};
+        return [createEqItem({
+          equipoId: inf?.equipoId || "", nombre: inf?.equipo || "Equipo", estado: inf?.resultado || "Operativo",
+          voltaje: med.voltaje || "", amperaje: med.amperaje || "", presionGas: med.presionGas || "", temperatura: med.temperatura || "",
+          diagnostico: inf?.diagnostico || "", trabajos: inf?.trabajos || "", observaciones: inf?.recomendaciones || ""
+        })];
+      }
+
+      function sumChk(list) {
+        const arr = Array.isArray(list) ? list : [];
+        let ok = 0, obs = 0, na = 0;
+        arr.forEach(i => { if (i.estado === "OBS") obs++; else if (i.estado === "NA") na++; else ok++; });
+        return { total: arr.length, ok, obs, na };
+      }
+
+      function worstGlobalState(eqList) {
+        const sts = eqList.map(e => e.estado || "Operativo");
+        if (sts.includes("Fuera de Servicio")) return "Fuera de Servicio";
+        if (sts.includes("En Espera Repuesto")) return "En Espera Repuesto";
+        if (sts.includes("Operativo con Observaciones")) return "Operativo con Observaciones";
+        return "Operativo";
+      }
+
+      function createFreshWizState() {
+        return {
+          codigo: "", fecha: todayISO(), otId: "", cliente: "",
+          tecnico: activeTech?.nombre || "", tipoVisita: "Correctivo",
+          horaIni: "09:00", horaFin: "10:30",
+          equipos: [createEqItem()], repuestosNuevos: [], fotos: ["", "", ""],
+          resultado: "Operativo", recomendaciones: "",
+          chkSeguridad: true, chkParametros: true, chkMecanica: true,
+          chkLimpieza: true, chkPruebaOp: true, chkCapacitacion: true,
+          receptor: "", receptorRut: "", satisfaccion: 5,
+          firmaCliente: "", syncPm: true, closeOt: true
+        };
+      }
+
+      const openModal = (id) => document.getElementById(id).classList.add("open");
+      const closeModal = (id) => document.getElementById(id).classList.remove("open");
+      document.querySelectorAll("[data-mclose]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.mclose)));
+
+      function switchNav(name) {
+        if (name !== "qr") stopQRCamera();
+        activeNav = name;
+        document.querySelectorAll(".m-view").forEach(v => v.classList.toggle("active", v.id === `view-${name}`));
+        document.querySelectorAll(".bnav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
+        window.scrollTo({ top: 0, behavior: "instant" });
+        if (name === "report") {
+          populateWizDropdowns();
+          renderWizard();
+          requestAnimationFrame(() => initSigPad(mSigPad, wiz.firmaCliente));
+        }
+        if (name === "qr") renderQrSearchResults();
+        if (name === "history") renderHistory();
+      }
+      document.querySelectorAll(".bnav-btn").forEach(btn => btn.addEventListener("click", () => {
+        if (btn.dataset.nav === "qr") qrAddMode = false;
+        switchNav(btn.dataset.nav);
+      }));
+
+      // --- Perfil Técnico ---
+      function getMyTechRecord() {
+        if (!activeTech) return null;
+        return tecnicos.find(t => (activeTech.id && String(t.id) === String(activeTech.id)) ||
+          (t.nombre || "").trim().toLowerCase() === (activeTech.nombre || "").trim().toLowerCase()) || null;
+      }
+
+      function renderHeaderProfile() {
+        const rec = getMyTechRecord();
+        const nameEl = document.getElementById("hdrTechName");
+        const subEl = document.getElementById("hdrSubText");
+        const avEl = document.getElementById("hdrAvatar");
+        if (activeTech?.nombre) {
+          nameEl.textContent = activeTech.nombre;
+          subEl.textContent = rec ? `${rec.estado || "Disponible"} · ${rec.zona || ""}` : "Técnico en terreno";
+          avEl.innerHTML = rec?.avatar ? `<img src="${rec.avatar}" alt="Foto" />` : ERP.esc(getInitials(activeTech.nombre));
+        } else {
+          nameEl.textContent = "Seleccionar Técnico";
+          subEl.textContent = "Toca para elegir tu perfil";
+          avEl.textContent = "NX";
+        }
+        const curSt = rec?.estado || "";
+        document.querySelectorAll("[data-my-status]").forEach(btn => {
+          btn.classList.remove("active-disp", "active-ruta", "active-terr");
+          if (btn.dataset.myStatus === curSt) {
+            if (curSt === "Disponible") btn.classList.add("active-disp");
+            else if (curSt === "En Ruta") btn.classList.add("active-ruta");
+            else btn.classList.add("active-terr");
+          }
+        });
+      }
+
+      function openTechPickerModal() {
+        const list = document.getElementById("techPickList");
+        if (!tecnicos.length) {
+          list.innerHTML = `<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">No hay técnicos cacheados aún. Escribe tu nombre abajo.</div>`;
+        } else {
+          list.innerHTML = tecnicos.map(t => {
+            const sel = activeTech && (String(activeTech.id) === String(t.id) || activeTech.nombre === t.nombre);
+            return `
+              <button type="button" class="tech-pick-card ${sel ? 'selected' : ''}" data-pick-id="${ERP.esc(t.id)}" data-pick-name="${ERP.esc(t.nombre)}">
+                <div class="t-avatar">${t.avatar ? `<img src="${t.avatar}" />` : ERP.esc(getInitials(t.nombre))}</div>
+                <div style="min-width:0;flex:1;">
+                  <strong style="display:block;font-size:14.5px;">${ERP.esc(t.nombre)}</strong>
+                  <span style="font-size:11.5px;color:var(--text-muted);">${ERP.esc(t.zona || "-")} · ${ERP.esc(t.especialidad || "")}</span>
+                </div>
+                <span class="mini-tag ${t.estado === 'Disponible' ? 'ok' : ''}">${ERP.esc(t.estado || "Disp.")}</span>
+              </button>
+            `;
+          }).join("");
+        }
+        openModal("modalTechPicker");
+      }
+
+      document.getElementById("btnOpenTechPicker").addEventListener("click", openTechPickerModal);
+      document.getElementById("techPickList").addEventListener("click", async (e) => {
+        const card = e.target.closest("[data-pick-name]");
+        if (!card) return;
+        activeTech = { id: card.dataset.pickId, nombre: card.dataset.pickName };
+        saveJSON(KEY_TECH, activeTech);
+        await OfflineDB.setKV("profile", activeTech);
+        if (!wiz.tecnico) wiz.tecnico = activeTech.nombre;
+        renderHeaderProfile(); renderOTList(); renderHistory();
+        closeModal("modalTechPicker");
+        ERP.toast(`Perfil activo: ${activeTech.nombre}`, "ok");
+      });
+      document.getElementById("btnSetManualTech").addEventListener("click", async () => {
+        const name = document.getElementById("manualTechNameInp").value.trim();
+        if (!name) return ERP.toast("Escribe tu nombre");
+        activeTech = { id: "", nombre: name };
+        saveJSON(KEY_TECH, activeTech);
+        await OfflineDB.setKV("profile", activeTech);
+        wiz.tecnico = name;
+        renderHeaderProfile(); renderOTList(); renderHistory();
+        closeModal("modalTechPicker");
+        ERP.toast(`Perfil activo: ${name}`, "ok");
+      });
+
+      async function queueOrRunAction(type, payload, okMsg) {
+        const actionObj = {
+          actionId: genTxId("act"),
+          type,
+          payload,
+          createdAt: new Date().toISOString(),
+          attempts: 0,
+          status: "pending",
+          lastError: ""
+        };
+        if (isCloudTarget()) {
+          if (navigator.onLine && isFirestoreReady()) {
+            try {
+              await executeActionUpload(actionObj);
+              ERP.toast(okMsg, "ok");
+              return;
+            } catch {}
+          }
+          queuedActions = queuedActions.filter(a => !(a.type === type && JSON.stringify(a.payload) === JSON.stringify(payload)));
+          if (type === "tech_status") queuedActions = queuedActions.filter(a => !(a.type === "tech_status" && a.payload.techId === payload.techId));
+          queuedActions.push(actionObj);
+          await OfflineDB.saveQueuedAct(actionObj);
+          applyOptimisticActions();
+          renderHeaderProfile();
+          renderOTList();
+          refreshQueueUI();
+          ERP.toast(`${okMsg} (se enviará al recuperar señal)`, "warn");
+        } else {
+          await executeActionUpload(actionObj);
+          ERP.toast(okMsg, "ok");
+        }
+      }
+
+      async function executeActionUpload(act) {
+        if (act.type === "tech_status") {
+          await withTimeout(ERP.update("cs_tecnicos", act.payload.techId, { estado: act.payload.estado }), 6500);
+        } else if (act.type === "ot_start") {
+          await withTimeout(ERP.update("pm_ordenes", act.payload.otId, {
+            estado: "En Proceso",
+            estadoPlanificacion: "En Proceso",
+            tecnicoId: act.payload.tecnicoId || "",
+            tecnico: act.payload.tecnico || ""
+          }), 6500);
+          if (act.payload.tecnicoId) {
+            await withTimeout(ERP.update("cs_tecnicos", act.payload.tecnicoId, { estado: "En Terreno" }), 6500);
+          }
+        }
+      }
+
+      document.querySelectorAll("[data-my-status]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const rec = getMyTechRecord();
+          if (!rec) return openTechPickerModal();
+          const st = btn.dataset.myStatus;
+          vibrate(15);
+          await queueOrRunAction("tech_status", { techId: rec.id, estado: st }, `Tu estado ahora es: ${st}`);
+        });
+      });
+
+      // --- Vista 1: Mis OT ---
+      function getOtTechList(o) {
+        if (Array.isArray(o.tecnicos) && o.tecnicos.length) {
+          return o.tecnicos.map(x => String(x || "").trim()).filter(t => t && t.toLowerCase() !== "equipo técnico" && t.toLowerCase() !== "sin asignar");
+        }
+        const t = (o.tecnico || "").trim();
+        if (!t || t.toLowerCase() === "equipo técnico" || t.toLowerCase() === "sin asignar") return [];
+        return t.split(",").map(x => x.trim()).filter(Boolean);
+      }
+      function isOtUnassigned(o) {
+        return getOtTechList(o).length === 0;
+      }
+      function isOtMine(o) {
+        if (!activeTech) return true;
+        if (activeTech.id && o.tecnicoId && String(o.tecnicoId) === String(activeTech.id)) return true;
+        if (activeTech.id && Array.isArray(o.tecnicoIds) && o.tecnicoIds.map(String).includes(String(activeTech.id))) return true;
+        const myName = (activeTech.nombre || "").trim().toLowerCase();
+        if (!myName) return true;
+        return getOtTechList(o).some(t => t.toLowerCase() === myName);
+      }
+      function badgePrio(p) {
+        if (p === "Crítica") return `<span class="badge badge-danger">Crítica</span>`;
+        if (p === "Alta") return `<span class="badge badge-warn">Alta</span>`;
+        if (p === "Baja") return `<span class="badge badge-ok">Baja</span>`;
+        return `<span class="badge badge-info">${ERP.esc(p || "Media")}</span>`;
+      }
+
+      function renderOTList() {
+        const hoy = todayISO();
+        const ym = hoy.slice(0, 7);
+        const openAll = ordenesPM.filter(o => o.estado !== "Finalizada");
+        const myOpen = openAll.filter(isOtMine);
+        const getOtFecha = (o) => o.fechaAsignada || o.fecha || "";
+        const myToday = myOpen.filter(o => getOtFecha(o) === hoy);
+        const syncedMes = informes.filter(i =>
+          (i.fecha || "").startsWith(ym) &&
+          (!activeTech || (i.tecnico || "").trim().toLowerCase() === (activeTech.nombre || "").trim().toLowerCase())
+        ).length;
+        const queuedMes = queuedInformes.filter(j =>
+          (j.payload?.fecha || "").startsWith(ym) &&
+          (!activeTech || (j.payload?.tecnico || "").trim().toLowerCase() === (activeTech.nombre || "").trim().toLowerCase())
+        ).length;
+
+        document.getElementById("kpiHoy").textContent = myToday.length;
+        document.getElementById("kpiAbiertas").textContent = myOpen.length;
+        document.getElementById("kpiInfMes").textContent = queuedMes ? `${syncedMes + queuedMes}*` : syncedMes;
+
+        const navBadge = document.getElementById("navOtBadge");
+        navBadge.textContent = myOpen.length;
+        navBadge.classList.toggle("show", myOpen.length > 0);
+
+        const q = document.getElementById("otSearchInput").value.trim().toLowerCase();
+        let list = openAll.filter(o => {
+          if (otScope === "MINE" && !isOtMine(o)) return false;
+          if (otScope === "TODAY" && getOtFecha(o) !== hoy) return false;
+          if (otScope === "UNASSIGNED" && !isOtUnassigned(o)) return false;
+          if (!q) return true;
+          return (o.codigo || "").toLowerCase().includes(q) ||
+            (o.numRequerimiento || "").toLowerCase().includes(q) ||
+            (o.numNV || "").toLowerCase().includes(q) ||
+            (o.cliente || "").toLowerCase().includes(q) ||
+            (o.comuna || "").toLowerCase().includes(q) ||
+            (o.direccion || "").toLowerCase().includes(q) ||
+            (o.equipo || "").toLowerCase().includes(q) ||
+            (o.zona || "").toLowerCase().includes(q);
+        });
+
+        const rank = { "Crítica": 1, "Alta": 2, "Media": 3, "Baja": 4 };
+        list.sort((a, b) => (rank[a.prioridad] || 3) - (rank[b.prioridad] || 3) || String(getOtFecha(a)).localeCompare(String(getOtFecha(b))));
+
+        const infSet = new Set([
+          ...informes.map(i => String(i.refOT || "").toUpperCase()),
+          ...queuedInformes.map(j => String(j.payload?.refOT || "").toUpperCase())
+        ]);
+        const box = document.getElementById("otCardsList");
+        if (!list.length) {
+          box.innerHTML = `<div class="empty-state"><strong style="color:var(--text-main);">Sin órdenes pendientes en esta vista</strong><span>Puedes crear un informe directo con el botón "+ Informe" de abajo, incluso sin señal.</span></div>`;
+          return;
+        }
+
+        box.innerHTML = list.map(o => {
+          const fOt = getOtFecha(o);
+          const d = diffDays(fOt || (o.createdAt || "").slice(0, 10));
+          const sla = d === null ? "" : d < 0 ? `<span class="mini-tag danger">Atraso ${Math.abs(d)}d</span>` : d === 0 ? `<span class="mini-tag warn">HOY</span>` : `<span class="mini-tag">${ERP.esc(fOt)}</span>`;
+          const hasInf = infSet.has(String(o.codigo || "").toUpperCase());
+          const cls = o.prioridad === "Crítica" ? "is-critical" : o.estado === "En Proceso" ? "is-process" : o.prioridad === "Alta" ? "is-high" : "";
+          const fullAddr = [o.direccion, o.comuna, o.region].filter(Boolean).join(", ");
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((fullAddr || (o.cliente + (o.zona ? " " + o.zona : ""))) + " Chile")}`;
+          const hStart = o.horaInicio || o.horaVisita || "Por coord.";
+          const hRange = o.horaTermino ? `${hStart}–${o.horaTermino}` : hStart;
+          const descTxt = o.infoServicio || o.descripcion || "";
+          const obsPlan = o.observacionesPlanificacion || o.notaDespacho || "";
+          const telClean = String(o.numContacto || "").replace(/[^0-9+]/g, "");
+          const techTeam = getOtTechList(o);
+
+          return `
+            <article class="ot-card ${cls}">
+              <div class="ot-top">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="ot-code">${ERP.esc(o.codigo)}</span>
+                  ${o.numRequerimiento ? `<span class="mini-tag">Req ${ERP.esc(o.numRequerimiento)}</span>` : ""}
+                  ${o.tieneRepuestos === "Sí" ? `<span class="mini-tag ${o.repuestosDespachados === "Sí" ? "ok" : "warn"}">${o.repuestosDespachados === "Sí" ? "Rep. OK" : "Rep. Pend."}</span>` : ""}
+                  ${sla}
+                  ${hasInf ? `<span class="mini-tag ok">Reportada</span>` : ""}
+                </div>
+                ${badgePrio(o.prioridad)}
+              </div>
+              <div>
+                <div class="ot-client">${ERP.esc(o.cliente)}</div>
+                <div class="ot-eq">${ERP.esc(o.equipo)}${fullAddr ? ` · <span style="color:var(--text-muted);font-size:12px;">${ERP.esc(o.comuna || o.direccion)}</span>` : ""}</div>
+              </div>
+              <div class="ot-meta-line">
+                <span>${ERP.esc(o.tipoServicio || o.tipo || "Correctivo")}</span>
+                <span>· ${o.horaTraslado ? `Trasl. ${ERP.esc(o.horaTraslado)} → ` : ""}${ERP.esc(hRange)}</span>
+                <span>· ${ERP.esc(o.estadoPlanificacion || o.estado || "Pendiente")}</span>
+                ${techTeam.length > 1 ? `<span>· Equipo: ${ERP.esc(techTeam.join(", "))}</span>` : ""}
+              </div>
+              ${(descTxt || obsPlan || o.nomContacto) ? `
+                <div class="ot-note">
+                  ${o.nomContacto ? `<div style="font-size:11.5px;color:var(--accent);margin-bottom:2px;">Contacto: ${ERP.esc(o.nomContacto)}${o.numContacto ? " (" + ERP.esc(o.numContacto) + ")" : ""}</div>` : ""}
+                  ${descTxt ? `<div>${ERP.esc(descTxt)}</div>` : ""}
+                  ${obsPlan ? `<div style="color:var(--warn);margin-top:3px;font-size:12px;">Nota Planif.: ${ERP.esc(obsPlan)}</div>` : ""}
+                </div>
+              ` : ""}
+              <div class="ot-actions">
+                <a class="btn btn-sm btn-touch" href="${mapsUrl}" target="_blank" rel="noopener">Mapa / Ruta</a>
+                ${telClean ? `<a class="btn btn-sm btn-ok-m btn-touch btn-full" href="tel:${ERP.esc(telClean)}">Llamar a ${ERP.esc(o.nomContacto || "Contacto")}</a>` : ""}
+                ${o.estado !== "En Proceso"
+                  ? `<button type="button" class="btn btn-sm btn-warn-m btn-touch" data-ot-go="start" data-id="${o.id}">Iniciar Visita</button>`
+                  : `<span class="btn btn-sm btn-info-m btn-touch" style="pointer-events:none;">En Terreno</span>`
+                }
+                <button type="button" class="btn btn-primary btn-touch btn-full" data-ot-go="report" data-id="${o.id}">Reportar Servicio / Firma</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("otFilterChips").addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-ot-scope]");
+        if (!chip) return;
+        otScope = chip.dataset.otScope;
+        document.querySelectorAll("#otFilterChips .f-chip").forEach(c => c.classList.toggle("active", c === chip));
+        renderOTList();
+      });
+      document.getElementById("otSearchInput").addEventListener("input", renderOTList);
+
+      document.getElementById("otCardsList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-ot-go]");
+        if (!btn) return;
+        const ot = ordenesPM.find(o => String(o.id) === String(btn.dataset.id));
+        if (!ot) return;
+        vibrate(20);
+
+        if (btn.dataset.otGo === "start") {
+          const tRec = getMyTechRecord();
+          const hhmm = nowTimeHHMM();
+          saveJSON("nexus_ot_start_" + ot.id, hhmm);
+          await queueOrRunAction("ot_start", {
+            otId: ot.id,
+            tecnicoId: tRec?.id || ot.tecnicoId || "",
+            tecnico: activeTech?.nombre || ot.tecnico || ""
+          }, `${ot.codigo} iniciada (${hhmm} hrs)`);
+        } else if (btn.dataset.otGo === "report") {
+          startReportFromOT(ot);
+        }
+      });
+
+      function generateNextFolio() {
+        const base = 1001 + informes.length + queuedInformes.length;
+        if (!navigator.onLine) {
+          const ini = getInitials(activeTech?.nombre || "MX");
+          const tail = String(Date.now()).slice(-2);
+          return `INF-${base}-${ini}${tail}`;
+        }
+        return `INF-${base}`;
+      }
+
+      function startReportFromOT(ot) {
+        editingInfId = "";
+        editingQueueTxId = "";
+        const savedStart = localStorage.getItem("nexus_ot_start_" + ot.id);
+        const linkedPM = ot.equipoId
+          ? equiposPM.find(e => String(e.id) === String(ot.equipoId))
+          : equiposPM.find(e => (e.cliente || "").toLowerCase() === (ot.cliente || "").toLowerCase() && (ot.equipo || "").toLowerCase().includes((e.nombre || "").toLowerCase()));
+        const rChk = resolvePmChecklist(linkedPM);
+
+        wiz = createFreshWizState();
+        wiz.codigo = generateNextFolio();
+        wiz.otId = ot.id;
+        wiz.cliente = ot.cliente || "";
+        wiz.tecnico = activeTech?.nombre || (isOtUnassigned(ot) ? "" : (ot.tecnico || ""));
+        wiz.tipoVisita = ot.tipoServicio || ot.tipo || "Correctivo";
+        wiz.horaIni = savedStart || ot.horaInicio || ot.horaVisita || nowTimeHHMM();
+        wiz.horaFin = ot.horaTermino || nowTimeHHMM();
+        wiz.equipos = [createEqItem({
+          equipoId: linkedPM ? linkedPM.id : (ot.equipoId || ""),
+          codigoActivo: linkedPM ? (linkedPM.codigo || "") : "",
+          nombre: linkedPM ? (linkedPM.nombre || ot.equipo || "") : (ot.equipo || ""),
+          modelo: linkedPM ? (linkedPM.modelo || "") : "",
+          serie: linkedPM ? (linkedPM.serie || "") : "",
+          estado: "Operativo",
+          diagnostico: ot.infoServicio || ot.descripcion || "",
+          trabajos: Array.isArray(ot.repuestosUsados) && ot.repuestosUsados.length
+            ? "Repuestos en OT:\n" + ot.repuestosUsados.map(r => `- ${r.cantidad}x ${r.nombre} (${r.codigo})`).join("\n")
+            : "",
+          checklistTemplateName: rChk.templateName,
+          checklist: rChk.items
+        })];
+        openEqIndex = 0;
+        wizStep = 1;
+        saveDraft(true);
+        switchNav("report");
+      }
+
+      function addPmEquipoToWiz(pmEq) {
+        const rChk = resolvePmChecklist(pmEq);
+        const item = createEqItem({
+          equipoId: pmEq.id,
+          codigoActivo: pmEq.codigo || "",
+          nombre: pmEq.nombre || "",
+          modelo: pmEq.modelo || "",
+          serie: pmEq.serie || "",
+          estado: pmEq.estado === "Fuera de Servicio" ? "Fuera de Servicio" : "Operativo",
+          checklistTemplateName: rChk.templateName,
+          checklist: rChk.items
+        });
+        const firstBlank = wiz.equipos.length === 1 && !wiz.equipos[0].nombre.trim() && !wiz.equipos[0].diagnostico.trim();
+        if (firstBlank) { wiz.equipos[0] = item; openEqIndex = 0; }
+        else { wiz.equipos.push(item); openEqIndex = wiz.equipos.length - 1; }
+        if (!wiz.cliente && pmEq.cliente) wiz.cliente = pmEq.cliente;
+        saveDraft(true);
+      }
+
+      // --- Borrador Doble Capa ---
+      function writeLiteBackup() {
+        if (editingInfId || editingQueueTxId) return;
+        const lite = { ...wiz, fotos: ["", "", ""], firmaCliente: "" };
+        saveJSON(KEY_DRAFT_LITE, { savedAt: new Date().toISOString(), wiz: lite });
+      }
+
+      function saveDraft(immediate = false) {
+        clearTimeout(draftTimer);
+        if (editingInfId || editingQueueTxId) return;
+        const run = async () => {
+          writeLiteBackup();
+          const ok = await OfflineDB.setKV("draft", { savedAt: new Date().toISOString(), wiz });
+          const st = document.getElementById("wizDraftStamp");
+          if (st) st.textContent = ok ? `Respaldado en celular ${nowTimeHHMM()} hrs` : `Respaldo texto ${nowTimeHHMM()} hrs`;
+        };
+        if (immediate) run();
+        else draftTimer = setTimeout(run, 220);
+      }
+
+      async function clearDraftStorage() {
+        clearTimeout(draftTimer);
+        localStorage.removeItem(KEY_DRAFT_LITE);
+        localStorage.removeItem(KEY_DRAFT_LEGACY);
+        await OfflineDB.delKV("draft");
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          if (activeNav === "report" && !editingInfId && !editingQueueTxId && (wiz.cliente || wiz.equipos.some(e => e.nombre))) {
+            writeLiteBackup();
+            OfflineDB.setKV("draft", { savedAt: new Date().toISOString(), wiz });
+          }
+        } else if (document.visibilityState === "visible") {
+          updateNetStatus();
+          if (settings.autoSync !== false && navigator.onLine) processSyncQueue(false);
+        }
+      });
+      window.addEventListener("pagehide", () => {
+        if (!editingInfId && !editingQueueTxId && (wiz.cliente || wiz.equipos.some(e => e.nombre))) {
+          writeLiteBackup();
+        }
+      });
+
+      let recoveredDraftObj = null;
+      async function checkDraftBanner() {
+        let d = await OfflineDB.getKV("draft", null);
+        if (!d) d = loadJSON(KEY_DRAFT_LITE, null);
+        const ban = document.getElementById("draftBanner");
+        if (d && d.wiz && (d.wiz.cliente || (Array.isArray(d.wiz.equipos) && d.wiz.equipos.some(e => e.nombre)))) {
+          recoveredDraftObj = d;
+          const pCnt = Array.isArray(d.wiz.fotos) ? d.wiz.fotos.filter(Boolean).length : 0;
+          document.getElementById("draftBannerText").textContent = `Borrador guardado${pCnt ? ` (${pCnt} foto)` : ""} de ${d.wiz.cliente || "visita"}.`;
+          ban.classList.add("show");
+        } else {
+          recoveredDraftObj = null;
+          ban.classList.remove("show");
+        }
+      }
+      document.getElementById("btnResumeDraft").addEventListener("click", () => {
+        if (recoveredDraftObj?.wiz) {
+          editingInfId = "";
+          editingQueueTxId = "";
+          wiz = { ...createFreshWizState(), ...recoveredDraftObj.wiz };
+          wiz.equipos = (wiz.equipos || [createEqItem()]).map(createEqItem);
+          wiz.fotos = Array.isArray(wiz.fotos) ? [wiz.fotos[0] || "", wiz.fotos[1] || "", wiz.fotos[2] || ""] : ["", "", ""];
+          document.getElementById("draftBanner").classList.remove("show");
+          switchNav("report");
+        }
+      });
+      document.getElementById("btnDiscardDraft").addEventListener("click", async () => {
+        await clearDraftStorage();
+        recoveredDraftObj = null;
+        document.getElementById("draftBanner").classList.remove("show");
+        ERP.toast("Borrador eliminado");
+      });
+
+      // --- Populate dropdowns Wizard ---
+      function populateWizDropdowns() {
+        const otSel = document.getElementById("wOtSelect");
+        otSel.innerHTML = `<option value="">-- Visita Directa (sin OT vinculada) --</option>` +
+          ordenesPM.map(o => `<option value="${ERP.esc(o.id)}">${ERP.esc(o.codigo)} · ${ERP.esc(o.cliente)} — ${ERP.esc(o.equipo)} [${ERP.esc(o.estado)}]</option>`).join("");
+        if (wiz.otId) otSel.value = wiz.otId;
+
+        const cliNames = [...new Set([...clientesSD.map(c => c.nombre), ...equiposPM.map(e => e.cliente), ...ordenesPM.map(o => o.cliente)].filter(Boolean))].sort();
+        document.getElementById("mClientesDL").innerHTML = cliNames.map(n => `<option value="${ERP.esc(n)}"></option>`).join("");
+        document.getElementById("mTecnicosDL").innerHTML = tecnicos.map(t => `<option value="${ERP.esc(t.nombre)}"></option>`).join("");
+
+        refreshWizEqPicker();
+
+        const pSel = document.getElementById("wPartSelect");
+        const disp = materialesMM.filter(m => Number(m.stock || 0) > 0);
+        pSel.innerHTML = disp.length
+          ? `<option value="">-- Elegir repuesto de Bodega MM --</option>` + disp.map(m => `<option value="${ERP.esc(m.id)}">${ERP.esc(m.codigo)} · ${ERP.esc(m.nombre)} (Disp: ${m.stock})</option>`).join("")
+          : `<option value="">Sin stock en caché / Bodega MM</option>`;
+      }
+
+      function refreshWizEqPicker() {
+        const picker = document.getElementById("wEqPicker");
+        if (!equiposPM.length) { picker.innerHTML = `<option value="">Sin equipos en PM (usa "+ Manual")</option>`; return; }
+        const cli = (wiz.cliente || "").trim().toLowerCase();
+        const mine = cli ? equiposPM.filter(e => (e.cliente || "").toLowerCase().includes(cli)) : [];
+        const rest = cli ? equiposPM.filter(e => !(e.cliente || "").toLowerCase().includes(cli)) : equiposPM;
+        let html = `<option value="">-- Elegir equipo del Parque PM --</option>`;
+        if (mine.length) html += `<optgroup label="De este local (${mine.length})">` + mine.map(e => `<option value="${ERP.esc(e.id)}">${ERP.esc(e.codigo)} · ${ERP.esc(e.nombre)}${e.serie ? " [" + ERP.esc(e.serie) + "]" : ""}</option>`).join("") + `</optgroup>`;
+        if (rest.length) html += `<optgroup label="Todos (${rest.length})">` + rest.map(e => `<option value="${ERP.esc(e.id)}">${ERP.esc(e.codigo)} · ${ERP.esc(e.nombre)} (${ERP.esc(e.cliente || "-")})</option>`).join("") + `</optgroup>`;
+        picker.innerHTML = html;
+      }
+
+      function calcHrs() {
+        const i = wiz.horaIni, f = wiz.horaFin;
+        if (!i || !f) return 0;
+        const [h1, m1] = i.split(":").map(Number), [h2, m2] = f.split(":").map(Number);
+        let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+        if (diff < 0) diff += 1440;
+        const hrs = Math.round((diff / 60) * 10) / 10;
+        document.getElementById("wHorasBadge").textContent = `${hrs} hrs`;
+        return hrs;
+      }
+
+      function renderWizard() {
+        document.getElementById("wizTitle").textContent = editingQueueTxId
+          ? `Editar Pendiente ${wiz.codigo}`
+          : editingInfId ? `Editar ${wiz.codigo}` : "Nuevo Informe Técnico";
+        if (!wiz.codigo) wiz.codigo = generateNextFolio();
+
+        document.querySelectorAll(".w-step-btn").forEach(btn => {
+          const s = Number(btn.dataset.step);
+          btn.classList.toggle("active", s === wizStep);
+          btn.classList.toggle("done", s < wizStep);
+        });
+        document.querySelectorAll(".w-panel").forEach(p => p.classList.toggle("active", p.id === `step-${wizStep}`));
+        document.getElementById("btnWizPrev").style.visibility = wizStep === 1 ? "hidden" : "visible";
+        const isOnlineReady = navigator.onLine && (!isCloudTarget() || isFirestoreReady());
+        const submitLbl = editingQueueTxId
+          ? (isOnlineReady ? "Guardar y Subir" : "Actualizar Pendiente")
+          : editingInfId
+            ? "Actualizar Informe"
+            : (isOnlineReady ? "Guardar Informe" : "Guardar Sin Señal");
+        document.getElementById("btnWizNext").textContent = wizStep === 4 ? submitLbl : "Siguiente →";
+
+        document.getElementById("wOtSelect").value = wiz.otId || "";
+        document.getElementById("wCliente").value = wiz.cliente || "";
+        document.getElementById("wTecnico").value = wiz.tecnico || activeTech?.nombre || "";
+        document.getElementById("wFecha").value = wiz.fecha || todayISO();
+        document.getElementById("wCodigo").value = wiz.codigo;
+        document.getElementById("wHoraIni").value = wiz.horaIni || "09:00";
+        document.getElementById("wHoraFin").value = wiz.horaFin || "10:30";
+        document.querySelectorAll("#wTipoPills .tap-pill").forEach(p => p.classList.toggle("active", p.dataset.tipo === wiz.tipoVisita));
+        calcHrs();
+
+        renderWizEquipos();
+        renderWizParts();
+        renderWizPhotos();
+
+        document.getElementById("wRecomendaciones").value = wiz.recomendaciones || "";
+        document.getElementById("wChkSeguridad").checked = Boolean(wiz.chkSeguridad);
+        document.getElementById("wChkParametros").checked = Boolean(wiz.chkParametros);
+        document.getElementById("wChkMecanica").checked = Boolean(wiz.chkMecanica);
+        document.getElementById("wChkLimpieza").checked = Boolean(wiz.chkLimpieza);
+        document.getElementById("wChkPruebaOp").checked = Boolean(wiz.chkPruebaOp);
+        document.getElementById("wChkCapacitacion").checked = Boolean(wiz.chkCapacitacion);
+        document.getElementById("wReceptor").value = wiz.receptor || "";
+        document.getElementById("wReceptorRut").value = wiz.receptorRut || "";
+        refreshWRutFb();
+
+        document.querySelectorAll("#wGlobalStatePills .tap-pill").forEach(p => {
+          p.classList.remove("active", "active-ok", "active-warn", "active-danger");
+          if (p.dataset.gstate === wiz.resultado) {
+            if (wiz.resultado === "Operativo") p.classList.add("active-ok");
+            else if (wiz.resultado === "Operativo con Observaciones") p.classList.add("active-warn");
+            else p.classList.add("active-danger");
+          }
+        });
+        document.querySelectorAll("#wStarsRow .star-btn").forEach(b => b.classList.toggle("lit", Number(b.dataset.star) <= Number(wiz.satisfaccion || 5)));
+
+        const hasLinkedPm = wiz.equipos.some(e => Boolean(e.equipoId));
+        document.getElementById("wSyncPmWrap").style.display = hasLinkedPm ? "flex" : "none";
+        document.getElementById("wSyncPm").checked = Boolean(wiz.syncPm);
+
+        const otObj = ordenesPM.find(o => String(o.id) === String(wiz.otId));
+        document.getElementById("wCloseOtWrap").style.display = (otObj && otObj.estado !== "Finalizada" && !editingInfId) ? "flex" : "none";
+        document.getElementById("wCloseOt").checked = Boolean(wiz.closeOt);
+      }
+
+      function renderWizEquipos() {
+        document.getElementById("wEqCountTag").textContent = `${wiz.equipos.length} eq.`;
+        const box = document.getElementById("wEquiposList");
+
+        box.innerHTML = wiz.equipos.map((eq, idx) => {
+          const isOpen = idx === openEqIndex;
+          const s = sumChk(eq.checklist);
+          const stClass = eq.estado === "Operativo" ? "ok" : eq.estado === "Operativo con Observaciones" ? "warn" : "danger";
+
+          return `
+            <div class="eq-acc ${isOpen ? 'open' : ''}">
+              <button type="button" class="eq-acc-head" data-toggle-eq="${idx}">
+                <div class="eq-acc-title">
+                  <strong>#${idx + 1} · ${ERP.esc(eq.nombre || "Equipo por completar")}</strong>
+                  <span>${ERP.esc(eq.serie ? "S/N: " + eq.serie : "Sin serie")}${s.total ? ` · Chk ${s.ok}/${s.total}${s.obs ? " (" + s.obs + " OBS)" : ""}` : ""}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:7px;">
+                  <span class="mini-tag ${stClass}">${ERP.esc(eq.estado === "Operativo con Observaciones" ? "Con Obs." : eq.estado === "En Espera Repuesto" ? "Esp. Rep." : eq.estado === "Fuera de Servicio" ? "F. Serv." : "OK")}</span>
+                  <span class="eq-chev">▼</span>
+                </div>
+              </button>
+              <div class="eq-acc-body">
+                <div class="m-field">
+                  <label>Nombre / Tipo de Equipo *</label>
+                  <input type="text" class="m-input" data-ef="nombre" data-idx="${idx}" value="${ERP.esc(eq.nombre)}" placeholder="Ej: Horno Rotativo Zucchelli #02" />
+                </div>
+                <div class="grid-2-m">
+                  <div class="m-field">
+                    <label>Marca / Modelo</label>
+                    <input type="text" class="m-input" data-ef="modelo" data-idx="${idx}" value="${ERP.esc(eq.modelo)}" placeholder="Modelo" />
+                  </div>
+                  <div class="m-field">
+                    <label>N° Serie</label>
+                    <input type="text" class="m-input mono" data-ef="serie" data-idx="${idx}" value="${ERP.esc(eq.serie)}" placeholder="S/N" />
+                  </div>
+                </div>
+                <div class="m-field">
+                  <label>Estado Final del Equipo</label>
+                  <div class="pill-grid">
+                    ${[
+                      ["Operativo", "Operativo", "active-ok"],
+                      ["Operativo con Observaciones", "Con Obs.", "active-warn"],
+                      ["En Espera Repuesto", "Esp. Rep.", "active-danger"],
+                      ["Fuera de Servicio", "Fuera Serv.", "active-danger"]
+                    ].map(([val, lbl, cls]) => `<button type="button" class="tap-pill ${eq.estado === val ? cls : ''}" data-eq-st="${val}" data-idx="${idx}">${lbl}</button>`).join("")}
+                  </div>
+                </div>
+
+                <div class="m-field" style="gap:8px;padding-top:6px;border-top:1px solid var(--border);">
+                  <div class="m-field-head">
+                    <label style="color:var(--accent);">Checklist Técnico ${eq.checklistTemplateName ? "(" + ERP.esc(eq.checklistTemplateName) + ")" : ""}</label>
+                    ${eq.checklist.length ? `<button type="button" class="btn btn-sm btn-ok-m" data-eq-act="all-ok" data-idx="${idx}">Todo OK</button>` : ""}
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <select class="m-select" style="font-size:14px;min-height:42px;padding:8px 10px;" data-eq-tpl="${idx}">
+                      <option value="">-- Cargar plantilla (PM) --</option>
+                      ${checklistsPM.map(c => `<option value="${ERP.esc(c.id)}">${ERP.esc(c.nombre)} (${(c.items || []).length} pts)</option>`).join("")}
+                    </select>
+                    <button type="button" class="btn btn-sm btn-info-m" data-eq-act="load-tpl" data-idx="${idx}">Cargar</button>
+                  </div>
+
+                  ${eq.checklist.length ? `
+                    <div class="m-chk-list">
+                      ${eq.checklist.map((it, cIdx) => `
+                        <div class="m-chk-item ${it.estado === 'OK' ? 'is-ok' : it.estado === 'OBS' ? 'is-obs' : ''}">
+                          <div class="m-chk-txt">${cIdx + 1}. ${ERP.esc(it.texto)}${it.critico ? ` <span class="mini-tag danger">CRÍTICO</span>` : ""}</div>
+                          <div class="m-chk-btns">
+                            <button type="button" class="chk-big-btn ${it.estado === 'OK' ? 'act-ok' : ''}" data-chk-set="OK" data-idx="${idx}" data-cidx="${cIdx}">OK</button>
+                            <button type="button" class="chk-big-btn ${it.estado === 'OBS' ? 'act-obs' : ''}" data-chk-set="OBS" data-idx="${idx}" data-cidx="${cIdx}">OBS</button>
+                            <button type="button" class="chk-big-btn ${it.estado === 'NA' ? 'act-na' : ''}" data-chk-set="NA" data-idx="${idx}" data-cidx="${cIdx}">N/A</button>
+                            <button type="button" class="chk-big-btn" data-chk-del="1" data-idx="${idx}" data-cidx="${cIdx}" style="color:var(--danger);">×</button>
+                          </div>
+                          ${(it.estado === 'OBS' || it.nota) ? `<input type="text" class="m-input" style="min-height:40px;font-size:14.5px;border-color:rgba(244,63,94,0.5);" data-chk-note="1" data-idx="${idx}" data-cidx="${cIdx}" value="${ERP.esc(it.nota || "")}" placeholder="Detalla el hallazgo u observación..." />` : ""}
+                        </div>
+                      `).join("")}
+                    </div>
+                  ` : `<div style="font-size:12px;color:var(--text-muted);">Sin pauta cargada. Elige una plantilla arriba o agrega un punto manual.</div>`}
+
+                  <div style="display:flex;gap:6px;">
+                    <input type="text" class="m-input" style="min-height:42px;font-size:14.5px;" data-chk-new="${idx}" placeholder="+ Punto extra en terreno..." />
+                    <button type="button" class="btn btn-sm" data-eq-act="add-chk" data-idx="${idx}">Agregar</button>
+                  </div>
+                </div>
+
+                <div class="m-field">
+                  <label>Mediciones Técnicas (Opcional)</label>
+                  <div class="grid-2-m">
+                    <input type="text" class="m-input mono" data-ef="voltaje" data-idx="${idx}" value="${ERP.esc(eq.voltaje)}" placeholder="Voltaje (ej: 380V)" />
+                    <input type="text" class="m-input mono" data-ef="amperaje" data-idx="${idx}" value="${ERP.esc(eq.amperaje)}" placeholder="Amperaje (ej: 12A)" />
+                    <input type="text" class="m-input mono" data-ef="presionGas" data-idx="${idx}" value="${ERP.esc(eq.presionGas)}" placeholder="Gas (ej: 28 mbar)" />
+                    <input type="text" class="m-input mono" data-ef="temperatura" data-idx="${idx}" value="${ERP.esc(eq.temperatura)}" placeholder="Temp. (ej: 210°C)" />
+                  </div>
+                </div>
+
+                <div class="m-field">
+                  <div class="m-field-head">
+                    <label>Diagnóstico / Falla *</label>
+                    <button type="button" class="mic-btn" data-dictate-eq="diagnostico" data-idx="${idx}">Dictar</button>
+                  </div>
+                  <textarea class="m-textarea" data-ef="diagnostico" data-idx="${idx}" placeholder="¿Qué falla encontraste o qué síntomas presentaba?">${ERP.esc(eq.diagnostico)}</textarea>
+                </div>
+
+                <div class="m-field">
+                  <div class="m-field-head">
+                    <label>Trabajos Realizados *</label>
+                    <button type="button" class="mic-btn" data-dictate-eq="trabajos" data-idx="${idx}">Dictar</button>
+                  </div>
+                  <textarea class="m-textarea" data-ef="trabajos" data-idx="${idx}" placeholder="Paso a paso de lo que se reparó, limpió o calibró...">${ERP.esc(eq.trabajos)}</textarea>
+                </div>
+
+                <div class="m-field">
+                  <div class="m-field-head">
+                    <label>Observaciones del Equipo</label>
+                    <button type="button" class="mic-btn" data-dictate-eq="observaciones" data-idx="${idx}">Dictar</button>
+                  </div>
+                  <input type="text" class="m-input" data-ef="observaciones" data-idx="${idx}" value="${ERP.esc(eq.observaciones)}" placeholder="Ej: Cotizar sello puerta en próxima visita" />
+                </div>
+
+                <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:4px;border-top:1px solid var(--border);">
+                  <button type="button" class="btn btn-sm" data-eq-act="dup" data-idx="${idx}">Duplicar ficha</button>
+                  ${wiz.equipos.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-eq-act="del" data-idx="${idx}">Quitar equipo</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderWizParts() {
+        const otObj = ordenesPM.find(o => String(o.id) === String(wiz.otId));
+        const exBox = document.getElementById("wPartsExistingBox");
+        const existing = Array.isArray(otObj?.repuestosUsados) ? otObj.repuestosUsados : [];
+        if (existing.length) {
+          exBox.style.display = "flex";
+          exBox.innerHTML = `<span style="font-size:11px;color:var(--ok);font-weight:700;">YA CARGADOS EN ${ERP.esc(otObj.codigo)}:</span>` +
+            existing.map(r => `<div class="part-mini-row"><span>${r.cantidad}x ${ERP.esc(r.nombre)} (${ERP.esc(r.codigo)})</span><span class="mini-tag ok">OK</span></div>`).join("");
+        } else exBox.style.display = "none";
+
+        const added = wiz.repuestosNuevos || [];
+        document.getElementById("wPartsCountTag").textContent = existing.length + added.length;
+        document.getElementById("wPartsNewList").innerHTML = added.map((p, idx) => `
+          <div class="part-mini-row">
+            <span><strong>${p.cantidad}x</strong> ${ERP.esc(p.nombre)} <span class="mono" style="color:var(--text-muted);">(${ERP.esc(p.codigo)})</span></span>
+            <button type="button" class="btn btn-sm btn-danger" data-del-wpart="${idx}">×</button>
+          </div>
+        `).join("");
+      }
+
+      function renderWizPhotos() {
+        const totalBytes = wiz.fotos.filter(Boolean).reduce((a, p) => a + p.length, 0);
+        const totalKB = Math.round((totalBytes * 3) / 4 / 1024);
+        document.getElementById("wPhotoWeightTag").textContent = `${wiz.fotos.filter(Boolean).length}/3 · ~${totalKB} KB`;
+
+        document.getElementById("wPhotoSlots").innerHTML = [0, 1, 2].map(idx => {
+          const src = wiz.fotos[idx] || "";
+          return `
+            <div class="photo-slot-card ${src ? 'filled' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13.5px;">${PHOTO_LABELS[idx]}</strong>
+                ${src ? `<span class="mini-tag ok">~${Math.max(1, Math.round((src.length * 3) / 4 / 1024))} KB WebP</span>` : `<span class="mini-tag">Opcional</span>`}
+              </div>
+              <div class="photo-slot-preview">
+                ${src
+                  ? `<img src="${src}" alt="Foto ${idx + 1}" /><button type="button" class="photo-del-fab" data-del-p="${idx}">×</button>`
+                  : `<span>Sin fotografía aún</span>`
+                }
+              </div>
+              <div class="cam-btn-row">
+                <label class="btn btn-primary btn-touch" style="cursor:pointer;">
+                  Cámara
+                  <input type="file" accept="image/*" capture="environment" data-photo-slot="${idx}" style="display:none;" />
+                </label>
+                <label class="btn btn-touch" style="cursor:pointer;">
+                  Galería
+                  <input type="file" accept="image/*" data-photo-slot="${idx}" style="display:none;" />
+                </label>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function compressPhotoToWebP(file, maxDim = 640, qStart = 0.72, maxChars = 98000) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) return reject(new Error("Archivo de imagen inválido"));
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("No se pudo leer la foto"));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("No se pudo procesar la foto"));
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              c.getContext("2d").drawImage(img, 0, 0, w, h);
+              let q = qStart;
+              let url = c.toDataURL("image/webp", q);
+              while (url.length > maxChars && q > 0.28) { q -= 0.08; url = c.toDataURL("image/webp", q); }
+              resolve(url);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function startDictation(btn, getVal, setVal) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return ERP.toast("Tu navegador no soporta dictado por voz. Usa el micrófono del teclado.", "warn");
+        if (activeSpeechRec) { activeSpeechRec.stop(); activeSpeechRec = null; }
+
+        const rec = new SR();
+        rec.lang = "es-CL";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        activeSpeechRec = rec;
+        btn.classList.add("recording");
+        btn.textContent = "Escuchando...";
+        vibrate(25);
+
+        rec.onresult = (ev) => {
+          const transcript = ev.results?.[0]?.[0]?.transcript || "";
+          if (transcript) {
+            const prev = getVal().trim();
+            const next = prev ? `${prev} ${transcript}` : transcript;
+            setVal(next.charAt(0).toUpperCase() + next.slice(1));
+            saveDraft();
+            ERP.toast("Texto dictado agregado", "ok");
+          }
+        };
+        rec.onerror = () => ERP.toast("No se pudo captar audio (revisa señal o permiso de micrófono)", "warn");
+        rec.onend = () => {
+          btn.classList.remove("recording");
+          btn.textContent = "Dictar";
+          activeSpeechRec = null;
+        };
+        rec.start();
+      }
+
+      function makePad(canvasId, hintId = null) {
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext("2d");
+        let drawing = false, dirty = false, preloaded = "";
+
+        function setup(preloadUrl = "") {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const w = Math.max(260, Math.floor(rect.width || 340));
+          const h = Math.max(150, Math.floor(rect.height || 168));
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          dirty = false;
+          preloaded = preloadUrl || "";
+          if (hintId) document.getElementById(hintId).style.display = preloaded ? "none" : "grid";
+          if (preloaded) {
+            const img = new Image();
+            img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+            img.src = preloaded;
+          }
+        }
+
+        function getPt(e) {
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+          const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+          return { x: cx - rect.left, y: cy - rect.top };
+        }
+        const down = (e) => {
+          e.preventDefault();
+          drawing = true; dirty = true;
+          if (hintId) document.getElementById(hintId).style.display = "none";
+          const pt = getPt(e);
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y);
+          if (canvas.setPointerCapture && e.pointerId !== undefined) {
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+          }
+        };
+        const move = (e) => {
+          if (!drawing) return;
+          e.preventDefault();
+          const pt = getPt(e);
+          ctx.lineTo(pt.x, pt.y);
+          ctx.stroke();
+        };
+        const up = () => {
+          if (!drawing) return;
+          drawing = false;
+          if (canvasId === "mSigCanvas") {
+            wiz.firmaCliente = canvas.toDataURL("image/webp", 0.78);
+            saveDraft(true);
+          }
+        };
+
+        if (window.PointerEvent) {
+          canvas.addEventListener("pointerdown", down);
+          canvas.addEventListener("pointermove", move);
+          canvas.addEventListener("pointerup", up);
+          canvas.addEventListener("pointercancel", up);
+        } else {
+          canvas.addEventListener("touchstart", down, { passive: false });
+          canvas.addEventListener("touchmove", move, { passive: false });
+          canvas.addEventListener("touchend", up);
+        }
+
+        return {
+          setup,
+          clear: () => { setup(""); if (canvasId === "mSigCanvas") { wiz.firmaCliente = ""; saveDraft(true); } },
+          hasInk: () => dirty || Boolean(preloaded),
+          exportURL: () => dirty ? canvas.toDataURL("image/webp", 0.78) : preloaded
+        };
+      }
+
+      const mSigPad = makePad("mSigCanvas", "mSigHint");
+      const fullSigPad = makePad("fullSigCanvas");
+      function initSigPad(pad, url) { pad.setup(url); }
+
+      document.getElementById("btnClearSigM").addEventListener("click", () => mSigPad.clear());
+      document.getElementById("btnExpandSig").addEventListener("click", () => {
+        openModal("modalSigFull");
+        requestAnimationFrame(() => fullSigPad.setup(wiz.firmaCliente || ""));
+      });
+      document.getElementById("btnClearFullSig").addEventListener("click", () => fullSigPad.clear());
+      document.getElementById("btnApplyFullSig").addEventListener("click", () => {
+        wiz.firmaCliente = fullSigPad.hasInk() ? fullSigPad.exportURL() : "";
+        closeModal("modalSigFull");
+        requestAnimationFrame(() => mSigPad.setup(wiz.firmaCliente));
+        saveDraft(true);
+      });
+
+      function goToStep(s) {
+        wizStep = Math.max(1, Math.min(4, s));
+        renderWizard();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (wizStep === 4) requestAnimationFrame(() => mSigPad.setup(wiz.firmaCliente));
+      }
+
+      document.querySelectorAll(".w-step-btn").forEach(btn => btn.addEventListener("click", () => goToStep(Number(btn.dataset.step))));
+      document.getElementById("btnWizPrev").addEventListener("click", () => goToStep(wizStep - 1));
+      document.getElementById("btnWizNext").addEventListener("click", () => {
+        if (wizStep < 4) {
+          if (wizStep === 1 && !wiz.cliente.trim()) return ERP.toast("Indica el Cliente / Sucursal", "warn");
+          if (wizStep === 1 && !wiz.tecnico.trim()) return ERP.toast("Indica el Técnico Ejecutor", "warn");
+          if (wizStep === 2 && !wiz.equipos.some(e => e.nombre.trim())) return ERP.toast("Completa al menos un equipo", "warn");
+          goToStep(wizStep + 1);
+        } else {
+          submitReport();
+        }
+      });
+
+      document.getElementById("btnResetWizard").addEventListener("click", async () => {
+        if (!confirm("¿Limpiar todo el informe actual y comenzar de cero?")) return;
+        editingInfId = "";
+        editingQueueTxId = "";
+        wiz = createFreshWizState();
+        wiz.codigo = generateNextFolio();
+        await clearDraftStorage();
+        openEqIndex = 0; wizStep = 1;
+        renderWizard();
+        ERP.toast("Formulario limpio");
+      });
+
+      document.getElementById("wOtSelect").addEventListener("change", (e) => {
+        const ot = ordenesPM.find(o => String(o.id) === String(e.target.value));
+        if (ot) startReportFromOT(ot);
+        else { wiz.otId = ""; renderWizard(); saveDraft(); }
+      });
+      ["wCliente", "wTecnico", "wFecha", "wCodigo", "wHoraIni", "wHoraFin"].forEach(id => {
+        const map = { wCliente: "cliente", wTecnico: "tecnico", wFecha: "fecha", wCodigo: "codigo", wHoraIni: "horaIni", wHoraFin: "horaFin" };
+        document.getElementById(id).addEventListener("input", (e) => {
+          wiz[map[id]] = e.target.value;
+          if (id === "wCliente") refreshWizEqPicker();
+          if (id === "wHoraIni" || id === "wHoraFin") calcHrs();
+          saveDraft();
+        });
+      });
+      document.getElementById("wTipoPills").addEventListener("click", (e) => {
+        const p = e.target.closest("[data-tipo]");
+        if (!p) return;
+        wiz.tipoVisita = p.dataset.tipo;
+        document.querySelectorAll("#wTipoPills .tap-pill").forEach(b => b.classList.toggle("active", b === p));
+        saveDraft();
+      });
+      document.getElementById("btnStampLlegada").addEventListener("click", () => {
+        wiz.horaIni = nowTimeHHMM();
+        document.getElementById("wHoraIni").value = wiz.horaIni;
+        calcHrs(); saveDraft(true); vibrate(20);
+        ERP.toast(`Llegada marcada: ${wiz.horaIni}`, "ok");
+      });
+      document.getElementById("btnStampSalida").addEventListener("click", () => {
+        wiz.horaFin = nowTimeHHMM();
+        document.getElementById("wHoraFin").value = wiz.horaFin;
+        calcHrs(); saveDraft(true); vibrate(20);
+        ERP.toast(`Salida marcada: ${wiz.horaFin}`, "ok");
+      });
+
+      document.getElementById("btnWAddManual").addEventListener("click", () => {
+        wiz.equipos.push(createEqItem());
+        openEqIndex = wiz.equipos.length - 1;
+        renderWizEquipos(); saveDraft(true);
+      });
+      document.getElementById("btnWAddPM").addEventListener("click", () => {
+        const id = document.getElementById("wEqPicker").value;
+        if (!id) return ERP.toast("Selecciona un equipo del desplegable", "warn");
+        const pmEq = equiposPM.find(e => String(e.id) === String(id));
+        if (!pmEq) return;
+        addPmEquipoToWiz(pmEq);
+        document.getElementById("wEqPicker").value = "";
+        renderWizard();
+        ERP.toast(`${pmEq.codigo} agregado`, "ok");
+      });
+      document.getElementById("btnWScanQR").addEventListener("click", () => {
+        qrAddMode = true;
+        switchNav("qr");
+        startQRCamera();
+      });
+
+      const eqBox = document.getElementById("wEquiposList");
+      eqBox.addEventListener("input", (e) => {
+        const note = e.target.closest("[data-chk-note]");
+        if (note) {
+          const i = Number(note.dataset.idx), ci = Number(note.dataset.cidx);
+          if (wiz.equipos[i]?.checklist?.[ci]) { wiz.equipos[i].checklist[ci].nota = note.value; saveDraft(); }
+          return;
+        }
+        const el = e.target.closest("[data-ef]");
+        if (!el) return;
+        const i = Number(el.dataset.idx);
+        wiz.equipos[i][el.dataset.ef] = el.value;
+        if (el.dataset.ef === "nombre") {
+          const h = el.closest(".eq-acc")?.querySelector(".eq-acc-title strong");
+          if (h) h.textContent = `#${i + 1} · ${el.value.trim() || "Equipo por completar"}`;
+        }
+        saveDraft();
+      });
+
+      eqBox.addEventListener("click", (e) => {
+        const dBtn = e.target.closest("[data-dictate-eq]");
+        if (dBtn) {
+          const idx = Number(dBtn.dataset.idx), fld = dBtn.dataset.dictateEq;
+          startDictation(dBtn, () => wiz.equipos[idx][fld] || "", (val) => {
+            wiz.equipos[idx][fld] = val;
+            const inp = eqBox.querySelector(`[data-ef="${fld}"][data-idx="${idx}"]`);
+            if (inp) inp.value = val;
+          });
+          return;
+        }
+        const hd = e.target.closest("[data-toggle-eq]");
+        if (hd) {
+          const idx = Number(hd.dataset.toggleEq);
+          openEqIndex = openEqIndex === idx ? -1 : idx;
+          renderWizEquipos();
+          return;
+        }
+        const stB = e.target.closest("[data-eq-st]");
+        if (stB) {
+          const idx = Number(stB.dataset.idx);
+          wiz.equipos[idx].estado = stB.dataset.eqSt;
+          wiz.resultado = worstGlobalState(wiz.equipos);
+          vibrate(14);
+          renderWizEquipos(); saveDraft(true);
+          return;
+        }
+        const ckS = e.target.closest("[data-chk-set]");
+        if (ckS) {
+          const i = Number(ckS.dataset.idx), ci = Number(ckS.dataset.cidx);
+          wiz.equipos[i].checklist[ci].estado = ckS.dataset.chkSet;
+          vibrate(12);
+          renderWizEquipos(); saveDraft(true);
+          return;
+        }
+        const ckD = e.target.closest("[data-chk-del]");
+        if (ckD) {
+          const i = Number(ckD.dataset.idx), ci = Number(ckD.dataset.cidx);
+          wiz.equipos[i].checklist.splice(ci, 1);
+          renderWizEquipos(); saveDraft(true);
+          return;
+        }
+        const actB = e.target.closest("[data-eq-act]");
+        if (!actB) return;
+        const idx = Number(actB.dataset.idx), act = actB.dataset.eqAct;
+        if (act === "all-ok") {
+          wiz.equipos[idx].checklist.forEach(c => { c.estado = "OK"; });
+          vibrate(18); renderWizEquipos(); saveDraft(true);
+        } else if (act === "load-tpl") {
+          const sel = eqBox.querySelector(`[data-eq-tpl="${idx}"]`);
+          const tpl = checklistsPM.find(c => String(c.id) === String(sel?.value));
+          if (!tpl) return ERP.toast("Elige primero una plantilla", "warn");
+          wiz.equipos[idx].checklistTemplateName = tpl.nombre || tpl.categoria || "Plantilla PM";
+          wiz.equipos[idx].checklist = normalizeChk(tpl.items);
+          renderWizEquipos(); saveDraft(true);
+          ERP.toast(`Pauta "${tpl.nombre}" cargada`, "ok");
+        } else if (act === "add-chk") {
+          const inp = eqBox.querySelector(`[data-chk-new="${idx}"]`);
+          const txt = inp?.value.trim() || "";
+          if (!txt) return ERP.toast("Escribe el punto de revisión", "warn");
+          wiz.equipos[idx].checklist.push({ texto: txt, critico: false, estado: "OK", nota: "" });
+          renderWizEquipos(); saveDraft(true);
+        } else if (act === "dup") {
+          const src = wiz.equipos[idx];
+          wiz.equipos.splice(idx + 1, 0, createEqItem({ ...src, equipoId: "", serie: "", codigoActivo: "", checklist: src.checklist.map(c => ({ ...c })) }));
+          openEqIndex = idx + 1;
+          renderWizEquipos(); saveDraft(true);
+          ERP.toast("Equipo duplicado");
+        } else if (act === "del") {
+          if (wiz.equipos.length <= 1) return ERP.toast("Debe haber al menos 1 equipo");
+          wiz.equipos.splice(idx, 1);
+          openEqIndex = Math.max(0, idx - 1);
+          wiz.resultado = worstGlobalState(wiz.equipos);
+          renderWizEquipos(); saveDraft(true);
+        }
+      });
+
+      document.getElementById("btnWAddPart").addEventListener("click", () => {
+        const matId = document.getElementById("wPartSelect").value;
+        const qty = Math.max(1, Number(document.getElementById("wPartQty").value) || 1);
+        const m = materialesMM.find(x => String(x.id) === String(matId));
+        if (!m) return ERP.toast("Selecciona un repuesto", "warn");
+        if (qty > Number(m.stock)) return ERP.toast(`Stock insuficiente (Disp: ${m.stock})`, "warn");
+        wiz.repuestosNuevos.push({ materialId: m.id, codigo: m.codigo, nombre: m.nombre, bodega: m.bodega || "Bodega Central", cantidad: qty, costoUnit: Number(m.costo || 0) });
+        document.getElementById("wPartQty").value = 1;
+        document.getElementById("wPartSelect").value = "";
+        renderWizParts(); saveDraft(true);
+        ERP.toast(`${qty}x ${m.codigo} listo para descontar`, "ok");
+      });
+      document.getElementById("wPartsNewList").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-del-wpart]");
+        if (!b) return;
+        wiz.repuestosNuevos.splice(Number(b.dataset.delWpart), 1);
+        renderWizParts(); saveDraft(true);
+      });
+
+      document.getElementById("wPhotoSlots").addEventListener("change", async (e) => {
+        const inp = e.target.closest("input[data-photo-slot]");
+        if (!inp || !inp.files?.[0]) return;
+        const slot = Number(inp.dataset.photoSlot);
+        ERP.toast("Optimizando foto a WebP...");
+        try {
+          const url = await compressPhotoToWebP(inp.files[0]);
+          wiz.fotos[slot] = url;
+          renderWizPhotos(); saveDraft(true);
+          ERP.toast("Foto guardada en el celular", "ok");
+        } catch (err) {
+          ERP.toast(err.message || "Error procesando foto", "danger");
+        }
+        inp.value = "";
+      });
+      document.getElementById("wPhotoSlots").addEventListener("click", (e) => {
+        const d = e.target.closest("[data-del-p]");
+        if (!d) return;
+        wiz.fotos[Number(d.dataset.delP)] = "";
+        renderWizPhotos(); saveDraft(true);
+      });
+
+      document.getElementById("wGlobalStatePills").addEventListener("click", (e) => {
+        const p = e.target.closest("[data-gstate]");
+        if (!p) return;
+        wiz.resultado = p.dataset.gstate;
+        renderWizard(); saveDraft(true);
+      });
+      document.getElementById("wRecomendaciones").addEventListener("input", (e) => { wiz.recomendaciones = e.target.value; saveDraft(); });
+      document.querySelector("[data-dictate='wRecomendaciones']").addEventListener("click", (e) => {
+        startDictation(e.currentTarget, () => wiz.recomendaciones || "", (val) => {
+          wiz.recomendaciones = val;
+          document.getElementById("wRecomendaciones").value = val;
+        });
+      });
+      const chkIds = { wChkSeguridad: "chkSeguridad", wChkParametros: "chkParametros", wChkMecanica: "chkMecanica", wChkLimpieza: "chkLimpieza", wChkPruebaOp: "chkPruebaOp", wChkCapacitacion: "chkCapacitacion", wSyncPm: "syncPm", wCloseOt: "closeOt" };
+      Object.entries(chkIds).forEach(([id, key]) => {
+        document.getElementById(id).addEventListener("change", (e) => { wiz[key] = e.target.checked; saveDraft(true); });
+      });
+      document.getElementById("wReceptor").addEventListener("input", (e) => { wiz.receptor = e.target.value; saveDraft(); });
+
+      function refreshWRutFb() {
+        const fb = document.getElementById("wRutFeedback");
+        const v = (wiz.receptorRut || "").trim();
+        if (!v) { fb.textContent = ""; return; }
+        if (validateRut(v)) { fb.style.color = "var(--ok)"; fb.textContent = "✔ RUT válido"; }
+        else { fb.style.color = "var(--danger)"; fb.textContent = "⚠ Verificar dígito verificador"; }
+      }
+      document.getElementById("wReceptorRut").addEventListener("input", (e) => { wiz.receptorRut = e.target.value; refreshWRutFb(); saveDraft(); });
+      document.getElementById("wReceptorRut").addEventListener("blur", (e) => {
+        if (e.target.value.trim()) { e.target.value = formatRut(e.target.value); wiz.receptorRut = e.target.value; refreshWRutFb(); saveDraft(true); }
+      });
+      document.getElementById("wStarsRow").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-star]");
+        if (!b) return;
+        wiz.satisfaccion = Number(b.dataset.star);
+        document.querySelectorAll("#wStarsRow .star-btn").forEach(x => x.classList.toggle("lit", Number(x.dataset.star) <= wiz.satisfaccion));
+        vibrate(12); saveDraft(true);
+      });
+
+      // =====================================================================
+      // CONSTRUCTOR Y SUBIDA IDEMPOTENTE (WAL + REINTENTOS + TIMEOUT)
+      // =====================================================================
+      function buildInformeJob() {
+        const ot = ordenesPM.find(o => String(o.id) === String(wiz.otId));
+        const cleanEq = wiz.equipos.map(eq => ({
+          equipoId: eq.equipoId || "",
+          codigoActivo: (eq.codigoActivo || "").trim().toUpperCase(),
+          nombre: (eq.nombre || "").trim(),
+          modelo: (eq.modelo || "").trim(),
+          serie: (eq.serie || "").trim().toUpperCase(),
+          estado: eq.estado || "Operativo",
+          voltaje: (eq.voltaje || "").trim(),
+          amperaje: (eq.amperaje || "").trim(),
+          presionGas: (eq.presionGas || "").trim(),
+          temperatura: (eq.temperatura || "").trim(),
+          diagnostico: (eq.diagnostico || "").trim(),
+          trabajos: (eq.trabajos || "").trim(),
+          observaciones: (eq.observaciones || "").trim(),
+          checklistTemplateName: (eq.checklistTemplateName || "").trim(),
+          checklist: normalizeChk(eq.checklist)
+        })).filter(eq => eq.nombre);
+
+        const parts = Array.isArray(wiz.repuestosNuevos) ? [...wiz.repuestosNuevos] : [];
+        if (cleanEq.length) {
+          cleanEq[0].trabajos = cleanEq[0].trabajos.replace(/\n?Repuestos utilizados \(MM\):[\s\S]*$/, "").trim();
+          if (parts.length) {
+            const pTxt = "Repuestos utilizados (MM):\n" + parts.map(p => `- ${p.cantidad}x ${p.nombre} (${p.codigo})`).join("\n");
+            cleanEq[0].trabajos = cleanEq[0].trabajos ? `${cleanEq[0].trabajos}\n${pTxt}` : pTxt;
+          }
+        }
+
+        const firstEq = cleanEq[0];
+        const eqSummary = cleanEq.length === 1 ? firstEq.nombre : `${firstEq.nombre} (+${cleanEq.length - 1} eq.)`;
+        const diagC = cleanEq.map((e, i) => cleanEq.length > 1 ? `[#${i + 1} ${e.nombre}] ${e.diagnostico}` : e.diagnostico).join("\n");
+        const trabC = cleanEq.map((e, i) => cleanEq.length > 1 ? `[#${i + 1} ${e.nombre}] ${e.trabajos}` : e.trabajos).join("\n");
+
+        const existingJob = editingQueueTxId ? queuedInformes.find(q => q.txId === editingQueueTxId) : null;
+        const txId = existingJob ? existingJob.txId : genTxId("inf_mob");
+        const nowIso = existingJob ? existingJob.createdAt : new Date().toISOString();
+
+        return {
+          txId,
+          createdAt: nowIso,
+          updatedAt: new Date().toISOString(),
+          status: "pending",
+          attempts: existingJob ? Number(existingJob.attempts || 0) : 0,
+          lastError: "",
+          stepFlags: existingJob?.stepFlags || {
+            informeSaved: false,
+            auditSaved: false,
+            partsDone: [],
+            otPartsUpdated: false,
+            pmSynced: false,
+            otClosed: false
+          },
+          payload: {
+            codigo: (wiz.codigo || generateNextFolio()).trim().toUpperCase(),
+            fecha: wiz.fecha || todayISO(),
+            otId: ot ? ot.id : (wiz.otId || ""),
+            refOT: ot ? ot.codigo : "Directo",
+            cliente: wiz.cliente.trim(),
+            equipo: eqSummary,
+            equiposCount: cleanEq.length,
+            equipos: cleanEq,
+            tecnico: wiz.tecnico.trim(),
+            tipoVisita: wiz.tipoVisita || "Correctivo",
+            horaIni: wiz.horaIni || "09:00",
+            horaFin: wiz.horaFin || "10:30",
+            horas: calcHrs(),
+            diagnostico: diagC,
+            trabajos: trabC,
+            recomendaciones: (wiz.recomendaciones || "").trim(),
+            resultado: wiz.resultado || worstGlobalState(cleanEq),
+            satisfaccion: Number(wiz.satisfaccion) || 5,
+            receptor: (wiz.receptor || "").trim(),
+            receptorRut: wiz.receptorRut ? formatRut(wiz.receptorRut) : "",
+            checklist: {
+              seguridad: Boolean(wiz.chkSeguridad),
+              parametros: Boolean(wiz.chkParametros),
+              mecanica: Boolean(wiz.chkMecanica),
+              limpieza: Boolean(wiz.chkLimpieza),
+              pruebaOp: Boolean(wiz.chkPruebaOp),
+              capacitacion: Boolean(wiz.chkCapacitacion)
+            },
+            fotos: (wiz.fotos || []).filter(Boolean),
+            firmaCliente: wiz.firmaCliente || "",
+            txId
+          },
+          cleanEq,
+          parts,
+          syncPm: Boolean(wiz.syncPm),
+          closeOt: Boolean(wiz.closeOt),
+          editId: editingInfId || ""
+        };
+      }
+
+      async function persistJobProgress(job) {
+        job.updatedAt = new Date().toISOString();
+        const idx = queuedInformes.findIndex(q => q.txId === job.txId);
+        if (idx >= 0) queuedInformes[idx] = job;
+        await OfflineDB.saveQueuedInf(job);
+      }
+
+      async function executeInformeUpload(job) {
+        const flags = job.stepFlags || (job.stepFlags = {
+          informeSaved: false, auditSaved: false, partsDone: [], otPartsUpdated: false, pmSynced: false, otClosed: false
+        });
+        if (!Array.isArray(flags.partsDone)) flags.partsDone = [];
+
+        if (!isCloudTarget()) {
+          if (!flags.informeSaved) {
+            let savedId = job.editId || "";
+            if (job.editId) await ERP.update("cs_informes", job.editId, job.payload);
+            else savedId = await ERP.add("cs_informes", job.payload, `Informe móvil ${job.payload.codigo} emitido (${job.payload.cliente})`);
+            if (job.payload.otId) {
+              const otPatch = { tieneInforme: true, ultimoInformeId: savedId, ultimoInformeCodigo: job.payload.codigo };
+              if (job.closeOt) { otPatch.estado = "Finalizada"; otPatch.estadoPlanificacion = "Ejecutado"; }
+              await ERP.update("pm_ordenes", job.payload.otId, otPatch).catch(() => {});
+            }
+            flags.informeSaved = true;
+          }
+          return;
+        }
+
+        if (!isFirestoreReady()) throw new Error("Sin conexión a Firebase");
+        const db = firebase.firestore();
+        const docId = job.editId || job.txId;
+
+        const authUser = typeof ERP.getCurrentUser === "function" ? ERP.getCurrentUser() : null;
+        if (!flags.informeSaved) {
+          const rec = {
+            ...job.payload,
+            creadoPorUid: authUser?.uid || "",
+            creadoPorEmail: authUser?.email || "",
+            creadoPorNombre: authUser?.nombre || job.payload.tecnico || "",
+            createdAt: job.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+          await withTimeout(db.collection("cs_informes").doc(docId).set(rec, { merge: true }), 14000);
+          // Vincular siempre el informe en la OT para visibilidad inmediata en PL, PM y CS
+          if (job.payload.otId) {
+            await withTimeout(db.collection("pm_ordenes").doc(String(job.payload.otId)).update({
+              tieneInforme: true,
+              ultimoInformeId: docId,
+              ultimoInformeCodigo: job.payload.codigo,
+              updatedAt: new Date().toISOString()
+            }), 8000).catch(() => {});
+          }
+          flags.informeSaved = true;
+          await persistJobProgress(job);
+        }
+
+        if (!job.editId && !flags.auditSaved) {
+          await withTimeout(db.collection("erp_audit").doc(`aud_${job.txId}`).set({
+            modulo: "CS",
+            mensaje: `Informe móvil ${job.payload.codigo} emitido (${job.payload.cliente} · ${job.cleanEq.length} eq.)`,
+            refId: job.payload.codigo,
+            createdAt: job.createdAt || new Date().toISOString()
+          }, { merge: true }), 8000);
+          flags.auditSaved = true;
+          await persistJobProgress(job);
+        }
+
+        const parts = Array.isArray(job.parts) ? job.parts : [];
+        if (parts.length && !job.editId) {
+          for (let i = 0; i < parts.length; i++) {
+            if (flags.partsDone.includes(i)) continue;
+            const p = parts[i];
+            if (p.materialId) {
+              const mRef = db.collection("mm_materiales").doc(String(p.materialId));
+              const snap = await withTimeout(mRef.get(), 8000);
+              if (snap.exists) {
+                const mData = snap.data() || {};
+                const sAnt = Number(mData.stock || 0);
+                const qty = Number(p.cantidad || 1);
+                const sFin = Math.max(0, sAnt - qty);
+                await withTimeout(mRef.update({ stock: sFin, updatedAt: new Date().toISOString() }), 8000);
+                await withTimeout(db.collection("mm_kardex").doc(`kdx_${job.txId}_${i}`).set({
+                  tipo: "Salida",
+                  codigo: p.codigo || mData.codigo || "",
+                  material: p.nombre || mData.nombre || "",
+                  cantidad: qty,
+                  stockAnterior: sAnt,
+                  stockResultante: sFin,
+                  responsable: job.payload.tecnico,
+                  motivo: `Consumo terreno ${job.payload.codigo}${job.payload.refOT !== "Directo" ? " / " + job.payload.refOT : ""}`,
+                  createdAt: job.createdAt || new Date().toISOString()
+                }, { merge: true }), 8000);
+              }
+            }
+            flags.partsDone.push(i);
+            await persistJobProgress(job);
+          }
+
+          if (job.payload.otId && !flags.otPartsUpdated) {
+            const otRef = db.collection("pm_ordenes").doc(String(job.payload.otId));
+            const otSnap = await withTimeout(otRef.get(), 8000);
+            if (otSnap.exists) {
+              const otData = otSnap.data() || {};
+              const used = Array.isArray(otData.repuestosUsados) ? [...otData.repuestosUsados] : [];
+              let repCost = Number(otData.costoRepuestos || 0);
+              parts.forEach((p, i) => {
+                const key = `${job.txId}_${i}`;
+                if (used.some(u => u && u.txKey === key)) return;
+                const sub = Number(p.cantidad || 1) * Number(p.costoUnit || 0);
+                repCost += sub;
+                used.unshift({
+                  txKey: key,
+                  materialId: p.materialId,
+                  codigo: p.codigo,
+                  nombre: p.nombre,
+                  bodega: p.bodega || "Bodega Central",
+                  cantidad: Number(p.cantidad || 1),
+                  costoUnit: Number(p.costoUnit || 0),
+                  subtotal: sub,
+                  fecha: job.payload.fecha
+                });
+              });
+              await withTimeout(otRef.update({ costoRepuestos: repCost, repuestosUsados: used, updatedAt: new Date().toISOString() }), 8000);
+            }
+            flags.otPartsUpdated = true;
+            await persistJobProgress(job);
+          }
+        }
+
+        if (job.syncPm && !flags.pmSynced) {
+          for (const eq of job.cleanEq) {
+            if (!eq.equipoId) continue;
+            const pmEst = eq.estado === "Fuera de Servicio" ? "Fuera de Servicio" : eq.estado === "En Espera Repuesto" ? "En Mantención" : "Operativo";
+            const patch = { estado: pmEst, updatedAt: new Date().toISOString() };
+            if (eq.serie) patch.serie = eq.serie;
+            if (eq.modelo) patch.modelo = eq.modelo;
+            await withTimeout(db.collection("pm_equipos").doc(String(eq.equipoId)).update(patch), 8000).catch(() => {});
+          }
+          flags.pmSynced = true;
+          await persistJobProgress(job);
+        }
+
+        if (job.closeOt && job.payload.otId && !job.editId && !flags.otClosed) {
+          await withTimeout(db.collection("pm_ordenes").doc(String(job.payload.otId)).update({
+            estado: "Finalizada", estadoPlanificacion: "Ejecutado", updatedAt: new Date().toISOString()
+          }), 8000).catch(() => {});
+          localStorage.removeItem("nexus_ot_start_" + job.payload.otId);
+          const myRec = getMyTechRecord();
+          if (myRec) {
+            await withTimeout(db.collection("cs_tecnicos").doc(String(myRec.id)).update({
+              estado: "Disponible", updatedAt: new Date().toISOString()
+            }), 8000).catch(() => {});
+          }
+          flags.otClosed = true;
+          await persistJobProgress(job);
+        }
+      }
+
+      async function submitReport() {
+        if (!wiz.cliente.trim()) return (goToStep(1), ERP.toast("Falta Cliente / Sucursal", "warn"));
+        if (!wiz.tecnico.trim()) return (goToStep(1), ERP.toast("Falta nombre del Técnico", "warn"));
+        if (!wiz.equipos.some(e => e.nombre.trim())) return (goToStep(2), ERP.toast("Agrega al menos un equipo", "warn"));
+        if (!(wiz.receptor || "").trim()) return ERP.toast("Indica quién recepciona en el local", "warn");
+
+        const btn = document.getElementById("btnWizNext");
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+
+        const job = buildInformeJob();
+        const exIdx = queuedInformes.findIndex(q => q.txId === job.txId);
+        if (exIdx >= 0) queuedInformes[exIdx] = job;
+        else queuedInformes.unshift(job);
+        await OfflineDB.saveQueuedInf(job);
+        applyOptimisticActions();
+
+        const finishUI = async (offlineSaved, msgExtra = "") => {
+          lastSavedInf = job.payload;
+          await clearDraftStorage();
+          recoveredDraftObj = null;
+          document.getElementById("draftBanner").classList.remove("show");
+          editingInfId = "";
+          editingQueueTxId = "";
+          wiz = createFreshWizState();
+          openEqIndex = 0; wizStep = 1;
+          vibrate(40);
+
+          const icon = document.getElementById("sucIcon");
+          icon.classList.toggle("warn", offlineSaved);
+          icon.textContent = offlineSaved ? "!" : "✓";
+          document.getElementById("sucTitle").textContent = offlineSaved ? "Guardado en el celular" : "¡Informe Enviado!";
+          document.getElementById("sucSub").textContent = offlineSaved
+            ? `${job.payload.codigo} quedó seguro en este celular (incluyendo fotos y firma). ${msgExtra || "Se subirá automáticamente apenas vuelva la señal."}`
+            : `${job.payload.codigo} · ${job.payload.cliente} (${job.payload.equiposCount} equipo(s)) quedó sincronizado en NEXUS ERP.`;
+          refreshQueueUI();
+          renderOTList();
+          openModal("modalSuccess");
+        };
+
+        try {
+          if (isCloudTarget() && (!navigator.onLine || !isFirestoreReady())) {
+            await finishUI(true);
+            return;
+          }
+          await executeInformeUpload(job);
+          queuedInformes = queuedInformes.filter(q => q.txId !== job.txId);
+          await OfflineDB.delQueuedInf(job.txId);
+          await finishUI(false);
+        } catch (err) {
+          job.attempts = Number(job.attempts || 0) + 1;
+          job.status = (!navigator.onLine || String(err?.message || "").includes("Tiempo de espera")) ? "pending" : "error";
+          job.lastError = String(err?.message || err || "Error de red");
+          await persistJobProgress(job);
+          await finishUI(true, job.status === "pending"
+            ? "La señal estaba débil o cortada. Lo intentaremos subir nuevamente al estabilizarse."
+            : "Quedó pendiente por error de subida; puedes reintentarlo desde Historial.");
+        } finally {
+          btn.disabled = false;
+          renderWizard();
+          updateNetStatus();
+        }
+      }
+
+      async function processSyncQueue(manual = false) {
+        if (isSyncing) return;
+        const total = queuedInformes.length + queuedActions.length;
+        if (!total) {
+          if (manual) ERP.toast("Todo está sincronizado al día", "ok");
+          return;
+        }
+        if (isCloudTarget() && (!navigator.onLine || !isFirestoreReady())) {
+          if (manual) ERP.toast("Aún sin señal o sin conexión a la nube", "warn");
+          return;
+        }
+
+        isSyncing = true;
+        updateNetStatus();
+        let okInf = 0, failInf = 0, okAct = 0;
+
+        try {
+          const actsCopy = [...queuedActions];
+          for (const act of actsCopy) {
+            try {
+              await executeActionUpload(act);
+              queuedActions = queuedActions.filter(a => a.actionId !== act.actionId);
+              await OfflineDB.delQueuedAct(act.actionId);
+              okAct++;
+            } catch (err) {
+              act.attempts = Number(act.attempts || 0) + 1;
+              act.lastError = String(err?.message || "Sin conexión");
+              await OfflineDB.saveQueuedAct(act);
+            }
+          }
+
+          const infsCopy = [...queuedInformes];
+          for (const job of infsCopy) {
+            job.status = "syncing";
+            await persistJobProgress(job);
+            refreshQueueUI();
+            try {
+              await executeInformeUpload(job);
+              queuedInformes = queuedInformes.filter(q => q.txId !== job.txId);
+              await OfflineDB.delQueuedInf(job.txId);
+              okInf++;
+            } catch (err) {
+              job.attempts = Number(job.attempts || 0) + 1;
+              job.status = !navigator.onLine ? "pending" : "error";
+              job.lastError = String(err?.message || "Error subiendo informe");
+              await persistJobProgress(job);
+              failInf++;
+            }
+          }
+
+          applyOptimisticActions();
+          renderHeaderProfile();
+          renderOTList();
+          renderHistory();
+
+          if (okInf || okAct) {
+            ERP.toast(`Sincronizado: ${okInf} informe(s)${okAct ? ` y ${okAct} estado(s)` : ""}`, failInf ? "warn" : "ok");
+          } else if (manual && failInf) {
+            ERP.toast(`No se pudieron subir ${failInf} informe(s). Revisa tu señal.`, "warn");
+          }
+        } finally {
+          isSyncing = false;
+          updateNetStatus();
+        }
+      }
+
+      async function syncSingleQueuedInforme(txId) {
+        const job = queuedInformes.find(j => j.txId === txId);
+        if (!job || isSyncing) return;
+        if (isCloudTarget() && (!navigator.onLine || !isFirestoreReady())) {
+          return ERP.toast("Aún sin señal para subir", "warn");
+        }
+        isSyncing = true;
+        job.status = "syncing";
+        await persistJobProgress(job);
+        updateNetStatus();
+        try {
+          await executeInformeUpload(job);
+          queuedInformes = queuedInformes.filter(j => j.txId !== txId);
+          await OfflineDB.delQueuedInf(txId);
+          applyOptimisticActions();
+          renderOTList();
+          renderHistory();
+          ERP.toast(`${job.payload.codigo} subido correctamente`, "ok");
+        } catch (err) {
+          job.attempts = Number(job.attempts || 0) + 1;
+          job.status = !navigator.onLine ? "pending" : "error";
+          job.lastError = String(err?.message || "Error al subir");
+          await persistJobProgress(job);
+          ERP.toast(`No se pudo subir: ${job.lastError}`, "warn");
+        } finally {
+          isSyncing = false;
+          updateNetStatus();
+        }
+      }
+
+      document.getElementById("btnSyncQueue").addEventListener("click", () => processSyncQueue(true));
+      document.getElementById("btnSyncAllFromHist").addEventListener("click", () => processSyncQueue(true));
+
+      window.addEventListener("online", () => {
+        updateNetStatus();
+        ERP.toast("Señal recuperada", "ok");
+        if (settings.autoSync !== false) setTimeout(() => processSyncQueue(false), 1500);
+      });
+      window.addEventListener("offline", () => {
+        updateNetStatus();
+        ERP.toast("Sin señal: todo seguirá guardándose en este celular", "warn");
+      });
+
+      document.getElementById("btnSucWA").addEventListener("click", () => { if (lastSavedInf) shareInfWA(lastSavedInf); });
+      document.getElementById("btnSucPDF").addEventListener("click", () => { if (lastSavedInf) printInfPDF(lastSavedInf); });
+      document.getElementById("btnSucDone").addEventListener("click", () => { closeModal("modalSuccess"); switchNav("ot"); });
+
+      // --- QR Scanner ---
+      async function startQRCamera() {
+        const video = document.getElementById("qrVideo");
+        const reticle = document.getElementById("qrReticle");
+        const msg = document.getElementById("qrIdleMsg");
+        const sup = document.getElementById("qrSupportMsg");
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+          sup.textContent = "Cámara no disponible en este navegador. Usa el buscador manual abajo.";
+          return;
+        }
+        try {
+          qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+          video.srcObject = qrStream;
+          await video.play();
+          video.style.display = "block";
+          reticle.style.display = "block";
+          msg.style.display = "none";
+          document.getElementById("btnStartQR").disabled = true;
+          document.getElementById("btnStopQR").disabled = false;
+
+          if ("BarcodeDetector" in window) {
+            const detector = new BarcodeDetector({ formats: ["qr_code"] });
+            sup.textContent = "Escaneando en vivo...";
+            const scanLoop = async () => {
+              if (!qrStream) return;
+              try {
+                const codes = await detector.detect(video);
+                if (codes.length && codes[0].rawValue) { handleScannedQR(codes[0].rawValue); return; }
+              } catch {}
+              qrScanRaf = requestAnimationFrame(scanLoop);
+            };
+            qrScanRaf = requestAnimationFrame(scanLoop);
+          } else {
+            sup.textContent = "Tu navegador no soporta lectura automática de QR (usa el buscador manual o la cámara nativa).";
+          }
+        } catch {
+          sup.textContent = "No se otorgó permiso de cámara. Usa el buscador manual de equipos.";
+        }
+      }
+
+      function stopQRCamera() {
+        if (qrScanRaf) { cancelAnimationFrame(qrScanRaf); qrScanRaf = null; }
+        if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+        document.getElementById("qrVideo").style.display = "none";
+        document.getElementById("qrReticle").style.display = "none";
+        document.getElementById("qrIdleMsg").style.display = "block";
+        document.getElementById("btnStartQR").disabled = false;
+        document.getElementById("btnStopQR").disabled = true;
+      }
+
+      function handleScannedQR(raw) {
+        stopQRCamera();
+        vibrate(35);
+        let code = String(raw || "").trim();
+        try {
+          if (code.includes("eq=")) code = new URL(code).searchParams.get("eq") || code;
+          else if (code.startsWith("NEXUS-PM|")) code = code.split("|")[1] || code;
+        } catch {}
+
+        const found = equiposPM.find(e =>
+          String(e.codigo || "").toUpperCase() === code.toUpperCase() ||
+          String(e.serie || "").toUpperCase() === code.toUpperCase()
+        );
+        document.getElementById("qrSearchInput").value = code;
+        renderQrSearchResults();
+
+        if (found) {
+          ERP.toast(`Equipo encontrado: ${found.codigo}`, "ok");
+          if (qrAddMode) { qrAddMode = false; addPmEquipoToWiz(found); wizStep = 2; switchNav("report"); }
+        } else {
+          ERP.toast(`Código leído: ${code} (no hallado en caché PM)`, "warn");
+        }
+      }
+
+      document.getElementById("btnStartQR").addEventListener("click", startQRCamera);
+      document.getElementById("btnStopQR").addEventListener("click", stopQRCamera);
+      document.getElementById("qrSearchInput").addEventListener("input", renderQrSearchResults);
+
+      function renderQrSearchResults() {
+        const q = document.getElementById("qrSearchInput").value.trim().toLowerCase();
+        const rows = equiposPM.filter(e => !q ||
+          (e.codigo || "").toLowerCase().includes(q) ||
+          (e.nombre || "").toLowerCase().includes(q) ||
+          (e.serie || "").toLowerCase().includes(q) ||
+          (e.cliente || "").toLowerCase().includes(q)
+        ).slice(0, 20);
+
+        const box = document.getElementById("qrResultsList");
+        if (!rows.length) {
+          box.innerHTML = `<div class="empty-state">No hay equipos coincidentes en la caché del celular.</div>`;
+          return;
+        }
+        box.innerHTML = rows.map(e => {
+          const chkCnt = Array.isArray(e.checklist) ? e.checklist.length : 0;
+          return `
+            <article class="ot-card">
+              <div class="ot-top">
+                <span class="ot-code">${ERP.esc(e.codigo)}</span>
+                <span class="mini-tag ${e.estado === 'Operativo' ? 'ok' : 'warn'}">${ERP.esc(e.estado || "Operativo")}</span>
+              </div>
+              <div>
+                <div class="ot-client">${ERP.esc(e.nombre)}</div>
+                <div class="ot-eq">${ERP.esc(e.cliente || "-")} ${e.modelo ? "· " + ERP.esc(e.modelo) : ""}</div>
+              </div>
+              <div class="ot-meta-line">
+                <span class="mono">S/N: ${ERP.esc(e.serie || "-")}</span>
+                <span>· ${chkCnt ? chkCnt + " pts checklist" : "Sin checklist"}</span>
+              </div>
+              <div class="ot-actions">
+                <button type="button" class="btn btn-sm btn-info-m btn-touch" data-qr-act="add" data-id="${e.id}">+ Al informe actual</button>
+                <button type="button" class="btn btn-sm btn-primary btn-touch" data-qr-act="new" data-id="${e.id}">Reportar solo este</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("qrResultsList").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-qr-act]");
+        if (!b) return;
+        const eq = equiposPM.find(x => String(x.id) === String(b.dataset.id));
+        if (!eq) return;
+        if (b.dataset.qrAct === "add") {
+          addPmEquipoToWiz(eq); wizStep = 2; switchNav("report");
+          ERP.toast(`${eq.codigo} agregado al informe`, "ok");
+        } else {
+          editingInfId = ""; editingQueueTxId = "";
+          wiz = createFreshWizState(); wiz.codigo = generateNextFolio();
+          wiz.equipos = []; addPmEquipoToWiz(eq); wizStep = 2; switchNav("report");
+        }
+      });
+
+      // --- Vista 4: Pendientes Offline + Historial Sincronizado ---
+      function renderPendingSection() {
+        const wrap = document.getElementById("pendingSectionWrap");
+        const list = document.getElementById("pendingQueueList");
+        if (!queuedInformes.length) { wrap.style.display = "none"; return; }
+        wrap.style.display = "flex";
+        document.getElementById("pendingSectionTitle").textContent = `Pendientes en tu celular (${queuedInformes.length})`;
+
+        list.innerHTML = queuedInformes.map(job => {
+          const inf = job.payload || {};
+          const eqs = getInformeEquipos(inf);
+          const fCnt = Array.isArray(inf.fotos) ? inf.fotos.length : 0;
+          const pCnt = Array.isArray(job.parts) ? job.parts.length : 0;
+          const isErr = job.status === "error";
+          const isSync = job.status === "syncing";
+          const partialSaved = Boolean(job.stepFlags?.informeSaved);
+          const stText = isSync ? "Subiendo..." : partialSaved ? "Completar subida" : isErr ? "Error (reintentar)" : "Esperando señal";
+          const stCls = isSync ? "mini-tag" : isErr ? "mini-tag danger" : "mini-tag warn";
+
+          return `
+            <article class="ot-card ${isErr ? 'is-error' : 'is-queued'}">
+              <div class="ot-top">
+                <span class="ot-code">${ERP.esc(inf.codigo || "INF")}</span>
+                <span class="${stCls}">${stText}</span>
+              </div>
+              <div>
+                <div class="ot-client">${ERP.esc(inf.cliente || "-")}</div>
+                <div class="ot-eq">${ERP.esc(eqs[0]?.nombre || "-")}${eqs.length > 1 ? ` (+${eqs.length - 1} eq.)` : ""}</div>
+              </div>
+              <div class="ot-meta-line">
+                <span class="mono">${ERP.esc(inf.fecha || "")}</span>
+                <span>· ${fCnt} foto(s)</span>
+                ${pCnt ? `<span>· ${pCnt} rep.</span>` : ""}
+                <span>· ~${estimateJobKB(job)} KB</span>
+              </div>
+              ${job.lastError ? `<div style="font-size:11.5px;color:var(--danger);">${ERP.esc(job.lastError)}</div>` : ""}
+              <div class="ot-actions cols-3">
+                <button type="button" class="btn btn-sm btn-primary" style="min-height:40px;" data-q-act="sync" data-tx="${job.txId}" ${isSync ? "disabled" : ""}>Subir</button>
+                <button type="button" class="btn btn-sm" style="min-height:40px;" data-q-act="edit" data-tx="${job.txId}" ${partialSaved ? "disabled title='Ya guardado en nube; presiona Subir'" : ""}>Editar</button>
+                <button type="button" class="btn btn-sm btn-wa-m" style="min-height:40px;" data-q-act="wa" data-tx="${job.txId}">WA</button>
+                <button type="button" class="btn btn-sm" style="min-height:38px;" data-q-act="view" data-tx="${job.txId}">Ver detalle</button>
+                <button type="button" class="btn btn-sm btn-danger" style="min-height:38px;grid-column:span 2;" data-q-act="del" data-tx="${job.txId}">Descartar pendiente</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("pendingQueueList").addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-q-act]");
+        if (!b) return;
+        const txId = b.dataset.tx;
+        const job = queuedInformes.find(j => j.txId === txId);
+        if (!job) return;
+        const act = b.dataset.qAct;
+
+        if (act === "sync") await syncSingleQueuedInforme(txId);
+        else if (act === "wa") shareInfWA(job.payload);
+        else if (act === "view") openInformeDetailModal(job.payload, true, txId);
+        else if (act === "edit") loadQueuedJobIntoWizard(job);
+        else if (act === "del") {
+          if (!confirm(`¿Seguro que quieres borrar el informe pendiente ${job.payload?.codigo || ""}? Esta acción no se puede deshacer.`)) return;
+          queuedInformes = queuedInformes.filter(j => j.txId !== txId);
+          await OfflineDB.delQueuedInf(txId);
+          applyOptimisticActions(); refreshQueueUI(); renderOTList();
+          ERP.toast("Pendiente eliminado");
+        }
+      });
+
+      function loadQueuedJobIntoWizard(job) {
+        const inf = job.payload;
+        editingInfId = job.editId || "";
+        editingQueueTxId = job.txId;
+        const chk = inf.checklist || {};
+        wiz = {
+          ...createFreshWizState(),
+          codigo: inf.codigo, fecha: inf.fecha || todayISO(), otId: inf.otId || "",
+          cliente: inf.cliente || "", tecnico: inf.tecnico || "", tipoVisita: inf.tipoVisita || "Correctivo",
+          horaIni: inf.horaIni || "09:00", horaFin: inf.horaFin || "10:30",
+          equipos: getInformeEquipos(inf), repuestosNuevos: Array.isArray(job.parts) ? [...job.parts] : [],
+          fotos: [inf.fotos?.[0] || "", inf.fotos?.[1] || "", inf.fotos?.[2] || ""],
+          resultado: inf.resultado || "Operativo", recomendaciones: inf.recomendaciones || "",
+          chkSeguridad: Boolean(chk.seguridad), chkParametros: Boolean(chk.parametros), chkMecanica: chk.mecanica !== false,
+          chkLimpieza: Boolean(chk.limpieza), chkPruebaOp: Boolean(chk.pruebaOp), chkCapacitacion: chk.capacitacion !== false,
+          receptor: inf.receptor || "", receptorRut: inf.receptorRut || "", satisfaccion: Number(inf.satisfaccion) || 5,
+          firmaCliente: inf.firmaCliente || "", syncPm: Boolean(job.syncPm), closeOt: Boolean(job.closeOt)
+        };
+        openEqIndex = 0; wizStep = 1;
+        switchNav("report");
+      }
+
+      function renderHistory() {
+        renderPendingSection();
+        const hoy = todayISO();
+        const rows = informes.filter(i => {
+          if (histScope === "MINE" && activeTech) return (i.tecnico || "").trim().toLowerCase() === (activeTech.nombre || "").trim().toLowerCase();
+          if (histScope === "TODAY") return (i.fecha || "") === hoy;
+          return true;
+        }).filter(i => {
+          const q = document.getElementById("histSearchInput").value.trim().toLowerCase();
+          if (!q) return true;
+          const eqMatch = getInformeEquipos(i).some(e => (e.nombre || "").toLowerCase().includes(q) || (e.serie || "").toLowerCase().includes(q));
+          return (i.codigo || "").toLowerCase().includes(q) || (i.cliente || "").toLowerCase().includes(q) || (i.refOT || "").toLowerCase().includes(q) || eqMatch;
+        });
+
+        document.getElementById("histCountTag").textContent = rows.length;
+        const box = document.getElementById("histCardsList");
+        if (!rows.length) {
+          box.innerHTML = `<div class="empty-state">Aún no hay informes sincronizados en este filtro.</div>`;
+          return;
+        }
+        box.innerHTML = rows.slice(0, 40).map(inf => {
+          const eqs = getInformeEquipos(inf);
+          const s = sumChk(eqs.flatMap(e => e.checklist || []));
+          const fCnt = Array.isArray(inf.fotos) ? inf.fotos.length : 0;
+          return `
+            <article class="ot-card">
+              <div class="ot-top">
+                <span class="ot-code">${ERP.esc(inf.codigo)}</span>
+                <span class="mini-tag ${inf.resultado === 'Operativo' ? 'ok' : inf.resultado === 'Operativo con Observaciones' ? 'warn' : 'danger'}">${ERP.esc(inf.resultado)}</span>
+              </div>
+              <div>
+                <div class="ot-client">${ERP.esc(inf.cliente)}</div>
+                <div class="ot-eq">${ERP.esc(eqs[0]?.nombre || "-")}${eqs.length > 1 ? ` (+${eqs.length - 1} eq.)` : ""}</div>
+              </div>
+              <div class="ot-meta-line">
+                <span class="mono">${ERP.esc(inf.fecha)}</span>
+                <span>· ${ERP.esc(inf.refOT || "Directo")}</span>
+                <span>· ${inf.firmaCliente ? "Firmado" : "Sin firma"}</span>
+                ${fCnt ? `<span>· ${fCnt} foto(s)</span>` : ""}
+                ${s.total ? `<span>· Chk ${s.ok}/${s.total}</span>` : ""}
+              </div>
+              <div class="ot-actions">
+                <button type="button" class="btn btn-sm btn-touch" data-h-act="view" data-id="${inf.id}">Ver detalle</button>
+                <button type="button" class="btn btn-sm btn-wa-m btn-touch" data-h-act="wa" data-id="${inf.id}">WhatsApp</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("histFilterChips").addEventListener("click", (e) => {
+        const c = e.target.closest("[data-hist-scope]");
+        if (!c) return;
+        histScope = c.dataset.histScope;
+        document.querySelectorAll("#histFilterChips .f-chip").forEach(x => x.classList.toggle("active", x === c));
+        renderHistory();
+      });
+      document.getElementById("histSearchInput").addEventListener("input", renderHistory);
+
+      function openInformeDetailModal(inf, isQueue = false, queueTxId = "") {
+        currentViewInf = inf;
+        currentViewIsQueue = isQueue;
+        currentViewInf._queueTxId = queueTxId;
+        const eqs = getInformeEquipos(inf);
+        document.getElementById("ivTitle").textContent = `${inf.codigo} · ${inf.cliente}`;
+        document.getElementById("ivBody").innerHTML = `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${isQueue ? `<span class="mini-tag warn">Pendiente en celular</span>` : `<span class="mini-tag ok">Sincronizado</span>`}
+            <span class="mini-tag ${inf.resultado === 'Operativo' ? 'ok' : 'warn'}">${ERP.esc(inf.resultado)}</span>
+            <span class="mini-tag">${ERP.esc(inf.tipoVisita || "Correctivo")}</span>
+            <span class="mini-tag">OT: ${ERP.esc(inf.refOT || "Directo")}</span>
+            <span class="mini-tag">${inf.horas || 0} hrs</span>
+          </div>
+          ${eqs.map((eq, i) => {
+            const s = sumChk(eq.checklist);
+            return `
+              <div class="ot-note">
+                <strong>#${i + 1} ${ERP.esc(eq.nombre)}</strong> ${eq.serie ? `<span class="mono">(${ERP.esc(eq.serie)})</span>` : ""} · <em>${ERP.esc(eq.estado)}</em>
+                ${s.total ? `<div style="margin-top:4px;font-size:11.5px;color:var(--accent);">Checklist: ${s.ok} OK · ${s.obs} OBS · ${s.na} N/A</div>` : ""}
+                <div style="margin-top:4px;"><strong>Diag:</strong> ${ERP.esc(eq.diagnostico || "-")}</div>
+                <div><strong>Trab:</strong> ${ERP.esc(eq.trabajos || "-")}</div>
+                ${eq.observaciones ? `<div style="color:var(--warn);"><strong>Obs:</strong> ${ERP.esc(eq.observaciones)}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+          ${Array.isArray(inf.fotos) && inf.fotos.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${inf.fotos.map(src => `<img src="${src}" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />`).join("")}</div>` : ""}
+          ${inf.firmaCliente ? `<div style="background:#fff;border-radius:10px;padding:8px;text-align:center;"><img src="${inf.firmaCliente}" style="max-height:85px;object-fit:contain;" /><div style="font-size:11px;color:#475569;">${ERP.esc(inf.receptor || "")}</div></div>` : ""}
+        `;
+        openModal("modalInfView");
+      }
+
+      document.getElementById("histCardsList").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-h-act]");
+        if (!b) return;
+        const inf = informes.find(x => String(x.id) === String(b.dataset.id));
+        if (!inf) return;
+        if (b.dataset.hAct === "wa") shareInfWA(inf);
+        else openInformeDetailModal(inf, false);
+      });
+
+      document.getElementById("btnIvWA").addEventListener("click", () => { if (currentViewInf) shareInfWA(currentViewInf); });
+      document.getElementById("btnIvPDF").addEventListener("click", () => { if (currentViewInf) printInfPDF(currentViewInf); });
+      document.getElementById("btnIvEdit").addEventListener("click", () => {
+        if (!currentViewInf) return;
+        if (currentViewIsQueue) {
+          const job = queuedInformes.find(j => j.txId === currentViewInf._queueTxId);
+          if (job) { closeModal("modalInfView"); loadQueuedJobIntoWizard(job); }
+          return;
+        }
+        const inf = currentViewInf;
+        editingInfId = inf.id; editingQueueTxId = "";
+        const chk = inf.checklist || {};
+        wiz = {
+          ...createFreshWizState(),
+          codigo: inf.codigo, fecha: inf.fecha || todayISO(), otId: inf.otId || "",
+          cliente: inf.cliente || "", tecnico: inf.tecnico || "", tipoVisita: inf.tipoVisita || "Correctivo",
+          horaIni: inf.horaIni || "09:00", horaFin: inf.horaFin || "10:30",
+          equipos: getInformeEquipos(inf), repuestosNuevos: [],
+          fotos: [inf.fotos?.[0] || "", inf.fotos?.[1] || "", inf.fotos?.[2] || ""],
+          resultado: inf.resultado || "Operativo", recomendaciones: inf.recomendaciones || "",
+          chkSeguridad: Boolean(chk.seguridad), chkParametros: Boolean(chk.parametros), chkMecanica: chk.mecanica !== false,
+          chkLimpieza: Boolean(chk.limpieza), chkPruebaOp: Boolean(chk.pruebaOp), chkCapacitacion: chk.capacitacion !== false,
+          receptor: inf.receptor || "", receptorRut: inf.receptorRut || "", satisfaccion: Number(inf.satisfaccion) || 5,
+          firmaCliente: inf.firmaCliente || "", syncPm: true, closeOt: false
+        };
+        openEqIndex = 0; wizStep = 1;
+        closeModal("modalInfView");
+        switchNav("report");
+      });
+
+      function shareInfWA(inf) {
+        const eqs = getInformeEquipos(inf);
+        const blocks = eqs.map((eq, i) => {
+          const s = sumChk(eq.checklist);
+          const obs = (eq.checklist || []).filter(c => c.estado === "OBS").map(c => `${c.texto}${c.nota ? " (" + c.nota + ")" : ""}`).join("; ");
+          return [
+            `\n*#${i + 1} ${eq.nombre}*${eq.serie ? " (S/N: " + eq.serie + ")" : ""}`,
+            `• Estado: ${eq.estado}`,
+            s.total ? `• Checklist: ${s.ok} OK · ${s.obs} OBS · ${s.na} N/A${obs ? " [" + obs + "]" : ""}` : "",
+            eq.diagnostico ? `• Diag: ${eq.diagnostico}` : "",
+            eq.trabajos ? `• Trabajos: ${eq.trabajos}` : "",
+            eq.observaciones ? `• Obs: ${eq.observaciones}` : ""
+          ].filter(Boolean).join("\n");
+        }).join("\n");
+        const msg = [
+          `*INFORME TÉCNICO ${inf.codigo}*`,
+          `• *Cliente:* ${inf.cliente}`,
+          `• *OT:* ${inf.refOT || "Directo"} · *Fecha:* ${inf.fecha} (${inf.horas || 0} hrs)`,
+          `• *Técnico:* ${inf.tecnico}`,
+          `• *Resultado:* ${inf.resultado}`,
+          blocks,
+          inf.recomendaciones ? `\n• *Recomendaciones:* ${inf.recomendaciones}` : "",
+          `• *Recepciona:* ${inf.receptor || "-"}`
+        ].filter(Boolean).join("\n");
+        openWA(msg);
+      }
+
+      function printInfPDF(inf) {
+        const eqs = getInformeEquipos(inf);
+        const chk = inf.checklist || {};
+        const fotos = (inf.fotos || []).filter(Boolean);
+        const yn = (v) => v ? "✔ Sí" : "✘ No";
+        const stStyle = (e) => e === "Operativo" ? "background:#dcfce7;color:#166534;" : (e === "Fuera de Servicio" || e === "En Espera Repuesto") ? "background:#fee2e2;color:#991b1b;" : "background:#fef3c7;color:#92400e;";
+        const win = window.open("", "_blank");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para abrir el PDF", "warn");
+        win.document.write(`
+          <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Informe ${ERP.esc(inf.codigo)}</title>
+          <style>
+            body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:22px;font-size:12px;line-height:1.4}
+            .top{display:flex;justify-content:space-between;border-bottom:2px solid #0284c7;padding-bottom:10px;margin-bottom:14px}
+            .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:11px;margin-bottom:14px}
+            .eq{border:1px solid #94a3b8;border-radius:8px;margin-bottom:12px;overflow:hidden;page-break-inside:avoid}
+            .eq-h{background:#f1f5f9;padding:7px 11px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1}
+            .eq-b{padding:9px 11px;display:flex;flex-direction:column;gap:5px}
+            .pill{padding:2px 8px;border-radius:999px;font-weight:700;font-size:10.5px}
+            table{width:100%;border-collapse:collapse;margin-top:5px;font-size:11px}
+            th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left} th{background:#f1f5f9}
+            .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+            .photos img{width:100%;height:125px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}
+            .sigs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px;text-align:center;page-break-inside:avoid}
+            .line{border-top:1px solid #334155;padding-top:6px}
+            .no-print{text-align:right;margin-bottom:10px}
+            @media print{.no-print{display:none} body{margin:10px}}
+          </style></head><body>
+          <div class="no-print"><button onclick="window.print()" style="background:#0284c7;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-weight:700;">Imprimir / Guardar PDF</button></div>
+          <div class="top"><div><h2 style="margin:0;">INFORME DE SERVICIO TÉCNICO</h2><div style="color:#475569;">NEXUS ERP · Terreno Móvil</div></div><div style="text-align:right;"><h2 style="margin:0;color:#0284c7;">${ERP.esc(inf.codigo)}</h2><div>${ERP.esc(inf.fecha)} · OT: ${ERP.esc(inf.refOT || "Directo")}</div></div></div>
+          <div class="grid">
+            <div><strong>Cliente:</strong> ${ERP.esc(inf.cliente)}</div><div><strong>Visita:</strong> ${ERP.esc(inf.tipoVisita)}</div>
+            <div><strong>Técnico:</strong> ${ERP.esc(inf.tecnico)}</div><div><strong>Horario:</strong> ${ERP.esc(inf.horaIni)}–${ERP.esc(inf.horaFin)} (${inf.horas || 0} hrs)</div>
+            <div><strong>Equipos:</strong> ${eqs.length}</div><div><strong>Resultado:</strong> <span class="pill" style="${stStyle(inf.resultado)}">${ERP.esc(inf.resultado)}</span></div>
+          </div>
+          ${eqs.map((eq, i) => `
+            <div class="eq">
+              <div class="eq-h"><strong>#${i + 1} ${ERP.esc(eq.nombre)} ${eq.codigoActivo ? "[" + ERP.esc(eq.codigoActivo) + "]" : ""}</strong><span class="pill" style="${stStyle(eq.estado)}">${ERP.esc(eq.estado)}</span></div>
+              <div class="eq-b">
+                <div style="font-size:11px;color:#334155;"><strong>Modelo:</strong> ${ERP.esc(eq.modelo || "-")} · <strong>S/N:</strong> ${ERP.esc(eq.serie || "-")}${(eq.voltaje || eq.amperaje || eq.presionGas || eq.temperatura) ? ` · V:${ERP.esc(eq.voltaje || "-")} A:${ERP.esc(eq.amperaje || "-")} Gas:${ERP.esc(eq.presionGas || "-")} T:${ERP.esc(eq.temperatura || "-")}` : ""}</div>
+                <div><strong>Diagnóstico:</strong> ${ERP.esc(eq.diagnostico || "-")}</div>
+                <div><strong>Trabajos:</strong> ${ERP.esc(eq.trabajos || "-")}</div>
+                ${eq.observaciones ? `<div style="background:#fffbeb;border-left:3px solid #f59e0b;padding:4px 7px;"><strong>Obs.:</strong> ${ERP.esc(eq.observaciones)}</div>` : ""}
+                ${eq.checklist?.length ? `<table><thead><tr><th>#</th><th>Punto</th><th>Estado</th><th>Nota</th></tr></thead><tbody>${eq.checklist.map((c, ci) => `<tr><td>${ci + 1}</td><td>${ERP.esc(c.texto)}${c.critico ? " [CRÍTICO]" : ""}</td><td>${c.estado}</td><td>${ERP.esc(c.nota || "")}</td></tr>`).join("")}</tbody></table>` : ""}
+              </div>
+            </div>
+          `).join("")}
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;">
+            <div>Seguridad: <strong>${yn(chk.seguridad)}</strong></div><div>Parámetros: <strong>${yn(chk.parametros)}</strong></div>
+            <div>Mecánica/Sellos: <strong>${yn(chk.mecanica !== false)}</strong></div><div>Limpieza: <strong>${yn(chk.limpieza)}</strong></div>
+            <div>Pruebas local: <strong>${yn(chk.pruebaOp)}</strong></div><div>Recomendaciones: <strong>${yn(chk.capacitacion !== false)}</strong></div>
+          </div>
+          ${inf.recomendaciones ? `<div style="margin-bottom:10px;"><strong>Obs. Generales:</strong> ${ERP.esc(inf.recomendaciones)}</div>` : ""}
+          ${fotos.length ? `<div class="photos">${fotos.map(s => `<img src="${s}" />`).join("")}</div>` : ""}
+          <div class="sigs">
+            <div><div style="height:75px;display:flex;align-items:flex-end;justify-content:center;color:#64748b;padding-bottom:4px;">${ERP.esc(inf.tecnico)}</div><div class="line"><strong>Técnico Responsable</strong></div></div>
+            <div>${inf.firmaCliente ? `<img src="${inf.firmaCliente}" style="height:75px;object-fit:contain;display:block;margin:0 auto;" />` : `<div style="height:75px;"></div>`}<div class="line"><strong>${ERP.esc(inf.receptor || "Cliente")}</strong> ${inf.receptorRut ? "(" + ERP.esc(inf.receptorRut) + ")" : ""}</div></div>
+          </div></body></html>
+        `);
+        win.document.close();
+      }
+
+      function applyCatalogRows(col, rows) {
+        const arr = Array.isArray(rows) ? rows : [];
+        if (col === "cs_tecnicos") { tecnicosRaw = arr; applyOptimisticActions(); renderHeaderProfile(); renderOTList(); }
+        else if (col === "pm_ordenes") { ordenesPMRaw = arr; applyOptimisticActions(); renderOTList(); if (activeNav === "report") populateWizDropdowns(); }
+        else if (col === "pm_equipos") { equiposPM = arr; if (activeNav === "qr") renderQrSearchResults(); if (activeNav === "report") refreshWizEqPicker(); }
+        else if (col === "pm_checklists") { checklistsPM = arr; if (activeNav === "report") renderWizEquipos(); }
+        else if (col === "mm_materiales") { materialesMM = arr; if (activeNav === "report") populateWizDropdowns(); }
+        else if (col === "cs_informes") { informes = arr; renderOTList(); renderHistory(); }
+        else if (col === "sd_clientes") { clientesSD = arr; if (activeNav === "report") populateWizDropdowns(); }
+      }
+
+      // =====================================================================
+      // INICIALIZACIÓN OFFLINE-FIRST
+      // =====================================================================
+      await OfflineDB.open();
+      registerOfflineSW();
+
+      const savedSettings = await OfflineDB.getKV("settings", null);
+      if (savedSettings) settings = { ...settings, ...savedSettings };
+      if (!activeTech) {
+        const dbProf = await OfflineDB.getKV("profile", null);
+        if (dbProf?.nombre) { activeTech = dbProf; saveJSON(KEY_TECH, dbProf); }
+      }
+
+      const legacyQueue = loadJSON(KEY_QUEUE_LEGACY, []);
+      if (Array.isArray(legacyQueue) && legacyQueue.length) {
+        for (const lq of legacyQueue) {
+          const txId = lq.txId || genTxId("inf_mig");
+          await OfflineDB.saveQueuedInf({
+            txId,
+            createdAt: lq.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            status: "pending",
+            attempts: 0,
+            lastError: "",
+            stepFlags: { informeSaved: false, auditSaved: false, partsDone: [], otPartsUpdated: false, pmSynced: false, otClosed: false },
+            ...lq
+          });
+        }
+        localStorage.removeItem(KEY_QUEUE_LEGACY);
+      }
+      const legacyDraft = loadJSON(KEY_DRAFT_LEGACY, null);
+      if (legacyDraft?.wiz) {
+        await OfflineDB.setKV("draft", legacyDraft);
+        localStorage.removeItem(KEY_DRAFT_LEGACY);
+      }
+
+      queuedInformes = await OfflineDB.getAllQueuedInf();
+      queuedInformes.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+      queuedActions = await OfflineDB.getAllQueuedAct();
+
+      const cachedCats = await OfflineDB.getAllCatalogs();
+      cachedCats.forEach(entry => {
+        if (entry && entry.name && Array.isArray(entry.rows)) applyCatalogRows(entry.name, entry.rows);
+      });
+
+      await checkDraftBanner();
+      updateNetStatus();
+      renderHeaderProfile();
+      renderOTList();
+
+      const params = new URLSearchParams(window.location.search);
+      const pendingOtParam = params.get("ot");
+      const pendingEqParam = params.get("eq");
+      let handledDeepLink = false;
+
+      function checkDeepLinks() {
+        if (handledDeepLink) return;
+        if (pendingOtParam) {
+          const found = ordenesPM.find(o => String(o.codigo || "").toUpperCase() === pendingOtParam.toUpperCase());
+          if (found) { handledDeepLink = true; startReportFromOT(found); }
+        } else if (pendingEqParam) {
+          const found = equiposPM.find(e => String(e.codigo || "").toUpperCase() === pendingEqParam.toUpperCase());
+          if (found) { handledDeepLink = true; wiz = createFreshWizState(); wiz.equipos = []; addPmEquipoToWiz(found); wizStep = 2; switchNav("report"); }
+        }
+      }
+      checkDeepLinks();
+
+      document.getElementById("btnMobLogout")?.addEventListener("click", () => {
+        if (confirm("¿Cerrar sesión en el Portal del Técnico?")) ERP.logout();
+      });
+
+      let catSaveTimer = null;
+      const scheduleCatStamp = () => {
+        clearTimeout(catSaveTimer);
+        catSaveTimer = setTimeout(async () => {
+          settings.lastCatalogSync = new Date().toISOString();
+          await OfflineDB.setKV("settings", settings);
+        }, 900);
+      };
+
+      // erp-core.js v4 difiere automáticamente las suscripciones hasta que Firebase Auth valide sesión
+      CATALOG_NAMES.forEach(col => {
+        ERP.subscribe(col, (rows) => {
+          applyCatalogRows(col, rows);
+          if (col === "pm_ordenes" || col === "pm_equipos") checkDeepLinks();
+          if (navigator.onLine) {
+            OfflineDB.saveCatalog(col, rows);
+            scheduleCatStamp();
+          }
+        });
+      });
+
+      const onUserSessionReady = (user) => {
+        updateNetStatus();
+        // Auto-seleccionar perfil técnico si coincide con correo o nombre de la cuenta
+        if (!activeTech && user && tecnicos.length) {
+          const uMail = String(user.email || "").toLowerCase();
+          const uNom = String(user.nombre || "").toLowerCase();
+          const match = tecnicos.find(t =>
+            (uMail && String(t.email || "").toLowerCase() === uMail) ||
+            (uNom && String(t.nombre || "").toLowerCase() === uNom)
+          );
+          if (match) {
+            activeTech = { id: match.id, nombre: match.nombre, zona: match.zona || "", vehiculo: match.vehiculo || "" };
+            saveJSON(KEY_TECH, activeTech);
+            OfflineDB.setKV("profile", activeTech);
+            renderHeaderProfile();
+            renderOTList();
+            renderHistory();
+          }
+        }
+        if (settings.autoSync !== false && navigator.onLine && (queuedInformes.length || queuedActions.length)) {
+          setTimeout(() => processSyncQueue(false), 800);
+        }
+      };
+      if (typeof ERP.onAuthReady === "function") {
+        ERP.onAuthReady(onUserSessionReady);
+      } else if (settings.autoSync !== false && navigator.onLine && (queuedInformes.length || queuedActions.length)) {
+        setTimeout(() => processSyncQueue(false), 1800);
+      }
+      clearInterval(syncInterval);
+      syncInterval = setInterval(() => {
+        if (settings.autoSync !== false && navigator.onLine && (queuedInformes.length || queuedActions.length) && !isSyncing) {
+          processSyncQueue(false);
+        }
+      }, 45000);
+
+      setTimeout(() => {
+        if (!activeTech && !pendingOtParam && !pendingEqParam && !swPromptShown) {
+          swPromptShown = true;
+          openTechPickerModal();
+        }
+      }, 380);
+    });
+  </script>
+</body>
+</html>

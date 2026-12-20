@@ -1,0 +1,3183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS ERP · MM Materiales y Bodega Pro</title>
+  <link rel="stylesheet" href="erp-ui.css" />
+  <style>
+    /* --- Pestañas y Herramientas --- */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs-left { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--border-bright);
+      color: var(--accent);
+    }
+    .tab-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.22);
+      color: var(--danger);
+    }
+    .tab-pill-warn {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--warn);
+    }
+    .tab-panel { display: none; flex-direction: column; gap: 18px; }
+    .tab-panel.active { display: flex; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filters-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      min-width: 260px;
+      align-items: center;
+    }
+    .input, .select, .textarea {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    .textarea { resize: vertical; min-height: 68px; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+    .input-search { flex: 1; min-width: 210px; max-width: 330px; }
+    .filters-group .select { width: auto; max-width: 190px; }
+
+    .view-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
+
+    /* --- Miniaturas, Nivel de Stock y Clases ABC --- */
+    .mat-thumb-wrap { display: flex; align-items: center; gap: 11px; }
+    .mat-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .mat-thumb:hover { transform: scale(1.06); border-color: var(--accent); }
+    .mat-thumb-empty {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: rgba(15, 23, 42, 0.6);
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.1;
+    }
+    .mat-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .abc-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid currentColor;
+    }
+    .abc-A { color: var(--danger); background: rgba(244, 63, 94, 0.1); }
+    .abc-B { color: var(--warn); background: rgba(245, 158, 11, 0.1); }
+    .abc-C { color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+
+    .stock-bar-wrap { width: 115px; }
+    .stock-track {
+      height: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .stock-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+
+    th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+    th.sortable:hover { color: var(--accent); }
+
+    /* --- Vista Catálogo Visual --- */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .mat-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s;
+    }
+    .mat-card:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .mat-card-imgbox {
+      height: 158px;
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.8), rgba(9, 14, 26, 0.95));
+      position: relative;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .mat-card-imgbox img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; }
+    .mat-card-imgbox:hover img { transform: scale(1.04); }
+    .mat-card-topbadges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .mat-card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .mat-card-title { font-size: 14px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+    .mat-card-title:hover { color: var(--accent); }
+    .mat-card-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 3px; }
+    .mat-card-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* --- Acciones Botones --- */
+    .actions-cell { display: flex; gap: 5px; flex-wrap: nowrap; }
+    .btn-sm { padding: 5px 8px; font-size: 12px; border-radius: 8px; white-space: nowrap; }
+    .btn-ok { color: var(--ok); border-color: rgba(16, 185, 129, 0.35); }
+    .btn-warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
+    .btn-info { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+
+    /* --- Dropzone WebP --- */
+    .img-uploader {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px dashed var(--border-bright);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .img-uploader.dragover { background: rgba(56, 189, 248, 0.12); border-color: var(--accent); }
+    .img-preview-box {
+      width: 124px;
+      height: 104px;
+      border-radius: 10px;
+      background: rgba(9, 14, 26, 0.9);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-align: center;
+      padding: 4px;
+    }
+    .img-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+    .img-controls { display: flex; flex-direction: column; gap: 8px; }
+    .img-stats { font-size: 11.5px; color: var(--text-muted); }
+
+    /* --- Modales --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(7px);
+      display: none;
+      place-items: center;
+      z-index: 80;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .modal-header h3 { font-size: 17px; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 8px;
+      line-height: 1;
+    }
+    .modal-close:hover { background: var(--bg-hover); color: var(--text-main); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid-3 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .check-inline input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+    .manual-box {
+      grid-column: 1 / -1;
+      display: none;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px dashed var(--border-bright);
+    }
+    .info-box {
+      grid-column: 1 / -1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .modal-footer {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* --- Ficha Técnica --- */
+    .detail-hero { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: start; }
+    .detail-img-frame {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(9, 14, 26, 0.9);
+      display: grid;
+      place-items: center;
+    }
+    .detail-img-frame img { width: 100%; height: 100%; object-fit: contain; }
+    .detail-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12.5px; }
+    .spec-item { padding: 9px 11px; border-radius: 10px; background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); }
+    .spec-item span { display: block; font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); }
+    .spec-item strong { display: block; margin-top: 2px; font-size: 13px; }
+
+    /* --- QR Preview --- */
+    .qr-card-preview {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      border: 2px solid #cbd5e1;
+    }
+    .qr-code-box { width: 128px; height: 128px; display: grid; place-items: center; flex-shrink: 0; }
+
+    /* --- Banners --- */
+    .mrp-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.25);
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .form-grid, .form-grid-3, .manual-box, .img-uploader, .detail-hero, .detail-specs {
+        grid-template-columns: 1fr;
+      }
+      .qr-card-preview { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="erp-main">
+    <main class="erp-content">
+      <!-- Cabecera -->
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">MM · Materiales, Bodega y Compras</h2>
+          <p class="page-sub">Repuestos con foto WebP, traspasos entre bodegas, recepción parcial de OC, control de lotes/garantías, QR y MRP.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnNewMaterial">+ Nuevo Repuesto (MM01)</button>
+          <button type="button" class="btn btn-info" id="btnNewTraspaso">&#8644; Traspaso Bodega</button>
+          <button type="button" class="btn" id="btnNewOC">+ Orden de Compra (MM02)</button>
+          <button type="button" class="btn" id="btnImportCSV">Importar CSV</button>
+          <button type="button" class="btn" id="btnPrintAllQR">Etiquetas QR</button>
+          <button type="button" class="btn" id="btnExportCSV">Exportar Excel</button>
+        </div>
+      </div>
+
+      <!-- Banner de Rol MM (Bodega / Compras) -->
+      <div id="mmRoleBanner" class="card" style="display:none;padding:11px 15px;border-color:rgba(56,189,248,0.4);background:rgba(56,189,248,0.08);font-size:12.5px;"></div>
+
+      <!-- KPIs -->
+      <section class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Maestro de Materiales</div>
+          <div class="kpi-value" id="mmKpiTotal">0</div>
+          <div class="kpi-meta" id="mmKpiUnidades">0 u. · 0 con foto WebP</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Valorización de Bodega</div>
+          <div class="kpi-value" id="mmKpiValor">$0</div>
+          <div class="kpi-meta" id="mmKpiClaseA">Valor Clase A: $0</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Stock Crítico / Garantías</div>
+          <div class="kpi-value" id="mmKpiCriticos" style="color:var(--danger);">0</div>
+          <div class="kpi-meta" id="mmKpiReposicion">Reposición: $0 · 0 gar. por vencer</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">OC Pendientes / Tránsito</div>
+          <div class="kpi-value" id="mmKpiOC" style="color:var(--warn);">0</div>
+          <div class="kpi-meta" id="mmKpiOCMonto">$0 por recibir · 0 traspasos en ruta</div>
+        </div>
+      </section>
+
+      <!-- Pestañas -->
+      <div class="tabs-bar">
+        <div class="tabs-left">
+          <button type="button" class="tab-btn active" data-tab="inventario">Inventario</button>
+          <button type="button" class="tab-btn" data-tab="traspasos">
+            Traspasos
+            <span class="tab-pill tab-pill-warn" id="traspasosBadge" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="compras">
+            Compras (OC)
+            <span class="tab-pill tab-pill-warn" id="ocBadgeCount" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="lotes">
+            Lotes y Garantías
+            <span class="tab-pill" id="lotesBadgeCount" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="mrp">
+            Reposición (MRP)
+            <span class="tab-pill" id="mrpBadgeCount" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="kardex">Kardex</button>
+        </div>
+        <div class="view-toggle" id="viewToggleWrap" title="Cambiar vista de inventario">
+          <button type="button" class="view-btn active" data-view="table">Tabla ALV</button>
+          <button type="button" class="view-btn" data-view="grid">Catálogo Fotos</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: INVENTARIO -->
+      <section class="tab-panel active card" id="tab-inventario">
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterSearch" class="input input-search" placeholder="Buscar SKU, N° Parte, lote, nombre, marca o ubicación..." />
+            <select id="filterBodega" class="select">
+              <option value="ALL">Todas las bodegas</option>
+            </select>
+            <select id="filterCat" class="select">
+              <option value="ALL">Todas las categorías</option>
+              <option value="Repuestos">Repuestos</option>
+              <option value="Electrónica / Control">Electrónica / Control</option>
+              <option value="Gas / Quemadores">Gas / Quemadores</option>
+              <option value="Refrigeración">Refrigeración</option>
+              <option value="Mecánica / Transmisión">Mecánica / Transmisión</option>
+              <option value="Insumos">Insumos</option>
+              <option value="Herramientas">Herramientas</option>
+              <option value="Equipos">Equipos</option>
+            </select>
+            <select id="filterABC" class="select">
+              <option value="ALL">Clase ABC</option>
+              <option value="A">Clase A</option>
+              <option value="B">Clase B</option>
+              <option value="C">Clase C</option>
+            </select>
+            <select id="filterEstado" class="select">
+              <option value="ALL">Todo stock</option>
+              <option value="SIN_STOCK">Agotado (0)</option>
+              <option value="CRITICO">Crítico</option>
+              <option value="BAJO">Bajo</option>
+              <option value="OK">Normal</option>
+            </select>
+          </div>
+          <span class="kpi-meta" id="countShowing">Mostrando 0 materiales</span>
+        </div>
+
+        <div class="table-wrap" id="viewTableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="codigo">Repuesto / SKU ↕</th>
+                <th>N° Parte / Lote / Garantía</th>
+                <th>Bodega / Ubicación</th>
+                <th class="sortable" data-sort="stock">Nivel Stock ↕</th>
+                <th>Estado</th>
+                <th class="sortable" data-sort="costo">Costo Unit. ↕</th>
+                <th class="sortable" data-sort="valor">Valor Total ↕</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMateriales">
+              <tr><td colspan="8" style="color:var(--text-muted);">Cargando maestro de materiales...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="catalog-grid" id="viewGridWrap" style="display:none;"></div>
+      </section>
+
+      <!-- TAB 2: TRASPASOS ENTRE BODEGAS -->
+      <section class="tab-panel card" id="tab-traspasos">
+        <div class="toolbar">
+          <div>
+            <h3>Control de Traspasos entre Bodegas</h3>
+            <p class="page-sub">Mueve repuestos entre Bodega Central, Taller, zonas regionales o stock móvil técnico con guía imprimible y doble asiento en Kardex.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnNewTraspasoInline">&#8644; Nuevo Traspaso</button>
+        </div>
+
+        <div class="filters-group">
+          <input type="text" id="filterTrSearch" class="input input-search" placeholder="Buscar guía, SKU, material, origen, destino o responsable..." />
+          <select id="filterTrEstado" class="select">
+            <option value="ALL">Todos los estados</option>
+            <option value="En Tránsito">En Tránsito (por recibir)</option>
+            <option value="Completado">Completado</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Guía TR</th>
+                <th>Fecha</th>
+                <th>Repuesto / SKU</th>
+                <th>Origen &rarr; Destino</th>
+                <th>Cant.</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyTraspasos">
+              <tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">No hay traspasos registrados todavía.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: ÓRDENES DE COMPRA (CON RECEPCIÓN PARCIAL) -->
+      <section class="tab-panel card" id="tab-compras">
+        <div class="toolbar">
+          <div>
+            <h3>Órdenes de Compra (Recepción Parcial y Total)</h3>
+            <p class="page-sub">Recibe entregas parciales con N° de Guía/Factura, lote y garantía. El monto recibido se contabiliza automáticamente en FI.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnNewOCInline">+ Crear Orden de Compra</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>N° OC</th>
+                <th>Fecha</th>
+                <th>Proveedor</th>
+                <th>Material</th>
+                <th>Avance Recepción</th>
+                <th>Total OC</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCompras">
+              <tr><td colspan="8" style="color:var(--text-muted);">No hay órdenes de compra registradas.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: LOTES, SERIES Y GARANTÍAS -->
+      <section class="tab-panel card" id="tab-lotes">
+        <div class="toolbar">
+          <div>
+            <h3>Control de Lotes, N° de Serie y Garantías de Proveedor</h3>
+            <p class="page-sub">Trazabilidad por lote recibido desde compras o ingresos manuales, con alerta de vencimiento y gestión de reclamos RMA.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnNewLote">+ Registrar Lote / Garantía</button>
+        </div>
+
+        <div class="filters-group">
+          <input type="text" id="filterLoteSearch" class="input input-search" placeholder="Buscar lote/serie, SKU, material, proveedor o documento..." />
+          <select id="filterLoteEstado" class="select">
+            <option value="ALL">Todos los estados</option>
+            <option value="VIGENTE">Garantía Vigente</option>
+            <option value="POR_VENCER">Por Vencer (&le; 30 días)</option>
+            <option value="VENCIDA">Garantía Vencida</option>
+            <option value="RMA">En Reclamo (RMA)</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lote / N° Serie</th>
+                <th>SKU / Material</th>
+                <th>Proveedor / Doc.</th>
+                <th>Bodega</th>
+                <th>Cant.</th>
+                <th>Ingreso / Vence</th>
+                <th>Estado Garantía</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLotes">
+              <tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">No hay lotes ni garantías registrados aún.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: REPOSICIÓN INTELIGENTE (MRP) -->
+      <section class="tab-panel card" id="tab-mrp">
+        <div class="mrp-banner">
+          <div>
+            <h3 style="font-size:16px;">Planificación de Reposición Automática (MRP)</h3>
+            <p class="page-sub">Ítems en o bajo su punto mínimo. Calcula el pedido sugerido hasta alcanzar el Stock Máximo.</p>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;display:block;">Inversión Sugerida Total</span>
+            <strong class="mono" id="mrpTotalBudget" style="font-size:20px;color:var(--danger);">$0</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Repuesto / SKU</th>
+                <th>Bodega / Clase</th>
+                <th>Proveedor Habitual</th>
+                <th>Stock Actual</th>
+                <th>Mín / Máx</th>
+                <th>Cant. Sugerida</th>
+                <th>Costo Estimado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMRP">
+              <tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">Todo el inventario está sobre el stock mínimo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 6: KARDEX -->
+      <section class="tab-panel card" id="tab-kardex">
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterKardexSearch" class="input input-search" placeholder="Filtrar kardex por SKU, repuesto, motivo o responsable..." />
+            <select id="filterKardexTipo" class="select">
+              <option value="ALL">Todos los movimientos</option>
+              <option value="Entrada">Entradas</option>
+              <option value="Salida">Salidas</option>
+              <option value="Ajuste">Ajustes Físicos</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnExportKardex">Exportar Kardex Excel</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha / Hora</th>
+                <th>Tipo</th>
+                <th>Código</th>
+                <th>Material</th>
+                <th>Movimiento</th>
+                <th>Saldo (Ant &rarr; Fin)</th>
+                <th>Motivo / Referencia</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyKardex">
+              <tr><td colspan="7" style="color:var(--text-muted);">Sin movimientos de kardex aún.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: CREAR / EDITAR MATERIAL CON WEBP + LOTE/GARANTÍA (MM01) -->
+  <div class="modal-backdrop" id="modalMaterial">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalMatTitle">Nuevo Repuesto / Material (MM01)</h3>
+        <button type="button" class="modal-close" data-close="modalMaterial">&times;</button>
+      </div>
+      <form id="formMaterial" class="form-grid">
+        <input type="hidden" id="matId" />
+
+        <div class="img-uploader" id="imgDropzone">
+          <div class="img-preview-box" id="matImgPreviewBox"><span>Sin imagen<br/>(WebP)</span></div>
+          <div class="img-controls">
+            <div style="font-size:13px;font-weight:600;">Fotografía del Repuesto (Auto-conversión a WebP)</div>
+            <div class="img-stats" id="matImgStats">Arrastra una foto o selecciona archivo. Se optimiza automáticamente a formato .webp.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <label class="btn btn-sm btn-info" style="cursor:pointer;">
+                Subir / Tomar Foto
+                <input type="file" id="matImgInput" accept="image/*" style="display:none;" />
+              </label>
+              <button type="button" class="btn btn-sm btn-danger" id="btnClearImg" style="display:none;">Quitar Foto</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Código Interno SKU *</label>
+          <input type="text" id="matCodigo" class="input mono" placeholder="Ej: REP-105" required />
+        </div>
+        <div class="form-field">
+          <label>N° de Parte / OEM</label>
+          <input type="text" id="matNroParte" class="input mono" placeholder="Ej: LME11.330C2" />
+        </div>
+
+        <div class="form-field full">
+          <label>Nombre / Descripción Técnica *</label>
+          <input type="text" id="matNombre" class="input" placeholder="Ej: Sensor Temperatura PT100 3 Hilos 150mm" required />
+        </div>
+
+        <div class="form-field">
+          <label>Categoría *</label>
+          <select id="matCategoria" class="select" required>
+            <option value="Repuestos">Repuestos</option>
+            <option value="Electrónica / Control">Electrónica / Control</option>
+            <option value="Gas / Quemadores">Gas / Quemadores</option>
+            <option value="Refrigeración">Refrigeración</option>
+            <option value="Mecánica / Transmisión">Mecánica / Transmisión</option>
+            <option value="Insumos">Insumos</option>
+            <option value="Herramientas">Herramientas</option>
+            <option value="Equipos">Equipos</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Marca / Equipo Compatible</label>
+          <input type="text" id="matMarcaEquipo" class="input" placeholder="Ej: Horno Rotativo / Convector" />
+        </div>
+
+        <div class="form-field">
+          <label>Bodega / Almacén *</label>
+          <input type="text" id="matBodega" class="input" list="bodegasDL" value="Bodega Central" required />
+          <datalist id="bodegasDL">
+            <option value="Bodega Central"></option>
+            <option value="Bodega Taller"></option>
+            <option value="Bodega Zona Norte"></option>
+            <option value="Bodega Zona Sur"></option>
+            <option value="Stock Móvil Técnicos"></option>
+          </datalist>
+        </div>
+        <div class="form-field">
+          <label>Ubicación (Pasillo / Estante)</label>
+          <input type="text" id="matUbicacion" class="input mono" placeholder="Ej: EST-A04" />
+        </div>
+
+        <div class="form-field">
+          <label>Proveedor Habitual</label>
+          <input type="text" id="matProveedor" class="input" placeholder="Ej: Importadora Industrial SpA" />
+        </div>
+        <div class="form-field">
+          <label>Clasificación ABC</label>
+          <select id="matCriticidad" class="select">
+            <option value="A">Clase A · Crítico</option>
+            <option value="B" selected>Clase B · Importante</option>
+            <option value="C">Clase C · Estándar</option>
+          </select>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label>Lote / N° Serie</label>
+            <input type="text" id="matLote" class="input mono" placeholder="Ej: LOT-2026-01" />
+          </div>
+          <div class="form-field">
+            <label>Garantía (Meses)</label>
+            <input type="number" id="matGarantiaMeses" class="input mono" min="0" value="6" />
+          </div>
+          <div class="form-field">
+            <label>Venc. Garantía</label>
+            <input type="date" id="matGarantiaVence" class="input mono" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label>Stock Actual *</label>
+            <input type="number" id="matStock" class="input mono" min="0" value="0" required />
+          </div>
+          <div class="form-field">
+            <label>Stock Mínimo *</label>
+            <input type="number" id="matStockMin" class="input mono" min="0" value="3" required />
+          </div>
+          <div class="form-field">
+            <label>Stock Máximo (MRP)</label>
+            <input type="number" id="matStockMax" class="input mono" min="0" value="10" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Unidad de Medida</label>
+          <input type="text" id="matUnidad" class="input mono" value="UND" />
+        </div>
+        <div class="form-field">
+          <label>Costo Unitario Neto (CLP) *</label>
+          <input type="number" id="matCosto" class="input mono" min="0" step="any" value="0" required />
+        </div>
+
+        <div class="form-field full">
+          <label>Especificaciones Técnicas / Notas</label>
+          <textarea id="matNotas" class="textarea" placeholder="Voltaje, medidas, equivalencias o condiciones de garantía..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalMaterial">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitMat">Guardar en Maestro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: MOVIMIENTO DE STOCK (+ / - / CONTEO FÍSICO) -->
+  <div class="modal-backdrop" id="modalAjuste">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="modalAjusteTitle">Movimiento de Bodega</h3>
+        <button type="button" class="modal-close" data-close="modalAjuste">&times;</button>
+      </div>
+      <form id="formAjuste" class="form-grid">
+        <input type="hidden" id="ajMatId" />
+        <div class="form-field full">
+          <label>Material Seleccionado</label>
+          <input type="text" id="ajMatLabel" class="input" readonly />
+        </div>
+        <div class="form-field">
+          <label>Operación *</label>
+          <select id="ajTipo" class="select">
+            <option value="Entrada">Entrada (+) Ingreso a Bodega</option>
+            <option value="Salida">Salida (-) Despacho / Consumo</option>
+            <option value="Ajuste">Conteo Físico (=) Fijar Stock Real</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Stock Actual</label>
+          <input type="text" id="ajStockActual" class="input mono" readonly />
+        </div>
+        <div class="form-field">
+          <label id="ajCantLabel">Cantidad a Mover *</label>
+          <input type="number" id="ajCantidad" class="input mono" min="0" value="1" required />
+        </div>
+        <div class="form-field">
+          <label>Responsable</label>
+          <input type="text" id="ajResponsable" class="input" value="Bodega Central" />
+        </div>
+        <div class="form-field full">
+          <label>Motivo / Documento Referencia *</label>
+          <input type="text" id="ajMotivo" class="input" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalAjuste">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitAjuste">Registrar Movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: NUEVO TRASPASO ENTRE BODEGAS -->
+  <div class="modal-backdrop" id="modalTraspaso">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-header">
+        <h3>Traspaso de Stock entre Bodegas</h3>
+        <button type="button" class="modal-close" data-close="modalTraspaso">&times;</button>
+      </div>
+      <form id="formTraspaso" class="form-grid">
+        <div class="form-field">
+          <label>N° Guía Traspaso *</label>
+          <input type="text" id="trCodigo" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Fecha Despacho *</label>
+          <input type="date" id="trFecha" class="input mono" required />
+        </div>
+        <div class="form-field full">
+          <label>Repuesto y Bodega de Origen *</label>
+          <select id="trMatSelect" class="select" required></select>
+        </div>
+        <div class="form-field">
+          <label>Bodega Destino *</label>
+          <input type="text" id="trDestino" class="input" list="bodegasDL" placeholder="Ej: Bodega Taller" required />
+        </div>
+        <div class="form-field">
+          <label>Ubicación en Destino</label>
+          <input type="text" id="trUbicDestino" class="input mono" placeholder="Ej: EST-T01" value="RECEPCION" />
+        </div>
+        <div class="form-field">
+          <label>Cantidad a Traspasar *</label>
+          <input type="number" id="trCantidad" class="input mono" min="1" value="1" required />
+        </div>
+        <div class="form-field">
+          <label>Responsable / Transporte *</label>
+          <input type="text" id="trResponsable" class="input" placeholder="Ej: Starken / Técnico / Bodega" required />
+        </div>
+        <div class="form-field full">
+          <label>Observaciones / Referencia</label>
+          <input type="text" id="trNota" class="input" placeholder="Ej: Reposición stock móvil o envío a sucursal regional" />
+        </div>
+        <div class="form-field full">
+          <label class="check-inline" style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);">
+            <input type="checkbox" id="trEnTransito" />
+            Dejar <strong>En Tránsito</strong> (descuenta origen ahora y suma en destino cuando confirmen recepción)
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalTraspaso">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitTraspaso">Emitir Traspaso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: NUEVA ORDEN DE COMPRA (MM02) -->
+  <div class="modal-backdrop" id="modalOC">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>Nueva Orden de Compra (MM02)</h3>
+        <button type="button" class="modal-close" data-close="modalOC">&times;</button>
+      </div>
+      <form id="formOC" class="form-grid">
+        <div class="form-field">
+          <label>N° Orden de Compra *</label>
+          <input type="text" id="ocCodigo" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Proveedor *</label>
+          <input type="text" id="ocProveedor" class="input" placeholder="Ej: Importadora Industrial SpA" required />
+        </div>
+        <div class="form-field full">
+          <label>Material a Comprar *</label>
+          <select id="ocMaterialId" class="select" required></select>
+        </div>
+
+        <div id="ocManualFields" class="manual-box">
+          <div class="form-field">
+            <label>Código SKU nuevo</label>
+            <input type="text" id="ocManualCodigo" class="input mono" placeholder="Ej: REP-200" />
+          </div>
+          <div class="form-field">
+            <label>Nombre del Material nuevo *</label>
+            <input type="text" id="ocManualNombre" class="input" placeholder="Ej: Termostato Digital" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Cantidad Total Pedida *</label>
+          <input type="number" id="ocCantidad" class="input mono" min="1" value="5" required />
+        </div>
+        <div class="form-field">
+          <label>Costo Unitario Neto (CLP) *</label>
+          <input type="number" id="ocCostoUnit" class="input mono" min="0" step="any" value="0" required />
+        </div>
+        <div class="form-field full">
+          <label>Observaciones / Condición</label>
+          <input type="text" id="ocNota" class="input" placeholder="Ej: Entrega en Bodega Central · Pago 30 días" />
+        </div>
+        <div class="form-field full">
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(56,189,248,0.08);border:1px solid var(--border);">
+            <span style="font-size:13px;color:var(--text-muted);">Total Neto Orden de Compra:</span>
+            <strong class="mono" id="ocTotalPreview" style="color:var(--accent);font-size:16px;">$0</strong>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalOC">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitOC">Emitir Orden de Compra</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: RECEPCIÓN PARCIAL / TOTAL DE OC (CON LOTE, GARANTÍA Y FI) -->
+  <div class="modal-backdrop" id="modalRecibirOC">
+    <div class="modal-box" style="max-width:600px;">
+      <div class="modal-header">
+        <h3 id="recTitle">Recepción de Mercadería (Parcial / Total)</h3>
+        <button type="button" class="modal-close" data-close="modalRecibirOC">&times;</button>
+      </div>
+      <form id="formRecibirOC" class="form-grid">
+        <input type="hidden" id="recOcId" />
+
+        <div class="info-box" id="recSummaryBox"></div>
+
+        <div class="form-field">
+          <label>Cantidad que Llega Ahora *</label>
+          <input type="number" id="recCantidad" class="input mono" min="1" required />
+        </div>
+        <div class="form-field">
+          <label>N° Guía / Factura Proveedor *</label>
+          <input type="text" id="recDocRef" class="input mono" placeholder="Ej: GD-4521 / FAC-9012" required />
+        </div>
+
+        <div class="form-field">
+          <label>Bodega de Ingreso *</label>
+          <input type="text" id="recBodega" class="input" list="bodegasDL" value="Bodega Central" required />
+        </div>
+        <div class="form-field">
+          <label>Lote / N° Serie Proveedor *</label>
+          <input type="text" id="recLote" class="input mono" placeholder="Ej: LOT-2026-12" required />
+        </div>
+
+        <div class="form-field">
+          <label>Garantía (Meses)</label>
+          <input type="number" id="recGarantiaMeses" class="input mono" min="0" value="6" />
+        </div>
+        <div class="form-field">
+          <label>Vencimiento Garantía</label>
+          <input type="date" id="recGarantiaVence" class="input mono" />
+        </div>
+
+        <div class="form-field full">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.28);">
+            <span style="font-size:12.5px;">Egreso proporcional a contabilizar en <strong>FI</strong> por esta entrega:</span>
+            <strong class="mono" id="recMontoFI" style="color:var(--ok);font-size:15px;">$0</strong>
+          </div>
+        </div>
+
+        <div class="form-field full">
+          <label class="check-inline">
+            <input type="checkbox" id="recEnviarFI" checked />
+            Contabilizar automáticamente este monto en Finanzas (FI)
+          </label>
+        </div>
+
+        <div class="form-field full" id="recHistoryWrap" style="display:none;">
+          <label>Entregas Parciales Anteriores de esta OC</label>
+          <div id="recHistoryList" class="history-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalRecibirOC">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitRec">Confirmar Recepción</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: REGISTRAR / EDITAR LOTE Y GARANTÍA -->
+  <div class="modal-backdrop" id="modalLote">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 id="modalLoteTitle">Registrar Lote / Control de Garantía</h3>
+        <button type="button" class="modal-close" data-close="modalLote">&times;</button>
+      </div>
+      <form id="formLote" class="form-grid">
+        <input type="hidden" id="loteId" />
+        <div class="form-field">
+          <label>Lote / N° de Serie *</label>
+          <input type="text" id="loteCodigo" class="input mono" placeholder="Ej: SN-88412 / LOT-04" required />
+        </div>
+        <div class="form-field">
+          <label>Estado Garantía *</label>
+          <select id="loteEstadoRMA" class="select">
+            <option value="Normal">Normal (según fecha)</option>
+            <option value="RMA">En Reclamo Garantía (RMA)</option>
+            <option value="Reemplazado">Reemplazado por Proveedor</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Repuesto / SKU *</label>
+          <select id="loteMatSelect" class="select" required></select>
+        </div>
+        <div class="form-field">
+          <label>Proveedor</label>
+          <input type="text" id="loteProveedor" class="input" placeholder="Nombre proveedor" />
+        </div>
+        <div class="form-field">
+          <label>Documento (OC / Factura / Guía)</label>
+          <input type="text" id="loteDocRef" class="input mono" placeholder="Ej: OC-2001 / FAC-112" />
+        </div>
+        <div class="form-field">
+          <label>Cantidad del Lote *</label>
+          <input type="number" id="loteCantidad" class="input mono" min="1" value="1" required />
+        </div>
+        <div class="form-field">
+          <label>Fecha Compra / Ingreso *</label>
+          <input type="date" id="loteFechaIng" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Garantía (Meses) *</label>
+          <input type="number" id="loteMeses" class="input mono" min="0" value="6" required />
+        </div>
+        <div class="form-field">
+          <label>Fecha Vencimiento Garantía</label>
+          <input type="date" id="loteVence" class="input mono" />
+        </div>
+        <div class="form-field full">
+          <label>Observaciones / Motivo Reclamo RMA</label>
+          <input type="text" id="loteNota" class="input" placeholder="Ej: Garantía por falla de fábrica, enviado a proveedor el..." />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalLote">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitLote">Guardar Lote</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 7: FICHA TÉCNICA + LIGHTBOX -->
+  <div class="modal-backdrop" id="modalDetail">
+    <div class="modal-box" style="max-width:740px;">
+      <div class="modal-header">
+        <h3 id="detailTitle">Ficha Técnica del Repuesto</h3>
+        <button type="button" class="modal-close" data-close="modalDetail">&times;</button>
+      </div>
+      <div class="detail-hero">
+        <div class="detail-img-frame" id="detailImgBox"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="detailBadges"></div>
+          <div class="detail-specs" id="detailSpecs"></div>
+        </div>
+      </div>
+      <div id="detailNotesWrap" style="display:none;padding:12px;border-radius:10px;background:rgba(30,41,59,0.45);border:1px solid var(--border);font-size:13px;">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;display:block;margin-bottom:4px;">Especificaciones / Notas</span>
+        <div id="detailNotes" style="white-space:pre-wrap;"></div>
+      </div>
+      <div>
+        <div class="kpi-label" style="margin-bottom:6px;">Últimos Movimientos de este SKU</div>
+        <div class="table-wrap" style="margin-top:0;">
+          <table>
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Cant.</th><th>Motivo</th></tr></thead>
+            <tbody id="detailKardexBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-info" id="btnDetailQR">Etiqueta QR</button>
+        <button type="button" class="btn" id="btnDetailTransfer">&#8644; Traspasar</button>
+        <button type="button" class="btn btn-ok" id="btnDetailMove">Mover Stock</button>
+        <button type="button" class="btn btn-warn" id="btnDetailOC">Emitir OC</button>
+        <button type="button" class="btn btn-primary" id="btnDetailEdit">Editar Ficha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: ETIQUETA QR -->
+  <div class="modal-backdrop" id="modalQR">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>Etiqueta QR de Estantería</h3>
+        <button type="button" class="modal-close" data-close="modalQR">&times;</button>
+      </div>
+      <div class="qr-card-preview">
+        <div class="qr-code-box" id="qrCodeContainer"></div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;">NEXUS ERP · BODEGA MM</div>
+          <div class="mono" id="qrSku" style="font-size:20px;font-weight:800;color:#0284c7;margin:2px 0;"></div>
+          <div id="qrNombre" style="font-size:13px;font-weight:700;line-height:1.3;margin-bottom:6px;"></div>
+          <div style="font-size:11px;color:#334155;" id="qrUbic"></div>
+          <div class="mono" style="font-size:11px;color:#475569;margin-top:2px;" id="qrParte"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalQR">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnPrintSingleQR">Imprimir Etiqueta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 9: IMPORTACIÓN MASIVA CSV -->
+  <div class="modal-backdrop" id="modalImport">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>Importación Masiva de Repuestos (CSV / Excel)</h3>
+        <button type="button" class="modal-close" data-close="modalImport">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);">
+        Descarga la plantilla, complétala en Excel (guárdala como CSV) y súbela aquí para poblar tu inventario de golpe.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-info" id="btnDownloadTemplate">Descargar Plantilla CSV</button>
+        <label class="btn btn-primary" style="cursor:pointer;">
+          Seleccionar Archivo .CSV
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+        </label>
+      </div>
+      <div id="importPreviewBox" style="display:none;font-size:12px;padding:12px;border-radius:10px;background:rgba(15,23,42,0.8);border:1px solid var(--border);"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalImport">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnRunImport" style="display:none;">Importar a Bodega</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Librerías: QRCode + Firebase + Núcleo ERP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="erp-core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof ERP === "undefined") {
+        alert("No se pudo cargar erp-core.js. Verifica que esté guardado en la misma carpeta que mm.html.");
+        return;
+      }
+
+      ERP.init("MM");
+      await ERP.seedDemoIfEmpty();
+
+      let materiales = [];
+      let compras = [];
+      let kardex = [];
+      let traspasos = [];
+      let lotes = [];
+
+      let viewMode = localStorage.getItem("nexus_mm_view") || "table";
+      let sortState = { key: "codigo", dir: 1 };
+      let currentImageWebP = "";
+      let currentDetailMat = null;
+      let currentQRMat = null;
+      let parsedImportRows = [];
+      let handledSkuParam = false;
+
+      // --- Helpers Fechas y Garantías ---
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+      function addMonthsISO(baseDateStr, months) {
+        const m = Number(months) || 0;
+        if (m <= 0) return "";
+        const d = baseDateStr ? new Date(baseDateStr + "T12:00:00") : new Date();
+        d.setMonth(d.getMonth() + m);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function getWarrantyInfo(venceStr, estadoRMA = "Normal") {
+        if (estadoRMA === "RMA") return { key: "RMA", cls: "badge-danger", label: "En Reclamo RMA" };
+        if (estadoRMA === "Reemplazado") return { key: "VIGENTE", cls: "badge-info", label: "Reemplazado" };
+        if (!venceStr) return { key: "SIN", cls: "", label: "Sin garantía" };
+
+        const hoy = new Date(todayISO() + "T00:00:00");
+        const fin = new Date(venceStr + "T00:00:00");
+        const diffDays = Math.ceil((fin - hoy) / (1000 * 60 * 60 * 24));
+
+        if (diffDays < 0) return { key: "VENCIDA", cls: "badge-danger", label: `Vencida (${Math.abs(diffDays)}d)` };
+        if (diffDays <= 30) return { key: "POR_VENCER", cls: "badge-warn", label: `Vence en ${diffDays}d` };
+        return { key: "VIGENTE", cls: "badge-ok", label: `Vigente (${diffDays}d)` };
+      }
+
+      // --- Modales y Pestañas ---
+      const openModal = (id) => document.getElementById(id).classList.add("open");
+      const closeModal = (id) => document.getElementById(id).classList.remove("open");
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach(bg => {
+        bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
+      });
+
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
+        document.getElementById("viewToggleWrap").style.display = tabName === "inventario" ? "inline-flex" : "none";
+      }
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      function setViewMode(mode) {
+        viewMode = mode;
+        localStorage.setItem("nexus_mm_view", mode);
+        document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === mode));
+        document.getElementById("viewTableWrap").style.display = mode === "table" ? "block" : "none";
+        document.getElementById("viewGridWrap").style.display = mode === "grid" ? "grid" : "none";
+      }
+      document.querySelectorAll(".view-btn").forEach(b => b.addEventListener("click", () => setViewMode(b.dataset.view)));
+      setViewMode(viewMode);
+
+      // --- Conversión Automática WebP ---
+      function convertFileToWebP(file, maxDim = 640, initialQuality = 0.75) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            return reject(new Error("Selecciona un archivo de imagen válido."));
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("No se pudo decodificar la imagen."));
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+
+              let q = initialQuality;
+              let dataUrl = canvas.toDataURL("image/webp", q);
+              while (dataUrl.length > 205000 && q > 0.32) {
+                q -= 0.1;
+                dataUrl = canvas.toDataURL("image/webp", q);
+              }
+              const finalKB = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+              const origKB = Math.max(1, Math.round(file.size / 1024));
+              resolve({ dataUrl, finalKB, origKB, width: w, height: h, isWebP: dataUrl.startsWith("data:image/webp") });
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function updateFormImagePreview(dataUrl, infoText = "") {
+        currentImageWebP = dataUrl || "";
+        const box = document.getElementById("matImgPreviewBox");
+        const clearBtn = document.getElementById("btnClearImg");
+        const stats = document.getElementById("matImgStats");
+
+        if (currentImageWebP) {
+          box.innerHTML = `<img src="${currentImageWebP}" alt="Vista previa WebP" />`;
+          clearBtn.style.display = "inline-flex";
+          const kb = Math.max(1, Math.round((currentImageWebP.length * 3) / 4 / 1024));
+          stats.innerHTML = infoText || `<span style="color:var(--ok);font-weight:600;">Imagen WebP lista</span> · Peso aprox: <span class="mono">${kb} KB</span>`;
+        } else {
+          box.innerHTML = `<span>Sin imagen<br/>(WebP)</span>`;
+          clearBtn.style.display = "none";
+          stats.textContent = "Arrastra una foto o selecciona archivo. Se optimiza automáticamente a formato .webp.";
+        }
+      }
+
+      async function handleImageSelected(file) {
+        if (!file) return;
+        document.getElementById("matImgStats").textContent = "Optimizando y convirtiendo a formato WebP...";
+        try {
+          const res = await convertFileToWebP(file);
+          updateFormImagePreview(
+            res.dataUrl,
+            `<span style="color:var(--ok);font-weight:600;">Convertida a ${res.isWebP ? "WebP" : "Imagen"}</span> · ${res.origKB} KB &rarr; <strong class="mono">${res.finalKB} KB</strong> (${res.width}x${res.height}px)`
+          );
+        } catch (err) {
+          ERP.toast(err.message || "Error al procesar imagen");
+          updateFormImagePreview(currentImageWebP);
+        }
+      }
+
+      document.getElementById("matImgInput").addEventListener("change", (e) => { handleImageSelected(e.target.files?.[0]); e.target.value = ""; });
+      document.getElementById("btnClearImg").addEventListener("click", () => updateFormImagePreview(""));
+      const dropzone = document.getElementById("imgDropzone");
+      ["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); }));
+      ["dragleave", "drop"].forEach(ev => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); }));
+      dropzone.addEventListener("drop", (e) => { if (e.dataTransfer?.files?.[0]) handleImageSelected(e.dataTransfer.files[0]); });
+
+      // --- Semáforo Stock ---
+      function getStockStatus(m) {
+        const s = Number(m.stock || 0);
+        const min = Number(m.stockMin || 0);
+        if (s <= 0) return { key: "SIN_STOCK", cls: "badge-danger", color: "var(--danger)", label: "Agotado" };
+        if (s <= min) return { key: "CRITICO", cls: "badge-danger", color: "var(--danger)", label: "Crítico" };
+        if (s <= Math.ceil(min * 1.4)) return { key: "BAJO", cls: "badge-warn", color: "var(--warn)", label: "Bajo" };
+        return { key: "OK", cls: "badge-ok", color: "var(--ok)", label: "Normal" };
+      }
+
+      function getStockPct(m) {
+        const s = Number(m.stock || 0);
+        const max = Math.max(Number(m.stockMax || 0), Number(m.stockMin || 1) * 2, s, 1);
+        return Math.min(100, Math.round((s / max) * 100));
+      }
+
+      function populateBodegaFilter() {
+        const sel = document.getElementById("filterBodega");
+        const prev = sel.value;
+        const bodegas = [...new Set(materiales.map(m => m.bodega || "Bodega Central"))].sort();
+        sel.innerHTML = `<option value="ALL">Todas las bodegas</option>` +
+          bodegas.map(b => `<option value="${ERP.esc(b)}">${ERP.esc(b)}</option>`).join("");
+        if (bodegas.includes(prev)) sel.value = prev;
+      }
+
+      // --- KPIs Globales Sincronizados ---
+      function updateGlobalKPIs() {
+        const totalUnits = materiales.reduce((a, m) => a + Number(m.stock || 0), 0);
+        const withPhoto = materiales.filter(m => Boolean(m.imagen)).length;
+        const totalValor = materiales.reduce((a, m) => a + (Number(m.stock || 0) * Number(m.costo || 0)), 0);
+        const valorA = materiales.filter(m => m.criticidad === "A").reduce((a, m) => a + (Number(m.stock || 0) * Number(m.costo || 0)), 0);
+        const critList = materiales.filter(m => Number(m.stock || 0) <= Number(m.stockMin || 0));
+
+        let budgetMRP = 0;
+        critList.forEach(m => {
+          const target = Math.max(Number(m.stockMax || 0), Number(m.stockMin || 1) * 2);
+          budgetMRP += Math.max(1, target - Number(m.stock || 0)) * Number(m.costo || 0);
+        });
+
+        const garAlertas = lotes.filter(l => {
+          const w = getWarrantyInfo(l.garantiaVence, l.estadoRMA);
+          return w.key === "POR_VENCER" || w.key === "RMA";
+        }).length;
+
+        const ocAbiertas = compras.filter(c => c.estado !== "Recibida");
+        const montoPorRecibir = ocAbiertas.reduce((a, c) => {
+          const pend = Math.max(0, Number(c.cantidad || 0) - Number(c.cantidadRecibida || 0));
+          return a + (pend * Number(c.costoUnit || 0));
+        }, 0);
+        const enTransito = traspasos.filter(t => t.estado === "En Tránsito").length;
+
+        document.getElementById("mmKpiTotal").textContent = materiales.length;
+        document.getElementById("mmKpiUnidades").textContent = `${totalUnits} u. · ${withPhoto} con foto WebP`;
+        document.getElementById("mmKpiValor").textContent = ERP.formatCLP(totalValor);
+        document.getElementById("mmKpiClaseA").textContent = `Valor Clase A: ${ERP.formatCLP(valorA)}`;
+        document.getElementById("mmKpiCriticos").textContent = critList.length;
+        document.getElementById("mmKpiReposicion").textContent = `Reposición: ${ERP.formatCLP(budgetMRP)} · ${garAlertas} alertas gar.`;
+        document.getElementById("mmKpiOC").textContent = ocAbiertas.length;
+        document.getElementById("mmKpiOCMonto").textContent = `${ERP.formatCLP(montoPorRecibir)} por recibir · ${enTransito} en ruta`;
+
+        // Badges en pestañas
+        const setPill = (id, count) => {
+          const el = document.getElementById(id);
+          el.textContent = count;
+          el.style.display = count > 0 ? "inline-block" : "none";
+        };
+        setPill("mrpBadgeCount", critList.length);
+        setPill("ocBadgeCount", ocAbiertas.length);
+        setPill("traspasosBadge", enTransito);
+        setPill("lotesBadgeCount", garAlertas);
+
+        renderMRP(critList, budgetMRP);
+      }
+
+      // --- RENDER 1: INVENTARIO (Tabla ALV + Catálogo WebP) ---
+      function renderMateriales() {
+        const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+        const bod = document.getElementById("filterBodega").value;
+        const cat = document.getElementById("filterCat").value;
+        const abc = document.getElementById("filterABC").value;
+        const est = document.getElementById("filterEstado").value;
+
+        let filtered = materiales.filter(m => {
+          const textMatch = !q ||
+            (m.codigo || "").toLowerCase().includes(q) ||
+            (m.nroParte || "").toLowerCase().includes(q) ||
+            (m.lote || "").toLowerCase().includes(q) ||
+            (m.nombre || "").toLowerCase().includes(q) ||
+            (m.marcaEquipo || "").toLowerCase().includes(q) ||
+            (m.ubicacion || "").toLowerCase().includes(q) ||
+            (m.proveedor || "").toLowerCase().includes(q);
+          const bodMatch = bod === "ALL" || (m.bodega || "Bodega Central") === bod;
+          const catMatch = cat === "ALL" || m.categoria === cat;
+          const abcMatch = abc === "ALL" || (m.criticidad || "B") === abc;
+          const st = getStockStatus(m).key;
+          const estMatch = est === "ALL" || (est === "CRITICO" ? (st === "CRITICO" || st === "SIN_STOCK") : st === est);
+          return textMatch && bodMatch && catMatch && abcMatch && estMatch;
+        });
+
+        filtered.sort((a, b) => {
+          const k = sortState.key;
+          let va, vb;
+          if (k === "valor") { va = Number(a.stock || 0) * Number(a.costo || 0); vb = Number(b.stock || 0) * Number(b.costo || 0); }
+          else if (k === "stock" || k === "costo") { va = Number(a[k] || 0); vb = Number(b[k] || 0); }
+          else { va = String(a[k] || "").toLowerCase(); vb = String(b[k] || "").toLowerCase(); }
+          return va < vb ? -1 * sortState.dir : va > vb ? 1 * sortState.dir : 0;
+        });
+
+        document.getElementById("countShowing").textContent = `Mostrando ${filtered.length} de ${materiales.length} materiales`;
+
+        const tbody = document.getElementById("tbodyMateriales");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:28px;">No se encontraron repuestos con estos filtros.</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map(m => {
+            const st = getStockStatus(m);
+            const pct = getStockPct(m);
+            const clsABC = m.criticidad || "B";
+            const total = Number(m.stock || 0) * Number(m.costo || 0);
+            const war = getWarrantyInfo(m.garantiaVence);
+            const thumbHTML = m.imagen
+              ? `<img src="${m.imagen}" class="mat-thumb" data-act="detail" data-id="${m.id}" alt="${ERP.esc(m.codigo)}" />`
+              : `<div class="mat-thumb-empty" data-act="detail" data-id="${m.id}">SIN<br/>FOTO</div>`;
+
+            return `
+              <tr>
+                <td>
+                  <div class="mat-thumb-wrap">
+                    ${thumbHTML}
+                    <div>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="mono" style="color:var(--accent);font-weight:700;cursor:pointer;" data-act="detail" data-id="${m.id}">${ERP.esc(m.codigo)}</span>
+                        <span class="abc-tag abc-${clsABC}">${clsABC}</span>
+                      </div>
+                      <strong style="cursor:pointer;" data-act="detail" data-id="${m.id}">${ERP.esc(m.nombre)}</strong>
+                      <div class="mat-sub"><span>${ERP.esc(m.categoria || "Repuestos")}</span></div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="mono" style="font-size:12px;">${ERP.esc(m.nroParte || "-")}</div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
+                    ${m.lote ? `<span class="mono">Lote: ${ERP.esc(m.lote)}</span>` : ERP.esc(m.marcaEquipo || "")}
+                    ${m.garantiaVence ? ` · <span style="color:${war.key === 'VIGENTE' ? 'var(--ok)' : war.key === 'POR_VENCER' ? 'var(--warn)' : 'var(--danger)'};">${ERP.esc(war.label)}</span>` : ""}
+                  </div>
+                </td>
+                <td>
+                  <div style="font-size:12.5px;">${ERP.esc(m.bodega || "Bodega Central")}</div>
+                  <div class="mono" style="font-size:11px;color:var(--text-muted);">${ERP.esc(m.ubicacion || "-")}</div>
+                </td>
+                <td>
+                  <div class="stock-bar-wrap">
+                    <div class="mono" style="font-size:12.5px;">
+                      <strong>${Number(m.stock)}</strong>
+                      <span style="color:var(--text-muted);">/ mín ${Number(m.stockMin)} ${ERP.esc(m.unidad || "UND")}</span>
+                    </div>
+                    <div class="stock-track"><div class="stock-fill" style="width:${pct}%;background:${st.color};"></div></div>
+                  </div>
+                </td>
+                <td><span class="badge ${st.cls}">${st.label}</span></td>
+                <td class="mono">${ERP.formatCLP(m.costo)}</td>
+                <td class="mono"><strong>${ERP.formatCLP(total)}</strong></td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-sm btn-ok" data-act="in" data-id="${m.id}" title="Entrada">+</button>
+                    <button type="button" class="btn btn-sm btn-warn" data-act="out" data-id="${m.id}" title="Salida">-</button>
+                    <button type="button" class="btn btn-sm" data-act="transfer" data-id="${m.id}" title="Traspasar a otra bodega">&#8644;</button>
+                    <button type="button" class="btn btn-sm btn-info" data-act="qr" data-id="${m.id}" title="Etiqueta QR">QR</button>
+                    <button type="button" class="btn btn-sm" data-act="edit" data-id="${m.id}">Editar</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-act="del" data-id="${m.id}">&times;</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        const grid = document.getElementById("viewGridWrap");
+        if (!filtered.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);">No hay repuestos para mostrar en catálogo.</div>`;
+        } else {
+          grid.innerHTML = filtered.map(m => {
+            const st = getStockStatus(m);
+            const pct = getStockPct(m);
+            const clsABC = m.criticidad || "B";
+            const war = getWarrantyInfo(m.garantiaVence);
+            return `
+              <article class="mat-card">
+                <div class="mat-card-imgbox" data-act="detail" data-id="${m.id}">
+                  ${m.imagen
+                    ? `<img src="${m.imagen}" alt="${ERP.esc(m.nombre)}" />`
+                    : `<div style="color:var(--text-muted);font-size:12px;text-align:center;">Sin fotografía WebP<br/><span style="font-size:10px;">Clic en Editar para subir</span></div>`
+                  }
+                  <div class="mat-card-topbadges">
+                    <span class="nav-code">${ERP.esc(m.codigo)}</span>
+                    <span class="badge ${st.cls}">${st.label}</span>
+                  </div>
+                </div>
+                <div class="mat-card-body">
+                  <div class="mat-card-title" data-act="detail" data-id="${m.id}">${ERP.esc(m.nombre)}</div>
+                  <div class="mat-card-meta">
+                    <span><strong>Bodega:</strong> ${ERP.esc(m.bodega || "Bodega Central")} · <span class="mono">${ERP.esc(m.ubicacion || "-")}</span></span>
+                    <span><strong>OEM:</strong> <span class="mono">${ERP.esc(m.nroParte || "-")}</span> · <span class="abc-tag abc-${clsABC}">Clase ${clsABC}</span></span>
+                    ${m.lote || m.garantiaVence ? `<span>Lote: <span class="mono">${ERP.esc(m.lote || "-")}</span> ${m.garantiaVence ? `· ${ERP.esc(war.label)}` : ""}</span>` : ""}
+                  </div>
+                  <div style="margin-top:auto;padding-top:6px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;" class="mono">
+                      <span>Stock: <strong>${Number(m.stock)} ${ERP.esc(m.unidad || "UND")}</strong></span>
+                      <span style="color:var(--accent);font-weight:700;">${ERP.formatCLP(m.costo)}</span>
+                    </div>
+                    <div class="stock-track"><div class="stock-fill" style="width:${pct}%;background:${st.color};"></div></div>
+                  </div>
+                </div>
+                <div class="mat-card-foot">
+                  <div style="display:flex;gap:5px;">
+                    <button type="button" class="btn btn-sm btn-ok" data-act="in" data-id="${m.id}">+</button>
+                    <button type="button" class="btn btn-sm btn-warn" data-act="out" data-id="${m.id}">-</button>
+                    <button type="button" class="btn btn-sm" data-act="transfer" data-id="${m.id}" title="Traspasar">&#8644;</button>
+                  </div>
+                  <div style="display:flex;gap:5px;">
+                    <button type="button" class="btn btn-sm btn-info" data-act="qr" data-id="${m.id}">QR</button>
+                    <button type="button" class="btn btn-sm" data-act="edit" data-id="${m.id}">Editar</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("");
+        }
+
+        updateGlobalKPIs();
+      }
+
+      // --- RENDER 2: TRASPASOS ENTRE BODEGAS ---
+      function renderTraspasos() {
+        const q = document.getElementById("filterTrSearch").value.trim().toLowerCase();
+        const fEst = document.getElementById("filterTrEstado").value;
+
+        const filtered = traspasos.filter(t => {
+          const textMatch = !q ||
+            (t.codigo || "").toLowerCase().includes(q) ||
+            (t.materialCodigo || "").toLowerCase().includes(q) ||
+            (t.materialNombre || "").toLowerCase().includes(q) ||
+            (t.origen || "").toLowerCase().includes(q) ||
+            (t.destino || "").toLowerCase().includes(q) ||
+            (t.responsable || "").toLowerCase().includes(q);
+          const estMatch = fEst === "ALL" || t.estado === fEst;
+          return textMatch && estMatch;
+        });
+
+        const tbody = document.getElementById("tbodyTraspasos");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">No hay traspasos registrados con estos filtros.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(t => {
+          const inTransit = t.estado === "En Tránsito";
+          return `
+            <tr>
+              <td class="mono" style="color:var(--accent);font-weight:600;">${ERP.esc(t.codigo)}</td>
+              <td class="mono" style="color:var(--text-muted);">${ERP.esc(t.fecha || "")}</td>
+              <td>
+                <strong>${ERP.esc(t.materialNombre)}</strong>
+                <div class="mono" style="font-size:11px;color:var(--text-muted);">${ERP.esc(t.materialCodigo)}</div>
+              </td>
+              <td>
+                <span style="color:var(--text-muted);">${ERP.esc(t.origen)}</span>
+                <strong style="color:var(--accent);"> &rarr; </strong>
+                <strong>${ERP.esc(t.destino)}</strong>
+              </td>
+              <td class="mono"><strong>${Number(t.cantidad)}</strong></td>
+              <td>
+                <div>${ERP.esc(t.responsable)}</div>
+                ${t.nota ? `<div style="font-size:11px;color:var(--text-muted);">${ERP.esc(t.nota)}</div>` : ""}
+              </td>
+              <td>${inTransit ? `<span class="badge badge-warn">En Tránsito</span>` : `<span class="badge badge-ok">Completado</span>`}</td>
+              <td>
+                <div class="actions-cell">
+                  ${inTransit ? `<button type="button" class="btn btn-sm btn-primary" data-tr-act="confirm" data-id="${t.id}">Confirmar Recepción</button>` : ""}
+                  <button type="button" class="btn btn-sm btn-info" data-tr-act="pdf" data-id="${t.id}">Guía PDF</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        updateGlobalKPIs();
+      }
+
+      // --- Lógica Compartida: Ingresar Stock en Bodega Destino (Clona si no existe) ---
+      async function upsertStockInWarehouse(sourceMat, bodegaDestino, ubicDestino, qtyToAdd, extraMeta = {}) {
+        const destBod = (bodegaDestino || "Bodega Central").trim();
+        const existingDest = materiales.find(m =>
+          String(m.codigo).toUpperCase() === String(sourceMat.codigo).toUpperCase() &&
+          String(m.bodega || "Bodega Central").toLowerCase() === destBod.toLowerCase()
+        );
+
+        let stockAnt = 0;
+        let stockFin = Number(qtyToAdd);
+
+        if (existingDest) {
+          stockAnt = Number(existingDest.stock || 0);
+          stockFin = stockAnt + Number(qtyToAdd);
+          const patch = { stock: stockFin };
+          if (extraMeta.costo) patch.costo = Number(extraMeta.costo);
+          if (extraMeta.lote) patch.lote = extraMeta.lote;
+          if (extraMeta.garantiaMeses !== undefined) patch.garantiaMeses = extraMeta.garantiaMeses;
+          if (extraMeta.garantiaVence) patch.garantiaVence = extraMeta.garantiaVence;
+          await ERP.update("mm_materiales", existingDest.id, patch);
+        } else {
+          await ERP.add("mm_materiales", {
+            codigo: sourceMat.codigo,
+            nroParte: sourceMat.nroParte || "",
+            nombre: sourceMat.nombre,
+            categoria: sourceMat.categoria || "Repuestos",
+            marcaEquipo: sourceMat.marcaEquipo || "",
+            bodega: destBod,
+            ubicacion: (ubicDestino || sourceMat.ubicacion || "RECEPCION").toUpperCase(),
+            proveedor: extraMeta.proveedor || sourceMat.proveedor || "",
+            criticidad: sourceMat.criticidad || "B",
+            lote: extraMeta.lote || sourceMat.lote || "",
+            garantiaMeses: extraMeta.garantiaMeses ?? sourceMat.garantiaMeses ?? 0,
+            garantiaVence: extraMeta.garantiaVence || sourceMat.garantiaVence || "",
+            stock: Number(qtyToAdd),
+            stockMin: Number(sourceMat.stockMin || 2),
+            stockMax: Number(sourceMat.stockMax || Math.max(10, Number(qtyToAdd) * 2)),
+            unidad: sourceMat.unidad || "UND",
+            costo: Number(extraMeta.costo || sourceMat.costo || 0),
+            notas: sourceMat.notas || "",
+            imagen: sourceMat.imagen || ""
+          });
+        }
+        return { stockAnt, stockFin };
+      }
+
+      function openTraspasoModal(prefillMat = null) {
+        if (!mmCanStock()) return ERP.toast("Tu rol no tiene permiso para realizar traspasos de bodega.", "warn");
+        const disponibles = materiales.filter(m => Number(m.stock || 0) > 0);
+        if (!disponibles.length) return ERP.toast("No hay materiales con stock disponible para traspasar");
+
+        const sel = document.getElementById("trMatSelect");
+        sel.innerHTML = disponibles.map(m =>
+          `<option value="${ERP.esc(m.id)}">${ERP.esc(m.codigo)} · ${ERP.esc(m.nombre)} [${ERP.esc(m.bodega || "Bodega Central")} · Disp: ${m.stock}]</option>`
+        ).join("");
+
+        document.getElementById("trCodigo").value = `TR-${1001 + traspasos.length}`;
+        document.getElementById("trFecha").value = todayISO();
+        document.getElementById("trDestino").value = "";
+        document.getElementById("trUbicDestino").value = "RECEPCION";
+        document.getElementById("trCantidad").value = 1;
+        document.getElementById("trResponsable").value = "";
+        document.getElementById("trNota").value = "";
+        document.getElementById("trEnTransito").checked = false;
+
+        if (prefillMat && Number(prefillMat.stock || 0) > 0) sel.value = prefillMat.id;
+        openModal("modalTraspaso");
+      }
+
+      document.getElementById("btnNewTraspaso").addEventListener("click", () => openTraspasoModal());
+      document.getElementById("btnNewTraspasoInline").addEventListener("click", () => openTraspasoModal());
+
+      document.getElementById("formTraspaso").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitTraspaso");
+        const mat = materiales.find(m => String(m.id) === String(document.getElementById("trMatSelect").value));
+        if (!mat) return;
+
+        const origen = mat.bodega || "Bodega Central";
+        const destino = document.getElementById("trDestino").value.trim();
+        const ubicDestino = document.getElementById("trUbicDestino").value.trim().toUpperCase() || "RECEPCION";
+        const cantidad = Number(document.getElementById("trCantidad").value) || 0;
+        const responsable = document.getElementById("trResponsable").value.trim();
+        const nota = document.getElementById("trNota").value.trim();
+        const enTransito = document.getElementById("trEnTransito").checked;
+        const codigo = document.getElementById("trCodigo").value.trim().toUpperCase();
+        const fecha = document.getElementById("trFecha").value;
+
+        if (!destino) return ERP.toast("Indica la bodega de destino");
+        if (origen.toLowerCase() === destino.toLowerCase()) return ERP.toast("La bodega destino debe ser distinta a la de origen");
+        if (cantidad <= 0 || cantidad > Number(mat.stock)) return ERP.toast(`Stock insuficiente en ${origen} (Disp: ${mat.stock})`);
+
+        try {
+          btn.disabled = true;
+          const stockAntOrigen = Number(mat.stock);
+          const stockFinOrigen = stockAntOrigen - cantidad;
+
+          // 1. Descontar en bodega origen
+          await ERP.update("mm_materiales", mat.id, { stock: stockFinOrigen });
+          await ERP.add("mm_kardex", {
+            tipo: "Salida",
+            codigo: mat.codigo,
+            material: mat.nombre,
+            cantidad,
+            stockAnterior: stockAntOrigen,
+            stockResultante: stockFinOrigen,
+            responsable,
+            motivo: `Traspaso ${codigo}: ${origen} -> ${destino}`
+          });
+
+          // 2. Si NO queda en tránsito, ingresar inmediatamente en destino
+          if (!enTransito) {
+            const destRes = await upsertStockInWarehouse(mat, destino, ubicDestino, cantidad);
+            await ERP.add("mm_kardex", {
+              tipo: "Entrada",
+              codigo: mat.codigo,
+              material: mat.nombre,
+              cantidad,
+              stockAnterior: destRes.stockAnt,
+              stockResultante: destRes.stockFin,
+              responsable,
+              motivo: `Recepción Traspaso ${codigo} desde ${origen}`
+            });
+          }
+
+          // 3. Guardar registro de traspaso
+          await ERP.add("mm_traspasos", {
+            codigo,
+            fecha,
+            materialId: mat.id,
+            materialCodigo: mat.codigo,
+            materialNombre: mat.nombre,
+            origen,
+            destino,
+            ubicDestino,
+            cantidad,
+            responsable,
+            nota,
+            estado: enTransito ? "En Tránsito" : "Completado",
+            fechaRecepcion: enTransito ? "" : fecha
+          }, `Traspaso ${codigo}: ${cantidad}x ${mat.codigo} (${origen} -> ${destino}) [${enTransito ? "En Tránsito" : "Completado"}]`);
+
+          ERP.toast(enTransito ? `Guía ${codigo} despachada En Tránsito` : `Traspaso ${codigo} completado hacia ${destino}`);
+          closeModal("modalTraspaso");
+          switchTab("traspasos");
+        } catch (err) {
+          console.error(err);
+          alert("Error al ejecutar traspaso:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      function printTraspasoPDF(tr) {
+        const win = window.open("", "_blank", "width=840,height=680");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para imprimir la guía");
+        win.document.write(`
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Guía de Traspaso ${ERP.esc(tr.codigo)} · NEXUS ERP</title>
+            <style>
+              body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 34px; font-size: 13px; }
+              .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; }
+              .head h1 { margin: 0; font-size: 20px; }
+              .head h2 { margin: 0; color: #0284c7; }
+              .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 18px; }
+              table { width: 100%; border-collapse: collapse; margin-bottom: 34px; }
+              th, td { border-bottom: 1px solid #cbd5e1; padding: 10px 8px; text-align: left; }
+              th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
+              .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 56px; text-align: center; }
+              .line { border-top: 1px solid #334155; padding-top: 8px; }
+              .no-print { text-align: right; margin-bottom: 14px; }
+              .btn { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+              @media print { .no-print { display: none; } }
+            </style>
+          </head>
+          <body>
+            <div class="no-print"><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+            <div class="head">
+              <div><h1>GUÍA DE TRASPASO INTERNO</h1><div style="color:#475569;">NEXUS ERP · Control de Bodegas (MM)</div></div>
+              <div style="text-align:right;"><h2>${ERP.esc(tr.codigo)}</h2><div>Fecha: <strong>${ERP.esc(tr.fecha)}</strong> · Estado: <strong>${ERP.esc(tr.estado)}</strong></div></div>
+            </div>
+            <div class="grid">
+              <div><strong>Bodega Origen:</strong> ${ERP.esc(tr.origen)}</div>
+              <div><strong>Bodega Destino:</strong> ${ERP.esc(tr.destino)} (${ERP.esc(tr.ubicDestino || "RECEPCION")})</div>
+              <div><strong>Responsable / Transporte:</strong> ${ERP.esc(tr.responsable)}</div>
+              <div><strong>Observaciones:</strong> ${ERP.esc(tr.nota || "-")}</div>
+            </div>
+            <table>
+              <thead><tr><th>Código SKU</th><th>Material / Repuesto</th><th>Cantidad</th></tr></thead>
+              <tbody><tr><td><strong>${ERP.esc(tr.materialCodigo)}</strong></td><td>${ERP.esc(tr.materialNombre)}</td><td><strong>${Number(tr.cantidad)}</strong></td></tr></tbody>
+            </table>
+            <div class="sigs">
+              <div class="line"><strong>Despachado por (${ERP.esc(tr.origen)})</strong></div>
+              <div class="line"><strong>Recibido Conforme (${ERP.esc(tr.destino)})</strong></div>
+            </div>
+          </body>
+          </html>
+        `);
+        win.document.close();
+      }
+
+      document.getElementById("tbodyTraspasos").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-tr-act]");
+        if (!btn) return;
+        const tr = traspasos.find(t => String(t.id) === String(btn.dataset.id));
+        if (!tr) return;
+
+        if (btn.dataset.trAct === "pdf") {
+          printTraspasoPDF(tr);
+        } else if (btn.dataset.trAct === "confirm" && tr.estado === "En Tránsito") {
+          if (!confirm(`¿Confirmar llegada de ${tr.cantidad}x ${tr.materialCodigo} a ${tr.destino}?`)) return;
+          try {
+            const sourceMat = materiales.find(m => String(m.id) === String(tr.materialId)) ||
+              materiales.find(m => m.codigo === tr.materialCodigo) ||
+              { codigo: tr.materialCodigo, nombre: tr.materialNombre, categoria: "Repuestos", costo: 0 };
+
+            const destRes = await upsertStockInWarehouse(sourceMat, tr.destino, tr.ubicDestino, tr.cantidad);
+            await ERP.add("mm_kardex", {
+              tipo: "Entrada",
+              codigo: tr.materialCodigo,
+              material: tr.materialNombre,
+              cantidad: tr.cantidad,
+              stockAnterior: destRes.stockAnt,
+              stockResultante: destRes.stockFin,
+              responsable: tr.responsable,
+              motivo: `Recepción Traspaso ${tr.codigo} en ${tr.destino}`
+            });
+            await ERP.update("mm_traspasos", tr.id, { estado: "Completado", fechaRecepcion: todayISO() });
+            await ERP.add("erp_audit", {
+              modulo: "MM",
+              refId: tr.codigo,
+              mensaje: `Traspaso ${tr.codigo} confirmado en ${tr.destino} (+${tr.cantidad}x ${tr.materialCodigo})`
+            });
+            ERP.toast(`Traspaso ${tr.codigo} recibido en ${tr.destino}`);
+          } catch (err) {
+            alert("Error al confirmar recepción:\n" + (err.message || err));
+          }
+        }
+      });
+
+      // --- RENDER 3: ÓRDENES DE COMPRA + RECEPCIÓN PARCIAL ---
+      function renderCompras() {
+        const tbody = document.getElementById("tbodyCompras");
+        if (!compras.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">No hay órdenes de compra registradas aún.</td></tr>`;
+          updateGlobalKPIs();
+          return;
+        }
+
+        tbody.innerHTML = compras.map(c => {
+          const totalPed = Number(c.cantidad || 0);
+          const recibido = c.estado === "Recibida" && c.cantidadRecibida === undefined ? totalPed : Number(c.cantidadRecibida || 0);
+          const pct = totalPed > 0 ? Math.min(100, Math.round((recibido / totalPed) * 100)) : 0;
+          const isComplete = c.estado === "Recibida" || recibido >= totalPed;
+          const isPartial = !isComplete && recibido > 0;
+          const badge = isComplete
+            ? `<span class="badge badge-ok">Recibida</span>`
+            : isPartial
+              ? `<span class="badge badge-info">Parcial (${pct}%)</span>`
+              : `<span class="badge badge-warn">Pendiente</span>`;
+
+          const entregasCount = Array.isArray(c.recepciones) ? c.recepciones.length : 0;
+
+          return `
+            <tr>
+              <td class="mono" style="color:var(--accent);font-weight:600;">${ERP.esc(c.codigo)}</td>
+              <td class="mono" style="color:var(--text-muted);">${ERP.esc(c.fecha || "")}</td>
+              <td>${ERP.esc(c.proveedor)}</td>
+              <td>
+                <strong>${ERP.esc(c.materialNombre)}</strong>
+                <div class="mono" style="color:var(--text-muted);font-size:11px;">${ERP.esc(c.materialCodigo)}${entregasCount ? ` · ${entregasCount} entrega(s)` : ""}</div>
+              </td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="mono" style="font-size:12px;"><strong>${recibido}</strong> / ${totalPed} u.</div>
+                  <div class="stock-track">
+                    <div class="stock-fill" style="width:${pct}%;background:${isComplete ? 'var(--ok)' : 'var(--accent)'};"></div>
+                  </div>
+                </div>
+              </td>
+              <td class="mono"><strong>${ERP.formatCLP(c.total)}</strong></td>
+              <td>${badge}</td>
+              <td>
+                <div class="actions-cell">
+                  ${!isComplete ? `<button type="button" class="btn btn-sm btn-primary" data-oc-act="receive" data-id="${c.id}">Recibir</button>` : ""}
+                  <button type="button" class="btn btn-sm btn-info" data-oc-act="pdf" data-id="${c.id}">PDF</button>
+                  ${recibido === 0 ? `<button type="button" class="btn btn-sm btn-danger" data-oc-act="del" data-id="${c.id}">&times;</button>` : ""}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        updateGlobalKPIs();
+      }
+
+      // --- Modal Recepción Parcial / Total de OC ---
+      function updateRecPreview() {
+        const oc = compras.find(c => String(c.id) === String(document.getElementById("recOcId").value));
+        const qty = Number(document.getElementById("recCantidad").value) || 0;
+        const unit = oc ? Number(oc.costoUnit || 0) : 0;
+        document.getElementById("recMontoFI").textContent = ERP.formatCLP(qty * unit);
+      }
+
+      function openRecibirOCModal(oc) {
+        if (!mmCanRecOC()) return ERP.toast("Tu rol (Compras) no puede modificar el stock ni recibir entregas en bodega.", "warn");
+        const totalPed = Number(oc.cantidad || 0);
+        const recibido = Number(oc.cantidadRecibida || 0);
+        const pendiente = Math.max(1, totalPed - recibido);
+
+        document.getElementById("recOcId").value = oc.id;
+        document.getElementById("recTitle").textContent = `Recibir ${oc.codigo} · ${oc.materialCodigo}`;
+        document.getElementById("recSummaryBox").innerHTML = `
+          <strong>${ERP.esc(oc.materialNombre)}</strong> (${ERP.esc(oc.proveedor)})<br/>
+          Pedido total: <strong class="mono">${totalPed}</strong> · Ya recibido: <strong class="mono">${recibido}</strong> · Pendiente por llegar: <strong class="mono" style="color:var(--accent);">${pendiente}</strong>
+        `;
+
+        const qtyEl = document.getElementById("recCantidad");
+        qtyEl.max = String(pendiente);
+        qtyEl.value = pendiente;
+
+        const matRef = materiales.find(m => String(m.id) === String(oc.materialId) || m.codigo === oc.materialCodigo);
+        document.getElementById("recDocRef").value = "";
+        document.getElementById("recBodega").value = matRef?.bodega || "Bodega Central";
+        document.getElementById("recLote").value = `LOT-${oc.codigo}-${(Array.isArray(oc.recepciones) ? oc.recepciones.length : 0) + 1}`;
+        document.getElementById("recGarantiaMeses").value = matRef?.garantiaMeses ?? 6;
+        document.getElementById("recGarantiaVence").value = addMonthsISO(todayISO(), matRef?.garantiaMeses ?? 6);
+        document.getElementById("recEnviarFI").checked = true;
+
+        const histWrap = document.getElementById("recHistoryWrap");
+        const histList = document.getElementById("recHistoryList");
+        if (Array.isArray(oc.recepciones) && oc.recepciones.length) {
+          histWrap.style.display = "flex";
+          histList.innerHTML = oc.recepciones.map(r => `
+            <div class="history-row">
+              <div><strong>+${r.cantidad} u.</strong> · ${ERP.esc(r.docRef)} · Lote <span class="mono">${ERP.esc(r.lote || "-")}</span></div>
+              <span class="mono" style="color:var(--text-muted);">${ERP.esc(r.fecha)} · ${ERP.esc(r.bodega)}</span>
+            </div>
+          `).join("");
+        } else {
+          histWrap.style.display = "none";
+        }
+
+        updateRecPreview();
+        openModal("modalRecibirOC");
+      }
+
+      document.getElementById("recCantidad").addEventListener("input", updateRecPreview);
+      document.getElementById("recGarantiaMeses").addEventListener("input", (e) => {
+        document.getElementById("recGarantiaVence").value = addMonthsISO(todayISO(), e.target.value);
+      });
+
+      document.getElementById("formRecibirOC").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitRec");
+        const oc = compras.find(c => String(c.id) === String(document.getElementById("recOcId").value));
+        if (!oc) return;
+
+        const totalPed = Number(oc.cantidad || 0);
+        const recibidoPrev = Number(oc.cantidadRecibida || 0);
+        const pendiente = totalPed - recibidoPrev;
+        const qtyAhora = Number(document.getElementById("recCantidad").value) || 0;
+
+        if (qtyAhora <= 0 || qtyAhora > pendiente) {
+          return ERP.toast(`Ingresa una cantidad entre 1 y ${pendiente}`);
+        }
+
+        const docRef = document.getElementById("recDocRef").value.trim().toUpperCase();
+        const bodega = document.getElementById("recBodega").value.trim() || "Bodega Central";
+        const lote = document.getElementById("recLote").value.trim().toUpperCase();
+        const garantiaMeses = Number(document.getElementById("recGarantiaMeses").value) || 0;
+        const garantiaVence = document.getElementById("recGarantiaVence").value;
+        const enviarFI = document.getElementById("recEnviarFI").checked;
+        const montoParcial = qtyAhora * Number(oc.costoUnit || 0);
+        const fechaHoy = todayISO();
+
+        try {
+          btn.disabled = true;
+
+          // 1. Actualizar o crear material en la bodega seleccionada
+          const baseMat = materiales.find(m => String(m.id) === String(oc.materialId) || m.codigo === oc.materialCodigo) || {
+            codigo: oc.materialCodigo,
+            nombre: oc.materialNombre,
+            categoria: "Repuestos",
+            costo: oc.costoUnit,
+            proveedor: oc.proveedor
+          };
+          const resStock = await upsertStockInWarehouse(baseMat, bodega, "RECEPCION", qtyAhora, {
+            costo: oc.costoUnit,
+            proveedor: oc.proveedor,
+            lote,
+            garantiaMeses,
+            garantiaVence
+          });
+
+          // 2. Registrar entrada en Kardex
+          await ERP.add("mm_kardex", {
+            tipo: "Entrada",
+            codigo: oc.materialCodigo,
+            material: oc.materialNombre,
+            cantidad: qtyAhora,
+            stockAnterior: resStock.stockAnt,
+            stockResultante: resStock.stockFin,
+            responsable: "Recepción OC",
+            motivo: `Recepción ${oc.codigo} (${docRef} · Lote ${lote} · ${bodega})`
+          });
+
+          // 3. Registrar trazabilidad en Lotes y Garantías
+          await ERP.add("mm_lotes", {
+            lote,
+            materialCodigo: oc.materialCodigo,
+            materialNombre: oc.materialNombre,
+            proveedor: oc.proveedor,
+            docRef: `${oc.codigo} / ${docRef}`,
+            bodega,
+            cantidad: qtyAhora,
+            fechaIngreso: fechaHoy,
+            garantiaMeses,
+            garantiaVence,
+            estadoRMA: "Normal",
+            nota: `Recepción ${qtyAhora} de ${totalPed} u. (${oc.codigo})`
+          });
+
+          // 4. Contabilizar egreso proporcional en FI
+          const entregasPrev = Array.isArray(oc.recepciones) ? [...oc.recepciones] : [];
+          const nroEntrega = entregasPrev.length + 1;
+          if (enviarFI && montoParcial > 0) {
+            await ERP.add("fi_movimientos", {
+              codigo: `EGR-${oc.codigo}-E${nroEntrega}`,
+              tipo: "Egreso",
+              categoria: "Compra MM",
+              descripcion: `${oc.codigo} (Entrega #${nroEntrega} · ${docRef}) · ${qtyAhora}x ${oc.materialNombre} (${oc.proveedor})`,
+              monto: montoParcial,
+              fecha: fechaHoy,
+              medioPago: "Transferencia",
+              centroCosto: "Bodega MM"
+            });
+          }
+
+          // 5. Actualizar OC (Parcial o Recibida)
+          const nuevoRecibido = recibidoPrev + qtyAhora;
+          const nuevoEstado = nuevoRecibido >= totalPed ? "Recibida" : "Parcial";
+          entregasPrev.unshift({
+            fecha: fechaHoy,
+            docRef,
+            cantidad: qtyAhora,
+            bodega,
+            lote,
+            garantiaVence,
+            montoParcial
+          });
+
+          await ERP.update("mm_compras", oc.id, {
+            cantidadRecibida: nuevoRecibido,
+            estado: nuevoEstado,
+            recepciones: entregasPrev
+          });
+
+          await ERP.add("erp_audit", {
+            modulo: "MM",
+            refId: oc.codigo,
+            mensaje: `Recepción ${nuevoEstado} ${oc.codigo}: +${qtyAhora} u. (${nuevoRecibido}/${totalPed}) · Lote ${lote}`
+          });
+
+          ERP.toast(`${oc.codigo}: +${qtyAhora} u. ingresadas (${nuevoEstado})`);
+          closeModal("modalRecibirOC");
+        } catch (err) {
+          console.error(err);
+          alert("Error al registrar la recepción:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- RENDER 4: LOTES Y GARANTÍAS ---
+      function renderLotes() {
+        const q = document.getElementById("filterLoteSearch").value.trim().toLowerCase();
+        const fEst = document.getElementById("filterLoteEstado").value;
+
+        const filtered = lotes.filter(l => {
+          const textMatch = !q ||
+            (l.lote || "").toLowerCase().includes(q) ||
+            (l.materialCodigo || "").toLowerCase().includes(q) ||
+            (l.materialNombre || "").toLowerCase().includes(q) ||
+            (l.proveedor || "").toLowerCase().includes(q) ||
+            (l.docRef || "").toLowerCase().includes(q);
+          const war = getWarrantyInfo(l.garantiaVence, l.estadoRMA);
+          const estMatch = fEst === "ALL" || war.key === fEst;
+          return textMatch && estMatch;
+        });
+
+        const tbody = document.getElementById("tbodyLotes");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">No hay lotes ni garantías registrados con estos filtros.</td></tr>`;
+          updateGlobalKPIs();
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(l => {
+          const war = getWarrantyInfo(l.garantiaVence, l.estadoRMA);
+          const badge = war.cls
+            ? `<span class="badge ${war.cls}">${ERP.esc(war.label)}</span>`
+            : `<span style="color:var(--text-muted);font-size:12px;">Sin garantía</span>`;
+          return `
+            <tr>
+              <td class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(l.lote)}</td>
+              <td>
+                <strong>${ERP.esc(l.materialNombre)}</strong>
+                <div class="mono" style="font-size:11px;color:var(--text-muted);">${ERP.esc(l.materialCodigo)}</div>
+              </td>
+              <td>
+                <div>${ERP.esc(l.proveedor || "-")}</div>
+                <div class="mono" style="font-size:11px;color:var(--text-muted);">${ERP.esc(l.docRef || "")}</div>
+              </td>
+              <td>${ERP.esc(l.bodega || "Bodega Central")}</td>
+              <td class="mono"><strong>${Number(l.cantidad || 1)}</strong></td>
+              <td class="mono" style="font-size:12px;">
+                <div>Ing: ${ERP.esc(l.fechaIngreso || "-")}</div>
+                <div style="color:var(--text-muted);">Ven: ${ERP.esc(l.garantiaVence || "N/A")} (${Number(l.garantiaMeses || 0)}m)</div>
+              </td>
+              <td>${badge}</td>
+              <td>
+                <div class="actions-cell">
+                  ${l.estadoRMA !== "RMA" ? `<button type="button" class="btn btn-sm btn-warn" data-lote-act="rma" data-id="${l.id}" title="Marcar reclamo por garantía">RMA</button>` : ""}
+                  <button type="button" class="btn btn-sm" data-lote-act="edit" data-id="${l.id}">Editar</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-lote-act="del" data-id="${l.id}">&times;</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        updateGlobalKPIs();
+      }
+
+      function openLoteModal(lote = null) {
+        const sel = document.getElementById("loteMatSelect");
+        if (!materiales.length) return ERP.toast("Primero crea al menos un repuesto en Inventario");
+        sel.innerHTML = materiales.map(m =>
+          `<option value="${ERP.esc(m.id)}">${ERP.esc(m.codigo)} · ${ERP.esc(m.nombre)} (${ERP.esc(m.bodega || "Bodega Central")})</option>`
+        ).join("");
+
+        document.getElementById("modalLoteTitle").textContent = lote ? `Editar Lote ${lote.lote}` : "Registrar Lote / Garantía";
+        document.getElementById("loteId").value = lote ? lote.id : "";
+        document.getElementById("loteCodigo").value = lote ? lote.lote : `LOT-${todayISO().replace(/-/g, "").slice(2)}-${lotes.length + 1}`;
+        document.getElementById("loteEstadoRMA").value = lote ? (lote.estadoRMA || "Normal") : "Normal";
+        document.getElementById("loteProveedor").value = lote ? (lote.proveedor || "") : (materiales[0]?.proveedor || "");
+        document.getElementById("loteDocRef").value = lote ? (lote.docRef || "") : "";
+        document.getElementById("loteCantidad").value = lote ? Number(lote.cantidad || 1) : 1;
+        document.getElementById("loteFechaIng").value = lote ? (lote.fechaIngreso || todayISO()) : todayISO();
+        document.getElementById("loteMeses").value = lote ? Number(lote.garantiaMeses || 0) : 6;
+        document.getElementById("loteVence").value = lote ? (lote.garantiaVence || "") : addMonthsISO(todayISO(), 6);
+        document.getElementById("loteNota").value = lote ? (lote.nota || "") : "";
+
+        if (lote) {
+          const match = materiales.find(m => m.codigo === lote.materialCodigo);
+          if (match) sel.value = match.id;
+        }
+        openModal("modalLote");
+      }
+
+      document.getElementById("btnNewLote").addEventListener("click", () => openLoteModal());
+      ["loteFechaIng", "loteMeses"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => {
+          document.getElementById("loteVence").value = addMonthsISO(
+            document.getElementById("loteFechaIng").value,
+            document.getElementById("loteMeses").value
+          );
+        });
+      });
+
+      document.getElementById("formLote").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitLote");
+        const id = document.getElementById("loteId").value;
+        const mat = materiales.find(m => String(m.id) === String(document.getElementById("loteMatSelect").value));
+        if (!mat) return;
+
+        const payload = {
+          lote: document.getElementById("loteCodigo").value.trim().toUpperCase(),
+          estadoRMA: document.getElementById("loteEstadoRMA").value,
+          materialCodigo: mat.codigo,
+          materialNombre: mat.nombre,
+          bodega: mat.bodega || "Bodega Central",
+          proveedor: document.getElementById("loteProveedor").value.trim() || mat.proveedor || "",
+          docRef: document.getElementById("loteDocRef").value.trim().toUpperCase(),
+          cantidad: Number(document.getElementById("loteCantidad").value) || 1,
+          fechaIngreso: document.getElementById("loteFechaIng").value,
+          garantiaMeses: Number(document.getElementById("loteMeses").value) || 0,
+          garantiaVence: document.getElementById("loteVence").value,
+          nota: document.getElementById("loteNota").value.trim()
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("mm_lotes", id, payload);
+            ERP.toast(`Lote ${payload.lote} actualizado`);
+          } else {
+            await ERP.add("mm_lotes", payload, `Lote/Garantía registrado: ${payload.lote} (${payload.materialCodigo})`);
+            ERP.toast(`Lote ${payload.lote} guardado`);
+          }
+          closeModal("modalLote");
+        } catch (err) {
+          alert("Error al guardar lote:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("tbodyLotes").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-lote-act]");
+        if (!btn) return;
+        const l = lotes.find(x => String(x.id) === String(btn.dataset.id));
+        if (!l) return;
+
+        if (btn.dataset.loteAct === "edit") openLoteModal(l);
+        else if (btn.dataset.loteAct === "rma") {
+          const motivo = prompt(`Motivo del reclamo de garantía (RMA) para lote ${l.lote}:`, l.nota || "Falla cubierta por garantía");
+          if (motivo === null) return;
+          await ERP.update("mm_lotes", l.id, { estadoRMA: "RMA", nota: motivo });
+          await ERP.add("erp_audit", { modulo: "MM", refId: l.lote, mensaje: `Reclamo RMA iniciado para ${l.materialCodigo} (${motivo})` });
+          ERP.toast(`Lote ${l.lote} marcado en Reclamo RMA`);
+        } else if (btn.dataset.loteAct === "del") {
+          if (confirm(`¿Eliminar el registro de lote ${l.lote}?`)) {
+            await ERP.remove("mm_lotes", l.id);
+            ERP.toast(`Lote eliminado`);
+          }
+        }
+      });
+
+      // --- RENDER 5: MRP ---
+      function renderMRP(critList, budgetMRP) {
+        document.getElementById("mrpTotalBudget").textContent = ERP.formatCLP(budgetMRP);
+        const tbody = document.getElementById("tbodyMRP");
+        if (!critList.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--ok);text-align:center;padding:28px;">Inventario saludable: no hay materiales bajo punto mínimo.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = critList.map(m => {
+          const stock = Number(m.stock || 0);
+          const min = Number(m.stockMin || 0);
+          const max = Math.max(Number(m.stockMax || 0), min * 2, 2);
+          const sug = Math.max(1, max - stock);
+          const estCost = sug * Number(m.costo || 0);
+          const clsABC = m.criticidad || "B";
+
+          return `
+            <tr>
+              <td>
+                <div class="mat-thumb-wrap">
+                  ${m.imagen ? `<img src="${m.imagen}" class="mat-thumb" data-act="detail" data-id="${m.id}" />` : `<div class="mat-thumb-empty">SKU</div>`}
+                  <div>
+                    <span class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(m.codigo)}</span>
+                    <div><strong>${ERP.esc(m.nombre)}</strong></div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="font-size:12px;">${ERP.esc(m.bodega || "Bodega Central")}</div>
+                <span class="abc-tag abc-${clsABC}">Clase ${clsABC}</span>
+              </td>
+              <td>${ERP.esc(m.proveedor || "Sin proveedor")}</td>
+              <td class="mono" style="color:var(--danger);font-weight:700;">${stock} ${ERP.esc(m.unidad || "UND")}</td>
+              <td class="mono" style="color:var(--text-muted);">${min} / ${max}</td>
+              <td class="mono"><strong style="color:var(--accent);">+${sug}</strong></td>
+              <td class="mono"><strong>${ERP.formatCLP(estCost)}</strong></td>
+              <td><button type="button" class="btn btn-sm btn-primary" data-mrp-oc="${m.id}" data-mrp-qty="${sug}">Generar OC</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("tbodyMRP").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-mrp-oc]");
+        if (!btn) return;
+        const mat = materiales.find(m => String(m.id) === String(btn.dataset.mrpOc));
+        if (mat) openNewOCModal(mat, Number(btn.dataset.mrpQty || 5));
+      });
+
+      // --- RENDER 6: KARDEX ---
+      function renderKardex() {
+        const q = document.getElementById("filterKardexSearch").value.trim().toLowerCase();
+        const fTipo = document.getElementById("filterKardexTipo").value;
+        const filtered = kardex.filter(k => {
+          const textMatch = !q ||
+            (k.codigo || "").toLowerCase().includes(q) ||
+            (k.material || "").toLowerCase().includes(q) ||
+            (k.motivo || "").toLowerCase().includes(q) ||
+            (k.responsable || "").toLowerCase().includes(q);
+          return textMatch && (fTipo === "ALL" || k.tipo === fTipo);
+        });
+
+        const tbody = document.getElementById("tbodyKardex");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">Sin movimientos registrados en el kardex.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 90).map(k => {
+          const isIn = k.tipo === "Entrada";
+          const isAdj = k.tipo === "Ajuste";
+          const bCls = isIn ? "badge-ok" : isAdj ? "badge-info" : "badge-danger";
+          const sign = isIn ? "+" : isAdj ? "Δ " : "-";
+          const saldoTxt = (k.stockAnterior !== undefined && k.stockResultante !== undefined)
+            ? `${k.stockAnterior} &rarr; <strong>${k.stockResultante}</strong>` : "-";
+          return `
+            <tr>
+              <td class="mono" style="color:var(--text-muted);font-size:12px;">${new Date(k.createdAt).toLocaleString("es-CL")}</td>
+              <td><span class="badge ${bCls}">${ERP.esc(k.tipo)}</span></td>
+              <td class="mono" style="color:var(--accent);">${ERP.esc(k.codigo)}</td>
+              <td>${ERP.esc(k.material)}</td>
+              <td class="mono" style="font-weight:700;color:${isIn ? 'var(--ok)' : isAdj ? 'var(--accent)' : 'var(--danger)'};">${sign}${Number(k.cantidad)}</td>
+              <td class="mono" style="font-size:12px;">${saldoTxt}</td>
+              <td>
+                <div>${ERP.esc(k.motivo)}</div>
+                ${k.responsable ? `<div style="font-size:11px;color:var(--text-muted);">Resp: ${ERP.esc(k.responsable)}</div>` : ""}
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // --- Modal Material (MM01) ---
+      document.getElementById("matGarantiaMeses").addEventListener("input", (e) => {
+        document.getElementById("matGarantiaVence").value = addMonthsISO(todayISO(), e.target.value);
+      });
+
+      function openNewMaterialModal(item = null) {
+        document.getElementById("modalMatTitle").textContent = item ? `Editar ${item.codigo}` : "Nuevo Repuesto / Material (MM01)";
+        document.getElementById("matId").value = item ? item.id : "";
+        document.getElementById("matCodigo").value = item ? item.codigo : `REP-${101 + materiales.length}`;
+        document.getElementById("matNroParte").value = item ? (item.nroParte || "") : "";
+        document.getElementById("matNombre").value = item ? item.nombre : "";
+        document.getElementById("matCategoria").value = item ? (item.categoria || "Repuestos") : "Repuestos";
+        document.getElementById("matMarcaEquipo").value = item ? (item.marcaEquipo || "") : "";
+        document.getElementById("matBodega").value = item ? (item.bodega || "Bodega Central") : "Bodega Central";
+        document.getElementById("matUbicacion").value = item ? (item.ubicacion || "") : "EST-A01";
+        document.getElementById("matProveedor").value = item ? (item.proveedor || "") : "";
+        document.getElementById("matCriticidad").value = item ? (item.criticidad || "B") : "B";
+        document.getElementById("matLote").value = item ? (item.lote || "") : "";
+        document.getElementById("matGarantiaMeses").value = item ? Number(item.garantiaMeses ?? 6) : 6;
+        document.getElementById("matGarantiaVence").value = item ? (item.garantiaVence || "") : addMonthsISO(todayISO(), 6);
+        document.getElementById("matStock").value = item ? Number(item.stock) : 0;
+        document.getElementById("matStockMin").value = item ? Number(item.stockMin) : 3;
+        document.getElementById("matStockMax").value = item ? Number(item.stockMax || Math.max(10, Number(item.stockMin || 3) * 3)) : 10;
+        document.getElementById("matUnidad").value = item ? (item.unidad || "UND") : "UND";
+        document.getElementById("matCosto").value = item ? Number(item.costo) : 0;
+        document.getElementById("matNotas").value = item ? (item.notas || "") : "";
+
+        updateFormImagePreview(item?.imagen || "");
+        openModal("modalMaterial");
+      }
+
+      document.getElementById("btnNewMaterial").addEventListener("click", () => openNewMaterialModal());
+
+      document.getElementById("formMaterial").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitMat");
+        const id = document.getElementById("matId").value;
+
+        const payload = {
+          codigo: document.getElementById("matCodigo").value.trim().toUpperCase(),
+          nroParte: document.getElementById("matNroParte").value.trim().toUpperCase(),
+          nombre: document.getElementById("matNombre").value.trim(),
+          categoria: document.getElementById("matCategoria").value,
+          marcaEquipo: document.getElementById("matMarcaEquipo").value.trim(),
+          bodega: document.getElementById("matBodega").value.trim() || "Bodega Central",
+          ubicacion: document.getElementById("matUbicacion").value.trim().toUpperCase() || "GENERAL",
+          proveedor: document.getElementById("matProveedor").value.trim(),
+          criticidad: document.getElementById("matCriticidad").value,
+          lote: document.getElementById("matLote").value.trim().toUpperCase(),
+          garantiaMeses: Number(document.getElementById("matGarantiaMeses").value) || 0,
+          garantiaVence: document.getElementById("matGarantiaVence").value,
+          stock: Number(document.getElementById("matStock").value) || 0,
+          stockMin: Number(document.getElementById("matStockMin").value) || 0,
+          stockMax: Number(document.getElementById("matStockMax").value) || 0,
+          unidad: document.getElementById("matUnidad").value.trim().toUpperCase() || "UND",
+          costo: Number(document.getElementById("matCosto").value) || 0,
+          notas: document.getElementById("matNotas").value.trim(),
+          imagen: currentImageWebP
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("mm_materiales", id, payload);
+            ERP.toast(`Repuesto ${payload.codigo} actualizado`);
+          } else {
+            await ERP.add("mm_materiales", payload, `Nuevo material creado: ${payload.codigo} (${payload.nombre})`);
+            if (payload.stock > 0) {
+              await ERP.add("mm_kardex", {
+                tipo: "Entrada",
+                codigo: payload.codigo,
+                material: payload.nombre,
+                cantidad: payload.stock,
+                stockAnterior: 0,
+                stockResultante: payload.stock,
+                responsable: "Bodega",
+                motivo: `Stock inicial en ${payload.bodega}`
+              });
+            }
+            if (payload.lote || payload.garantiaVence) {
+              await ERP.add("mm_lotes", {
+                lote: payload.lote || `INI-${payload.codigo}`,
+                materialCodigo: payload.codigo,
+                materialNombre: payload.nombre,
+                proveedor: payload.proveedor,
+                docRef: "Ingreso Inicial",
+                bodega: payload.bodega,
+                cantidad: Math.max(1, payload.stock),
+                fechaIngreso: todayISO(),
+                garantiaMeses: payload.garantiaMeses,
+                garantiaVence: payload.garantiaVence,
+                estadoRMA: "Normal",
+                nota: "Generado al crear ficha de repuesto"
+              });
+            }
+            ERP.toast(`Repuesto ${payload.codigo} registrado en ${payload.bodega}`);
+          }
+          closeModal("modalMaterial");
+        } catch (err) {
+          console.error(err);
+          alert("Error al guardar material:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Ficha Técnica (Detail) ---
+      function openDetailModal(mat) {
+        currentDetailMat = mat;
+        const st = getStockStatus(mat);
+        const clsABC = mat.criticidad || "B";
+        const valTot = Number(mat.stock || 0) * Number(mat.costo || 0);
+        const war = getWarrantyInfo(mat.garantiaVence);
+
+        document.getElementById("detailTitle").textContent = `${mat.codigo} · ${mat.nombre}`;
+        document.getElementById("detailImgBox").innerHTML = mat.imagen
+          ? `<img src="${mat.imagen}" alt="${ERP.esc(mat.nombre)}" />`
+          : `<div style="color:var(--text-muted);font-size:12px;text-align:center;padding:12px;">Sin fotografía WebP</div>`;
+
+        document.getElementById("detailBadges").innerHTML = `
+          <span class="badge ${st.cls}">${st.label}</span>
+          <span class="abc-tag abc-${clsABC}">Clase ${clsABC}</span>
+          <span class="badge badge-info">${ERP.esc(mat.categoria || "Repuestos")}</span>
+          ${war.cls ? `<span class="badge ${war.cls}">${ERP.esc(war.label)}</span>` : ""}
+        `;
+
+        document.getElementById("detailSpecs").innerHTML = `
+          <div class="spec-item"><span>N° Parte (OEM) / Lote</span><strong class="mono">${ERP.esc(mat.nroParte || "-")} · ${ERP.esc(mat.lote || "Sin lote")}</strong></div>
+          <div class="spec-item"><span>Compatible / Proveedor</span><strong>${ERP.esc(mat.marcaEquipo || "-")} · ${ERP.esc(mat.proveedor || "-")}</strong></div>
+          <div class="spec-item"><span>Bodega / Ubicación</span><strong>${ERP.esc(mat.bodega || "Bodega Central")} · <span class="mono">${ERP.esc(mat.ubicacion || "-")}</span></strong></div>
+          <div class="spec-item"><span>Garantía</span><strong>${mat.garantiaVence ? `Vence ${ERP.esc(mat.garantiaVence)} (${Number(mat.garantiaMeses || 0)}m)` : "No definida"}</strong></div>
+          <div class="spec-item"><span>Stock (Actual / Mín / Máx)</span><strong class="mono">${Number(mat.stock)} / ${Number(mat.stockMin)} / ${Number(mat.stockMax || "-")} ${ERP.esc(mat.unidad || "UND")}</strong></div>
+          <div class="spec-item"><span>Costo Unit. / Valor Total</span><strong class="mono">${ERP.formatCLP(mat.costo)} · <span style="color:var(--accent);">${ERP.formatCLP(valTot)}</span></strong></div>
+        `;
+
+        const notesWrap = document.getElementById("detailNotesWrap");
+        if (mat.notas) { notesWrap.style.display = "block"; document.getElementById("detailNotes").textContent = mat.notas; }
+        else notesWrap.style.display = "none";
+
+        const skuMoves = kardex.filter(k => k.codigo === mat.codigo).slice(0, 6);
+        document.getElementById("detailKardexBody").innerHTML = skuMoves.length
+          ? skuMoves.map(k => `
+              <tr>
+                <td class="mono" style="font-size:11px;color:var(--text-muted);">${new Date(k.createdAt).toLocaleDateString("es-CL")}</td>
+                <td>${ERP.esc(k.tipo)}</td>
+                <td class="mono"><strong>${k.tipo === "Entrada" ? "+" : k.tipo === "Salida" ? "-" : "Δ "}${k.cantidad}</strong></td>
+                <td>${ERP.esc(k.motivo)}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">Sin movimientos aún.</td></tr>`;
+
+        openModal("modalDetail");
+      }
+
+      document.getElementById("btnDetailEdit").addEventListener("click", () => { if (currentDetailMat) { closeModal("modalDetail"); openNewMaterialModal(currentDetailMat); } });
+      document.getElementById("btnDetailMove").addEventListener("click", () => { if (currentDetailMat) { closeModal("modalDetail"); openAjusteModal(currentDetailMat, "Entrada"); } });
+      document.getElementById("btnDetailTransfer").addEventListener("click", () => { if (currentDetailMat) { closeModal("modalDetail"); openTraspasoModal(currentDetailMat); } });
+      document.getElementById("btnDetailOC").addEventListener("click", () => { if (currentDetailMat) { closeModal("modalDetail"); openNewOCModal(currentDetailMat); } });
+      document.getElementById("btnDetailQR").addEventListener("click", () => { if (currentDetailMat) { closeModal("modalDetail"); openQRModal(currentDetailMat); } });
+
+      // --- Modal Movimiento Rápido (+ / - / Conteo) ---
+      function updateAjusteLabels() {
+        const tipo = document.getElementById("ajTipo").value;
+        const lbl = document.getElementById("ajCantLabel");
+        const qtyEl = document.getElementById("ajCantidad");
+        if (tipo === "Ajuste") {
+          lbl.textContent = "Stock Real Contado en Estante *";
+          qtyEl.min = "0";
+          document.getElementById("ajMotivo").value = "Ajuste por conteo físico de inventario";
+        } else {
+          lbl.textContent = "Cantidad a Mover *";
+          qtyEl.min = "1";
+          document.getElementById("ajMotivo").value = tipo === "Entrada" ? "Ingreso directo a bodega" : "Despacho a terreno / taller";
+        }
+      }
+
+      function openAjusteModal(item, tipoInicial = "Entrada") {
+        if (!mmCanStock()) return ERP.toast("Tu rol tiene acceso solo lectura al stock.", "warn");
+        document.getElementById("modalAjusteTitle").textContent = `Movimiento · ${item.codigo}`;
+        document.getElementById("ajMatId").value = item.id;
+        document.getElementById("ajMatLabel").value = `${item.codigo} · ${item.nombre} (${item.bodega || "Bodega Central"})`;
+        document.getElementById("ajStockActual").value = `${item.stock} ${item.unidad || "UND"}`;
+        document.getElementById("ajTipo").value = tipoInicial;
+        document.getElementById("ajCantidad").value = tipoInicial === "Ajuste" ? Number(item.stock) : 1;
+        updateAjusteLabels();
+        openModal("modalAjuste");
+      }
+
+      document.getElementById("ajTipo").addEventListener("change", updateAjusteLabels);
+
+      document.getElementById("formAjuste").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitAjuste");
+        const item = materiales.find(m => String(m.id) === String(document.getElementById("ajMatId").value));
+        const tipo = document.getElementById("ajTipo").value;
+        const cantInput = Number(document.getElementById("ajCantidad").value);
+        const motivo = document.getElementById("ajMotivo").value.trim();
+        const responsable = document.getElementById("ajResponsable").value.trim() || "Bodega";
+        if (!item) return;
+
+        const stockAnt = Number(item.stock || 0);
+        let nuevoStock = stockAnt, cantKardex = cantInput;
+
+        if (tipo === "Entrada") {
+          if (cantInput <= 0) return ERP.toast("La cantidad debe ser mayor a 0");
+          nuevoStock = stockAnt + cantInput;
+        } else if (tipo === "Salida") {
+          if (cantInput <= 0) return ERP.toast("La cantidad debe ser mayor a 0");
+          if (cantInput > stockAnt) return ERP.toast(`Stock insuficiente (Disp: ${stockAnt})`);
+          nuevoStock = stockAnt - cantInput;
+        } else {
+          if (cantInput < 0) return ERP.toast("El stock contado no puede ser negativo");
+          nuevoStock = cantInput;
+          cantKardex = Math.abs(nuevoStock - stockAnt);
+        }
+
+        try {
+          btn.disabled = true;
+          await ERP.update("mm_materiales", item.id, { stock: nuevoStock });
+          await ERP.add("mm_kardex", {
+            tipo,
+            codigo: item.codigo,
+            material: item.nombre,
+            cantidad: cantKardex,
+            stockAnterior: stockAnt,
+            stockResultante: nuevoStock,
+            responsable,
+            motivo
+          }, `${tipo} en ${item.codigo}: ${stockAnt} -> ${nuevoStock} (${motivo})`);
+          ERP.toast(`Stock actualizado: ${stockAnt} → ${nuevoStock}`);
+          closeModal("modalAjuste");
+        } catch (err) {
+          alert("Error al aplicar movimiento:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Delegación clics inventario ---
+      async function handleInventoryClick(e) {
+        const el = e.target.closest("[data-act]");
+        if (!el) return;
+        const act = el.dataset.act;
+        const item = materiales.find(m => String(m.id) === String(el.dataset.id));
+        if (!item) return;
+
+        if (act === "detail") openDetailModal(item);
+        else if (act === "edit") openNewMaterialModal(item);
+        else if (act === "in") openAjusteModal(item, "Entrada");
+        else if (act === "out") openAjusteModal(item, "Salida");
+        else if (act === "transfer") openTraspasoModal(item);
+        else if (act === "qr") openQRModal(item);
+        else if (act === "del") {
+          if (confirm(`¿Eliminar ${item.codigo} (${item.nombre}) de ${item.bodega || "Bodega Central"}?`)) {
+            await ERP.remove("mm_materiales", item.id);
+            ERP.toast(`Material ${item.codigo} eliminado`);
+          }
+        }
+      }
+      document.getElementById("tbodyMateriales").addEventListener("click", handleInventoryClick);
+      document.getElementById("viewGridWrap").addEventListener("click", handleInventoryClick);
+
+      // --- QR Individual y Masivo ---
+      function getQRPayload(mat) {
+        if (window.location.protocol.startsWith("http")) {
+          return `${window.location.href.split("?")[0]}?sku=${encodeURIComponent(mat.codigo)}`;
+        }
+        return `NEXUS-MM|${mat.codigo}|${mat.bodega || "Bodega Central"}|${mat.ubicacion || ""}`;
+      }
+
+      function openQRModal(mat) {
+        currentQRMat = mat;
+        document.getElementById("qrSku").textContent = mat.codigo;
+        document.getElementById("qrNombre").textContent = mat.nombre;
+        document.getElementById("qrUbic").textContent = `${mat.bodega || "Bodega Central"} · Ubic: ${mat.ubicacion || "-"}`;
+        document.getElementById("qrParte").textContent = mat.nroParte ? `OEM: ${mat.nroParte}` : `Cat: ${mat.categoria || "Repuestos"}`;
+
+        const box = document.getElementById("qrCodeContainer");
+        box.innerHTML = "";
+        if (typeof QRCode !== "undefined") {
+          new QRCode(box, { text: getQRPayload(mat), width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          box.innerHTML = `<div style="border:2px solid #0f172a;padding:12px;font-weight:700;" class="mono">${ERP.esc(mat.codigo)}</div>`;
+        }
+        openModal("modalQR");
+      }
+
+      function printQRLabelsWindow(items) {
+        if (!items.length) return ERP.toast("No hay materiales para generar etiquetas QR");
+        const win = window.open("", "_blank", "width=920,height=740");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para imprimir etiquetas QR");
+
+        const cardsHTML = items.map((m, idx) => `
+          <div class="label">
+            <div class="qr" id="qr_${idx}"></div>
+            <div class="info">
+              <div class="tag">NEXUS ERP · BODEGA</div>
+              <div class="sku">${ERP.esc(m.codigo)}</div>
+              <div class="name">${ERP.esc(m.nombre)}</div>
+              <div class="meta">${ERP.esc(m.bodega || "Bodega Central")} · ${ERP.esc(m.ubicacion || "-")}</div>
+              ${m.nroParte ? `<div class="meta">OEM: ${ERP.esc(m.nroParte)}</div>` : ""}
+            </div>
+          </div>
+        `).join("");
+
+        win.document.write(`
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Etiquetas QR Bodega · NEXUS ERP</title>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+            <style>
+              body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; color: #0f172a; }
+              .no-print { margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+              .btn { background: #0284c7; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+              .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+              .label { border: 1.5px solid #334155; border-radius: 8px; padding: 10px; display: flex; gap: 12px; align-items: center; page-break-inside: avoid; }
+              .qr { width: 88px; height: 88px; flex-shrink: 0; }
+              .tag { font-size: 9px; font-weight: 700; color: #64748b; }
+              .sku { font-family: monospace; font-size: 16px; font-weight: 800; color: #0284c7; }
+              .name { font-size: 12px; font-weight: 700; line-height: 1.25; margin: 2px 0 4px; }
+              .meta { font-size: 10px; color: #475569; }
+              @media print { .no-print { display: none; } body { margin: 8px; } }
+            </style>
+          </head>
+          <body>
+            <div class="no-print"><strong>Etiquetas QR (${items.length} repuestos)</strong><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+            <div class="sheet">${cardsHTML}</div>
+            <script>
+              const list = ${JSON.stringify(items.map(m => getQRPayload(m)))};
+              window.onload = () => {
+                if (typeof QRCode !== "undefined") {
+                  list.forEach((txt, i) => new QRCode(document.getElementById("qr_" + i), { text: txt, width: 88, height: 88, correctLevel: QRCode.CorrectLevel.M }));
+                }
+              };
+            <\/script>
+          </body>
+          </html>
+        `);
+        win.document.close();
+      }
+
+      document.getElementById("btnPrintSingleQR").addEventListener("click", () => { if (currentQRMat) printQRLabelsWindow([currentQRMat]); });
+      document.getElementById("btnPrintAllQR").addEventListener("click", () => printQRLabelsWindow(materiales));
+
+      // --- Modal Nueva OC (MM02) + PDF ---
+      function updateOCPreview() {
+        const cant = Number(document.getElementById("ocCantidad").value) || 0;
+        const unit = Number(document.getElementById("ocCostoUnit").value) || 0;
+        document.getElementById("ocTotalPreview").textContent = ERP.formatCLP(cant * unit);
+      }
+
+      function toggleManualOCFields() {
+        const val = document.getElementById("ocMaterialId").value;
+        const isManual = val === "__MANUAL__";
+        document.getElementById("ocManualFields").style.display = isManual ? "grid" : "none";
+        document.getElementById("ocManualNombre").required = isManual;
+
+        if (!isManual) {
+          const m = materiales.find(x => String(x.id) === String(val));
+          if (m) {
+            document.getElementById("ocCostoUnit").value = Number(m.costo || 0);
+            if (m.proveedor && !document.getElementById("ocProveedor").value) document.getElementById("ocProveedor").value = m.proveedor;
+          }
+        } else {
+          document.getElementById("ocManualCodigo").value = `REP-${101 + materiales.length}`;
+          document.getElementById("ocManualNombre").value = "";
+        }
+        updateOCPreview();
+      }
+
+      function openNewOCModal(prefillMat = null, prefillQty = 5) {
+        if (!mmCanOC()) return ERP.toast("Tu rol no tiene permiso para generar Órdenes de Compra (solo Compras / Administrador).", "warn");
+        const sel = document.getElementById("ocMaterialId");
+        const opts = materiales.map(m =>
+          `<option value="${ERP.esc(m.id)}">${ERP.esc(m.codigo)} · ${ERP.esc(m.nombre)} (${ERP.esc(m.bodega || "Bodega Central")} · Stock: ${m.stock})</option>`
+        );
+        opts.push(`<option value="__MANUAL__">+ Otro material (no registrado en bodega)</option>`);
+        sel.innerHTML = opts.join("");
+
+        document.getElementById("ocCodigo").value = `OC-${2001 + compras.length}`;
+        document.getElementById("ocProveedor").value = prefillMat?.proveedor || "";
+        document.getElementById("ocCantidad").value = prefillQty;
+        document.getElementById("ocNota").value = "";
+
+        if (prefillMat) {
+          sel.value = prefillMat.id;
+          document.getElementById("ocCostoUnit").value = Number(prefillMat.costo || 0);
+        } else {
+          sel.value = materiales.length ? materiales[0].id : "__MANUAL__";
+          document.getElementById("ocCostoUnit").value = materiales.length ? Number(materiales[0].costo || 0) : 0;
+        }
+        toggleManualOCFields();
+        openModal("modalOC");
+      }
+
+      document.getElementById("btnNewOC").addEventListener("click", () => openNewOCModal());
+      document.getElementById("btnNewOCInline").addEventListener("click", () => openNewOCModal());
+      document.getElementById("ocMaterialId").addEventListener("change", toggleManualOCFields);
+      document.getElementById("ocCantidad").addEventListener("input", updateOCPreview);
+      document.getElementById("ocCostoUnit").addEventListener("input", updateOCPreview);
+
+      document.getElementById("formOC").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitOC");
+        const selVal = document.getElementById("ocMaterialId").value;
+        const isManual = selVal === "__MANUAL__";
+
+        let matId = "", matCodigo = "", matNombre = "";
+        if (isManual) {
+          matCodigo = document.getElementById("ocManualCodigo").value.trim().toUpperCase() || `NEW-${Date.now().toString().slice(-4)}`;
+          matNombre = document.getElementById("ocManualNombre").value.trim();
+          if (!matNombre) return ERP.toast("Escribe el nombre del material nuevo");
+        } else {
+          const mat = materiales.find(m => String(m.id) === String(selVal));
+          if (!mat) return ERP.toast("Selecciona un material válido");
+          matId = mat.id; matCodigo = mat.codigo; matNombre = mat.nombre;
+        }
+
+        const cantidad = Number(document.getElementById("ocCantidad").value) || 0;
+        const costoUnit = Number(document.getElementById("ocCostoUnit").value) || 0;
+        if (cantidad <= 0) return ERP.toast("La cantidad debe ser mayor a 0");
+
+        const payload = {
+          codigo: document.getElementById("ocCodigo").value.trim().toUpperCase(),
+          fecha: todayISO(),
+          proveedor: document.getElementById("ocProveedor").value.trim(),
+          materialId: matId,
+          materialCodigo: matCodigo,
+          materialNombre: matNombre,
+          cantidad,
+          cantidadRecibida: 0,
+          recepciones: [],
+          costoUnit,
+          total: cantidad * costoUnit,
+          nota: document.getElementById("ocNota").value.trim(),
+          estado: "Pendiente"
+        };
+
+        try {
+          btn.disabled = true;
+          await ERP.add("mm_compras", payload, `OC emitida ${payload.codigo} por ${ERP.formatCLP(payload.total)}`);
+          ERP.toast(`Orden de Compra ${payload.codigo} emitida`);
+          closeModal("modalOC");
+          switchTab("compras");
+        } catch (err) {
+          alert("Error al emitir OC:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      function printOCPDF(oc) {
+        const iva = Math.round(Number(oc.total || 0) * 0.19);
+        const bruto = Number(oc.total || 0) + iva;
+        const recArr = Array.isArray(oc.recepciones) ? oc.recepciones : [];
+        const win = window.open("", "_blank", "width=860,height=720");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para imprimir el PDF");
+
+        win.document.write(`
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Orden de Compra ${ERP.esc(oc.codigo)} · NEXUS ERP</title>
+            <style>
+              body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 34px; font-size: 13px; }
+              .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; }
+              .head h1 { margin: 0; font-size: 20px; }
+              .head h2 { margin: 0; color: #0284c7; }
+              .meta { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+              table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+              th, td { border-bottom: 1px solid #cbd5e1; padding: 9px 8px; text-align: left; }
+              th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
+              .totals { margin-left: auto; width: 260px; }
+              .no-print { text-align: right; margin-bottom: 14px; }
+              .btn { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+              @media print { .no-print { display: none; } }
+            </style>
+          </head>
+          <body>
+            <div class="no-print"><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+            <div class="head">
+              <div><h1>ORDEN DE COMPRA</h1><div style="color:#475569;">NEXUS ERP · Gestión de Abastecimiento (MM)</div></div>
+              <div style="text-align:right;"><h2>${ERP.esc(oc.codigo)}</h2><div>Fecha: <strong>${ERP.esc(oc.fecha)}</strong> · Estado: <strong>${ERP.esc(oc.estado)}</strong></div></div>
+            </div>
+            <div class="meta">
+              <div><strong>Proveedor:</strong> ${ERP.esc(oc.proveedor)}</div>
+              <div><strong>Condiciones:</strong> ${ERP.esc(oc.nota || "Entrega en Bodega Central")}</div>
+            </div>
+            <table>
+              <thead><tr><th>SKU</th><th>Material</th><th>Pedido</th><th>Recibido</th><th style="text-align:right;">Unit. Neto</th><th style="text-align:right;">Subtotal Neto</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>${ERP.esc(oc.materialCodigo)}</strong></td>
+                  <td>${ERP.esc(oc.materialNombre)}</td>
+                  <td>${Number(oc.cantidad)}</td>
+                  <td>${Number(oc.cantidadRecibida || 0)}</td>
+                  <td style="text-align:right;">${ERP.formatCLP(oc.costoUnit)}</td>
+                  <td style="text-align:right;"><strong>${ERP.formatCLP(oc.total)}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            ${recArr.length ? `
+              <h4 style="margin:12px 0 6px;">Historial de Entregas Recibidas</h4>
+              <table>
+                <thead><tr><th>Fecha</th><th>Guía / Factura</th><th>Bodega</th><th>Lote</th><th>Cant.</th><th style="text-align:right;">Monto</th></tr></thead>
+                <tbody>
+                  ${recArr.map(r => `<tr><td>${ERP.esc(r.fecha)}</td><td>${ERP.esc(r.docRef)}</td><td>${ERP.esc(r.bodega)}</td><td>${ERP.esc(r.lote || "-")}</td><td>+${r.cantidad}</td><td style="text-align:right;">${ERP.formatCLP(r.montoParcial)}</td></tr>`).join("")}
+                </tbody>
+              </table>
+            ` : ""}
+            <table class="totals">
+              <tr><td>Subtotal Neto</td><td style="text-align:right;">${ERP.formatCLP(oc.total)}</td></tr>
+              <tr><td>IVA (19%)</td><td style="text-align:right;">${ERP.formatCLP(iva)}</td></tr>
+              <tr style="font-weight:700;font-size:15px;color:#0284c7;"><td>TOTAL C/IVA</td><td style="text-align:right;">${ERP.formatCLP(bruto)}</td></tr>
+            </table>
+          </body>
+          </html>
+        `);
+        win.document.close();
+      }
+
+      document.getElementById("tbodyCompras").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-oc-act]");
+        if (!btn) return;
+        const oc = compras.find(c => String(c.id) === String(btn.dataset.id));
+        if (!oc) return;
+
+        if (btn.dataset.ocAct === "pdf") printOCPDF(oc);
+        else if (btn.dataset.ocAct === "receive") openRecibirOCModal(oc);
+        else if (btn.dataset.ocAct === "del") {
+          if (!mmCanOC()) return ERP.toast("Tu rol (Bodega) no puede anular Órdenes de Compra.", "warn");
+          if (confirm(`¿Anular y eliminar la Orden de Compra ${oc.codigo}?`)) {
+            await ERP.remove("mm_compras", oc.id);
+            ERP.toast(`${oc.codigo} eliminada`);
+          }
+        }
+      });
+
+      // --- Importación Masiva CSV ---
+      document.getElementById("btnImportCSV").addEventListener("click", () => {
+        parsedImportRows = [];
+        document.getElementById("importPreviewBox").style.display = "none";
+        document.getElementById("btnRunImport").style.display = "none";
+        openModal("modalImport");
+      });
+
+      document.getElementById("btnDownloadTemplate").addEventListener("click", () => {
+        ERP.exportCSV("Plantilla_Bodega_NEXUS.csv", [{
+          Codigo: "REP-301",
+          NroParte: "OEM-9920",
+          Nombre: "Contactor Trifásico 25A 220V",
+          Categoria: "Electrónica / Control",
+          MarcaEquipo: "Horno Rotativo",
+          Bodega: "Bodega Central",
+          Ubicacion: "EST-B02",
+          Proveedor: "Importadora Industrial",
+          Criticidad: "A",
+          Lote: "LOT-2026-01",
+          GarantiaMeses: 12,
+          Stock: 6,
+          StockMinimo: 2,
+          StockMaximo: 12,
+          Unidad: "UND",
+          CostoUnitario: 28500
+        }]);
+      });
+
+      document.getElementById("csvFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const text = String(ev.target.result || "").replace(/^\uFEFF/, "");
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) return ERP.toast("El archivo CSV no contiene registros válidos");
+
+          const sep = lines[0].includes(";") ? ";" : ",";
+          const splitRow = (line) => line.split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
+          const headers = splitRow(lines[0]).map(h => h.toLowerCase());
+
+          parsedImportRows = lines.slice(1).map(line => {
+            const cols = splitRow(line);
+            const get = (...names) => {
+              const idx = headers.findIndex(h => names.includes(h));
+              return idx >= 0 ? (cols[idx] || "") : "";
+            };
+            const gMeses = Number(get("garantiameses", "garantia")) || 0;
+            return {
+              codigo: (get("codigo", "sku", "código") || `REP-${Date.now().toString().slice(-4)}`).toUpperCase(),
+              nroParte: get("nroparte", "parte", "oem").toUpperCase(),
+              nombre: get("nombre", "material", "descripcion", "descripción"),
+              categoria: get("categoria", "categoría") || "Repuestos",
+              marcaEquipo: get("marcaequipo", "marca", "equipo"),
+              bodega: get("bodega", "almacen") || "Bodega Central",
+              ubicacion: (get("ubicacion", "ubicación") || "GENERAL").toUpperCase(),
+              proveedor: get("proveedor"),
+              criticidad: ["A", "B", "C"].includes(get("criticidad", "abc").toUpperCase()) ? get("criticidad", "abc").toUpperCase() : "B",
+              lote: get("lote", "serie").toUpperCase(),
+              garantiaMeses: gMeses,
+              garantiaVence: gMeses > 0 ? addMonthsISO(todayISO(), gMeses) : "",
+              stock: Number(get("stock", "cantidad")) || 0,
+              stockMin: Number(get("stockminimo", "stockmin", "minimo")) || 2,
+              stockMax: Number(get("stockmaximo", "stockmax", "maximo")) || 10,
+              unidad: (get("unidad", "um") || "UND").toUpperCase(),
+              costo: Number(get("costounitario", "costo", "precio")) || 0,
+              imagen: ""
+            };
+          }).filter(r => r.nombre);
+
+          const box = document.getElementById("importPreviewBox");
+          box.style.display = "block";
+          box.innerHTML = `<strong style="color:var(--ok);">${parsedImportRows.length} repuestos listos para importar.</strong><br/>` +
+            parsedImportRows.slice(0, 4).map(r => `• <span class="mono">${ERP.esc(r.codigo)}</span> · ${ERP.esc(r.nombre)} (${ERP.esc(r.bodega)})`).join("<br/>") +
+            (parsedImportRows.length > 4 ? `<br/><em>...y ${parsedImportRows.length - 4} más</em>` : "");
+          document.getElementById("btnRunImport").style.display = parsedImportRows.length ? "inline-flex" : "none";
+        };
+        reader.readAsText(file, "UTF-8");
+        e.target.value = "";
+      });
+
+      document.getElementById("btnRunImport").addEventListener("click", async () => {
+        if (!parsedImportRows.length) return;
+        const btn = document.getElementById("btnRunImport");
+        try {
+          btn.disabled = true;
+          for (const row of parsedImportRows) await ERP.add("mm_materiales", row);
+          await ERP.add("erp_audit", { modulo: "MM", refId: "CSV-IMP", mensaje: `Importación masiva de ${parsedImportRows.length} materiales` });
+          ERP.toast(`${parsedImportRows.length} repuestos importados con éxito`);
+          closeModal("modalImport");
+        } catch (err) {
+          alert("Error durante la importación:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Ordenamiento, Filtros y Exportaciones ---
+      document.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          const key = th.dataset.sort;
+          if (sortState.key === key) sortState.dir *= -1;
+          else { sortState.key = key; sortState.dir = 1; }
+          renderMateriales(); applyMMRoleUI();
+        });
+      });
+
+      ["filterSearch", "filterBodega", "filterCat", "filterABC", "filterEstado"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderMateriales);
+        document.getElementById(id).addEventListener("change", renderMateriales);
+      });
+      ["filterTrSearch", "filterTrEstado"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderTraspasos);
+        document.getElementById(id).addEventListener("change", renderTraspasos);
+      });
+      ["filterLoteSearch", "filterLoteEstado"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderLotes);
+        document.getElementById(id).addEventListener("change", renderLotes);
+      });
+      ["filterKardexSearch", "filterKardexTipo"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderKardex);
+        document.getElementById(id).addEventListener("change", renderKardex);
+      });
+
+      document.getElementById("btnExportCSV").addEventListener("click", () => {
+        ERP.exportCSV(`NEXUS_Inventario_MM_${todayISO()}.csv`, materiales.map(m => ({
+          Codigo: m.codigo, NroParte: m.nroParte || "", Nombre: m.nombre, Categoria: m.categoria,
+          MarcaEquipo: m.marcaEquipo || "", Bodega: m.bodega || "Bodega Central", Ubicacion: m.ubicacion || "",
+          Proveedor: m.proveedor || "", Criticidad: m.criticidad || "B", Lote: m.lote || "",
+          GarantiaMeses: m.garantiaMeses || 0, GarantiaVence: m.garantiaVence || "",
+          Stock: m.stock, StockMinimo: m.stockMin, StockMaximo: m.stockMax || "",
+          Unidad: m.unidad || "UND", CostoUnitario: m.costo, ValorTotal: Number(m.stock) * Number(m.costo)
+        })));
+      });
+
+      document.getElementById("btnExportKardex").addEventListener("click", () => {
+        ERP.exportCSV(`NEXUS_Kardex_MM_${todayISO()}.csv`, kardex.map(k => ({
+          Fecha: new Date(k.createdAt).toLocaleString("es-CL"), Tipo: k.tipo, Codigo: k.codigo,
+          Material: k.material, Cantidad: k.cantidad, StockAnterior: k.stockAnterior ?? "",
+          StockResultante: k.stockResultante ?? "", Responsable: k.responsable || "", Motivo: k.motivo
+        })));
+      });
+
+      // --- Suscripciones en Tiempo Real ---
+      const params = new URLSearchParams(window.location.search);
+      const skuParam = params.get("sku");
+
+      // --- Control de Permisos por Rol en MM (Bodega vs Compras vs Admin) ---
+      const mmCanStock = () => (typeof ERP.can === "function" ? ERP.can("mm.manageStock") : true);
+      const mmCanOC    = () => (typeof ERP.can === "function" ? ERP.can("mm.createOC") : true);
+      const mmCanRecOC = () => (typeof ERP.can === "function" ? ERP.can("mm.receiveOC") : true);
+
+      function applyMMRoleUI() {
+        const canStk = mmCanStock();
+        const canOc = mmCanOC();
+        const canRec = mmCanRecOC();
+        const role = typeof ERP.getRole === "function" ? ERP.getRole() : "admin";
+
+        const ban = document.getElementById("mmRoleBanner");
+        if (ban) {
+          if (role === "bodega") {
+            ban.style.display = "block";
+            ban.innerHTML = `<strong style="color:var(--accent);">Modo Bodega:</strong> Puedes gestionar inventario, stock, traspasos, lotes y recibir entregas de OC. La generación o anulación de Órdenes de Compra está reservada a <strong>Compras</strong> y <strong>Administrador</strong>.`;
+          } else if (role === "compras") {
+            ban.style.display = "block";
+            ban.innerHTML = `<strong style="color:var(--accent);">Modo Compras:</strong> Puedes consultar todo el stock y alertas MRP en <strong>solo lectura</strong> y generar/gestionar <strong>Órdenes de Compra (OC)</strong>. No puedes modificar stock ni traspasos.`;
+          } else {
+            ban.style.display = "none";
+          }
+        }
+
+        const setVis = (id, show) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = show ? "" : "none";
+        };
+
+        // Botones de gestión de Stock / Bodega
+        ["btnNewMaterial", "btnNewTraspaso", "btnImportCSV", "btnNewTraspasoInline", "btnNewLote", "btnDetailTransfer", "btnDetailMove", "btnDetailEdit"].forEach(id => setVis(id, canStk));
+        // Botones de Órdenes de Compra (OC)
+        ["btnNewOC", "btnNewOCInline", "btnDetailOC"].forEach(id => setVis(id, canOc));
+
+        // Ocultar botones inline renderizados dinámicamente en tablas según rol
+        if (!canStk) {
+          document.querySelectorAll('#tbodyMateriales [data-act="in"], #tbodyMateriales [data-act="out"], #tbodyMateriales [data-act="transfer"], #tbodyMateriales [data-act="edit"], #tbodyMateriales [data-act="del"], #catalogGridWrap [data-act="in"], #catalogGridWrap [data-act="out"], #catalogGridWrap [data-act="edit"], #tbodyTraspasos [data-tr-act="confirm"], #tbodyLotes [data-lote-act="edit"], #tbodyLotes [data-lote-act="rma"], #tbodyLotes [data-lote-act="del"]').forEach(b => { b.style.display = "none"; });
+        }
+        if (!canOc) {
+          document.querySelectorAll('#tbodyMRP [data-mrp-oc], #tbodyCompras [data-oc-act="del"]').forEach(b => { b.style.display = "none"; });
+        }
+        if (!canRec) {
+          document.querySelectorAll('#tbodyCompras [data-oc-act="receive"]').forEach(b => { b.style.display = "none"; });
+        }
+      }
+
+      if (typeof ERP.onAuthReady === "function") {
+        ERP.onAuthReady(() => applyMMRoleUI());
+      }
+
+            ERP.subscribe("mm_materiales", (rows) => {
+        materiales = rows;
+        populateBodegaFilter();
+        renderMateriales(); applyMMRoleUI();
+        if (skuParam && !handledSkuParam) {
+          const found = materiales.find(m => String(m.codigo).toUpperCase() === skuParam.toUpperCase());
+          if (found) { handledSkuParam = true; openDetailModal(found); }
+        }
+      });
+      ERP.subscribe("mm_compras", (rows) => { compras = rows; renderCompras(); applyMMRoleUI(); });
+      ERP.subscribe("mm_traspasos", (rows) => { traspasos = rows; renderTraspasos(); applyMMRoleUI(); });
+      ERP.subscribe("mm_lotes", (rows) => { lotes = rows; renderLotes(); applyMMRoleUI(); });
+      ERP.subscribe("mm_kardex", (rows) => { kardex = rows; renderKardex(); });
+
+      if (params.get("action") === "new") openNewMaterialModal();
+      if (params.get("tab") === "compras") switchTab("compras");
+      if (params.get("tab") === "traspasos") switchTab("traspasos");
+      if (params.get("tab") === "lotes") switchTab("lotes");
+    });
+  </script>
+</body>
+</html>

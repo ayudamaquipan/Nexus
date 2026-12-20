@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS ERP · Panel Ejecutivo Integrado</title>
+  <link rel="stylesheet" href="erp-ui.css" />
+  <style>
+    /* --- Hero Ejecutivo --- */
+    .exec-hero {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding: 22px 24px;
+      border-radius: 16px;
+      background:
+        linear-gradient(125deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.08) 55%, rgba(15, 23, 42, 0.45)),
+        var(--bg-card);
+      border: 1px solid var(--border-bright);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .exec-hero::after {
+      content: "";
+      position: absolute;
+      right: -55px;
+      top: -55px;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.2), transparent 68%);
+      pointer-events: none;
+    }
+    .hero-left { display: flex; flex-direction: column; gap: 5px; z-index: 1; }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 1;
+    }
+
+    /* --- Grid KPIs 6 Módulos --- */
+    .kpi-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+    .kpi-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .kpi-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .kpi-icon-box.ok { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.26); color: var(--ok); }
+    .kpi-icon-box.warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.26); color: var(--warn); }
+    .kpi-icon-box.indigo { background: rgba(129, 140, 248, 0.14); border-color: rgba(129, 140, 248, 0.3); color: var(--accent-2); }
+    .kpi-value-sm { font-size: 23px; }
+    .kpi-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* --- Gráficos Ejecutivos --- */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      height: 205px;
+      padding: 18px 8px 6px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .bar-group {
+      flex: 1;
+      min-width: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-pair {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 142px;
+      justify-content: center;
+    }
+    .bar-col {
+      width: 19px;
+      border-radius: 6px 6px 2px 2px;
+      min-height: 4px;
+      transition: height 0.35s ease, filter 0.15s;
+    }
+    .bar-col:hover { filter: brightness(1.18); }
+    .bar-ing { background: linear-gradient(180deg, #34d399, #059669); }
+    .bar-egr { background: linear-gradient(180deg, #fb7185, #e11d48); }
+    .bar-net { font-family: var(--font-mono); font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .bar-label { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+    .legend-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      margin-right: 6px;
+    }
+
+    /* Donut SVG Estado OTs */
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 8px 0 4px;
+    }
+    .donut-wrap {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      flex-shrink: 0;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .donut-center strong { font-family: var(--font-mono); font-size: 26px; line-height: 1; }
+    .donut-center span { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; }
+    .donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+      min-width: 160px;
+    }
+    .donut-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid var(--border);
+    }
+    html[data-theme="light"] .donut-row { background: #f8fafc; }
+
+    /* --- Accesos Rápidos por Módulo --- */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+    .quick-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text-main);
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .quick-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-bright);
+      background: var(--bg-hover);
+    }
+    .quick-tile strong { display: block; font-size: 13px; }
+    .quick-tile span { font-size: 11px; color: var(--text-muted); }
+
+    /* --- Alertas & Bitácora --- */
+    .alert-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .mini-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .mini-tab:hover { border-color: var(--accent); color: var(--text-main); }
+    .mini-tab.active { background: rgba(56, 189, 248, 0.14); border-color: var(--border-bright); color: var(--accent); }
+
+    .alerts-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 365px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .alert-item {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .alert-item:hover { transform: translateX(2px); border-color: var(--border-bright); }
+    .alert-item.danger { border-left: 3px solid var(--danger); background: rgba(244, 63, 94, 0.08); }
+    .alert-item.warn { border-left: 3px solid var(--warn); background: rgba(245, 158, 11, 0.08); }
+    .alert-item.info { border-left: 3px solid var(--accent); background: rgba(56, 189, 248, 0.07); }
+    html[data-theme="light"] .alert-item { background: #f8fafc; }
+    html[data-theme="light"] .alert-item.danger { background: rgba(225, 29, 72, 0.06); }
+    html[data-theme="light"] .alert-item.warn { background: rgba(217, 119, 6, 0.07); }
+    html[data-theme="light"] .alert-item.info { background: rgba(2, 132, 199, 0.06); }
+
+    .audit-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .audit-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      outline: none;
+      min-width: 170px;
+    }
+    .audit-input:focus { border-color: var(--accent); }
+    .mod-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      display: inline-block;
+    }
+    .mod-MM { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); }
+    .mod-PM { color: #f59e0b; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.3); }
+    .mod-CS { color: #10b981; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.3); }
+    .mod-SD { color: #818cf8; background: rgba(129, 140, 248, 0.14); border-color: rgba(129, 140, 248, 0.3); }
+    .mod-FI { color: #f43f5e; background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.3); }
+    .mod-SYS { color: var(--text-muted); background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.28); }
+
+    @media (max-width: 1024px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="erp-main">
+    <main class="erp-content">
+      <!-- Hero Ejecutivo -->
+      <section class="exec-hero">
+        <div class="hero-left">
+          <div class="hero-eyebrow">
+            <span id="heroDate">--</span>
+            <span>·</span>
+            <span>NEXUS ERP</span>
+          </div>
+          <h2 class="page-title">Panel Ejecutivo Integrado</h2>
+          <p class="page-sub">Supervisión en tiempo real de Bodega (MM), Mantenimiento (PM), Servicio Técnico (CS), Ventas (SD) y Finanzas (FI).</p>
+        </div>
+        <div class="hero-actions">
+          <a href="pm.html?action=new" class="btn btn-primary">+ Nueva OT (PM01)</a>
+          <a href="cs.html?action=new-report" class="btn">+ Informe (CS01)</a>
+          <a href="sd.html?action=new" class="btn">+ Cotización (SD01)</a>
+          <a href="mm.html?action=new" class="btn">+ Repuesto (MM01)</a>
+          <a href="fi.html?action=new" class="btn">+ Asiento (FI01)</a>
+        </div>
+      </section>
+
+      <!-- KPIs Consolidados (6 Tarjetas) -->
+      <section class="kpi-grid kpi-grid-6">
+        <a href="mm.html" class="card card-link">
+          <div class="kpi-card-top">
+            <span class="kpi-label">MM · Bodega y Stock</span>
+            <span class="kpi-icon-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="kpiMM">0</div>
+          <div class="kpi-meta" id="metaMM">Cargando inventario...</div>
+        </a>
+
+        <a href="pm.html" class="card card-link">
+          <div class="kpi-card-top">
+            <span class="kpi-label">PM · Órdenes de Trabajo</span>
+            <span class="kpi-icon-box warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="kpiPM">0</div>
+          <div class="kpi-meta" id="metaPM">Cargando mantenimiento...</div>
+        </a>
+
+        <a href="cs.html" class="card card-link">
+          <div class="kpi-card-top">
+            <span class="kpi-label">CS · Servicio Técnico</span>
+            <span class="kpi-icon-box ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg></span>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="kpiCS">0</div>
+          <div class="kpi-meta" id="metaCS">Cargando dotación...</div>
+        </a>
+
+        <a href="sd.html" class="card card-link">
+          <div class="kpi-card-top">
+            <span class="kpi-label">SD · Ventas y Cartera</span>
+            <span class="kpi-icon-box indigo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="kpiSD">$0</div>
+          <div class="kpi-meta" id="metaSD">Cargando cartera...</div>
+        </a>
+
+        <a href="fi.html" class="card card-link">
+          <div class="kpi-card-top">
+            <span class="kpi-label">FI · Flujo de Caja Neto</span>
+            <span class="kpi-icon-box ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="kpiFI">$0</div>
+          <div class="kpi-meta" id="metaFI">Ingresos vs Egresos</div>
+        </a>
+
+        <a href="fi.html?tab=tesoreria" class="card card-link">
+          <div class="kpi-card-top">
+            <span class="kpi-label">Patrimonio Operativo</span>
+            <span class="kpi-icon-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="kpiPatrimonio">$0</div>
+          <div class="kpi-meta" id="metaPatrimonio">Caja + CxC − CxP + Activos</div>
+        </a>
+      </section>
+
+      <!-- Gráficos Ejecutivos -->
+      <section class="charts-row">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Flujo Financiero Mensual (FI)</h3>
+              <p class="page-sub">Ingresos vs. egresos operativos (últimos 6 meses, excl. transferencias internas).</p>
+            </div>
+            <a href="fi.html?tab=analisis" class="btn" style="padding:5px 10px;font-size:12px;">Ver P&amp;L &rarr;</a>
+          </div>
+          <div class="bar-chart" id="dashCashChart"></div>
+          <div class="legend-row">
+            <span><i class="legend-dot" style="background:var(--ok);"></i>Ingresos</span>
+            <span><i class="legend-dot" style="background:var(--danger);"></i>Egresos</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Estado de Órdenes (PM)</h3>
+              <p class="page-sub">Distribución operativa en tiempo real.</p>
+            </div>
+            <a href="pm.html" class="btn" style="padding:5px 10px;font-size:12px;">Tablero &rarr;</a>
+          </div>
+          <div class="donut-layout">
+            <div class="donut-wrap" id="dashOtDonut"></div>
+            <div class="donut-legend" id="dashOtLegend"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Accesos Directos a Submódulos Clave -->
+      <section class="quick-grid">
+        <a href="pm.html?tab=checklists" class="quick-tile">
+          <div><strong>Tipos y Checklists</strong><span>Pautas por equipo (PM02)</span></div>
+          <span class="nav-code">PM02</span>
+        </a>
+        <a href="cs.html?tab=despacho" class="quick-tile">
+          <div><strong>Despacho y Rutas</strong><span>Asignación y WhatsApp</span></div>
+          <span class="nav-code">CS02</span>
+        </a>
+        <a href="mm.html?tab=compras" class="quick-tile">
+          <div><strong>Órdenes de Compra</strong><span>Recepción parcial MM</span></div>
+          <span class="nav-code">MM02</span>
+        </a>
+        <a href="mm.html?tab=traspasos" class="quick-tile">
+          <div><strong>Traspasos Bodega</strong><span>Guías entre almacenes</span></div>
+          <span class="nav-code">MM03</span>
+        </a>
+        <a href="sd.html?tab=facturacion" class="quick-tile">
+          <div><strong>Facturación y Cobros</strong><span>Abonos parciales SD→FI</span></div>
+          <span class="nav-code">SD02</span>
+        </a>
+        <a href="fi.html?tab=tributario" class="quick-tile">
+          <div><strong>Resumen IVA / F29</strong><span>Estimación tributaria mes</span></div>
+          <span class="nav-code">FI03</span>
+        </a>
+      </section>
+
+      <!-- Bitácora + Alertas Inteligentes -->
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Bitácora de Trazabilidad entre Módulos</h3>
+              <p class="page-sub">Actividad reciente consolidada en tiempo real.</p>
+            </div>
+            <div class="audit-tools">
+              <select id="auditModFilter" class="audit-input" style="min-width:115px;">
+                <option value="ALL">Todos</option>
+                <option value="MM">MM</option>
+                <option value="PM">PM</option>
+                <option value="CS">CS</option>
+                <option value="SD">SD</option>
+                <option value="FI">FI</option>
+              </select>
+              <input type="text" id="auditSearch" class="audit-input" placeholder="Buscar evento..." />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Módulo</th>
+                  <th>Documento</th>
+                  <th>Evento</th>
+                  <th>Fecha / Hora</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody">
+                <tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:22px;">Sin movimientos registrados...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Alertas Operacionales</h3>
+              <p class="page-sub">Detectadas automáticamente cruzando los 5 módulos.</p>
+            </div>
+            <span class="badge badge-warn" id="alertsTotalBadge">0</span>
+          </div>
+          <div class="alert-tabs" id="alertTabs">
+            <button type="button" class="mini-tab active" data-alert-cat="ALL">Todas</button>
+            <button type="button" class="mini-tab" data-alert-cat="MM">MM</button>
+            <button type="button" class="mini-tab" data-alert-cat="PM">PM</button>
+            <button type="button" class="mini-tab" data-alert-cat="CS">CS</button>
+            <button type="button" class="mini-tab" data-alert-cat="SD">SD</button>
+            <button type="button" class="mini-tab" data-alert-cat="FI">FI</button>
+          </div>
+          <div id="alertsBox" class="alerts-scroll"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Firebase Compat SDK + Núcleo Compartido -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="erp-core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof ERP === "undefined") {
+        alert("No se pudo cargar erp-core.js. Verifica que esté en la misma carpeta que index.html.");
+        return;
+      }
+
+      ERP.init("HOME");
+      await ERP.seedDemoIfEmpty();
+
+      document.getElementById("heroDate").textContent = new Date().toLocaleDateString("es-CL", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric"
+      });
+
+      const state = {
+        materiales: [],
+        compras: [],
+        lotes: [],
+        ordenes: [],
+        equipos: [],
+        planes: [],
+        tecnicos: [],
+        informes: [],
+        herramientas: [],
+        cotizaciones: [],
+        movimientos: [],
+        cuentas: [],
+        audit: [],
+        alertFilter: "ALL"
+      };
+
+      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const diffDays = (dStr) => {
+        if (!dStr) return null;
+        const h = new Date(todayISO() + "T00:00:00");
+        const t = new Date(dStr + "T00:00:00");
+        return Math.ceil((t - h) / (1000 * 60 * 60 * 24));
+      };
+      const isTransfer = (m) => Boolean(m?.excluirResultado) || (m?.categoria || "").toLowerCase() === "transferencia interna";
+      const docPaid = (d) => {
+        const tot = Number(d?.total || 0);
+        if (d?.estado === "Pagada") return tot;
+        if (d?.montoPagado !== undefined) return Math.min(tot, Number(d.montoPagado) || 0);
+        if (Array.isArray(d?.pagos)) return Math.min(tot, d.pagos.reduce((a, p) => a + Number(p.monto || 0), 0));
+        return 0;
+      };
+      const ocPending = (oc) => {
+        const ped = Number(oc.cantidad || 0), rec = Number(oc.cantidadRecibida || 0);
+        if (oc.estado === "Recibida" || rec >= ped) return 0;
+        return Math.round(Math.max(0, ped - rec) * Number(oc.costoUnit || 0));
+      };
+
+      function renderKPIs() {
+        // MM
+        const critMM = state.materiales.filter(m => Number(m.stock || 0) <= Number(m.stockMin || 0));
+        const valMM = state.materiales.reduce((a, m) => a + Number(m.stock || 0) * Number(m.costo || 0), 0);
+        document.getElementById("kpiMM").textContent = `${state.materiales.length} SKUs`;
+        document.getElementById("metaMM").innerHTML = critMM.length
+          ? `<span style="color:var(--danger);font-weight:600;">${critMM.length} crítico(s)</span> · ${ERP.formatCLP(valMM)}`
+          : `Valor: ${ERP.formatCLP(valMM)}`;
+
+        // PM
+        const abiertas = state.ordenes.filter(o => o.estado !== "Finalizada");
+        const vencMP = state.planes.filter(p => { const d = diffDays(p.proximaFecha); return d !== null && d < 0; }).length;
+        document.getElementById("kpiPM").textContent = `${abiertas.length} activas`;
+        document.getElementById("metaPM").innerHTML = `${state.equipos.length} eq. · ${vencMP ? `<span style="color:var(--danger);font-weight:600;">${vencMP} MP venc.</span>` : `${state.ordenes.length} OT totales`}`;
+
+        // CS
+        const disp = state.tecnicos.filter(t => t.estado === "Disponible").length;
+        const terr = state.tecnicos.filter(t => t.estado === "En Terreno" || t.estado === "En Ruta").length;
+        const toolsVal = state.herramientas.filter(h => h.estado !== "Devuelta").reduce((a, h) => a + Number(h.cantidad || 1) * Number(h.valorUnit || 0), 0);
+        document.getElementById("kpiCS").textContent = `${state.tecnicos.length} técnicos`;
+        document.getElementById("metaCS").textContent = `${disp} disp · ${terr} terreno · ${state.informes.length} inf.`;
+
+        // SD
+        const pipe = state.cotizaciones.filter(c => ["Borrador", "Enviada", "Aprobada"].includes(c.estado)).reduce((a, c) => a + Number(c.total || 0), 0);
+        const cxc = state.cotizaciones.filter(c => c.estado === "Facturada").reduce((a, c) => a + Math.max(0, Number(c.total || 0) - docPaid(c)), 0);
+        document.getElementById("kpiSD").textContent = ERP.formatCLP(pipe);
+        document.getElementById("metaSD").textContent = `Pipeline · CxC: ${ERP.formatCLP(cxc)}`;
+
+        // FI
+        const opMovs = state.movimientos.filter(m => !isTransfer(m) && m.estado !== "Pendiente");
+        const ing = opMovs.filter(m => m.tipo === "Ingreso").reduce((a, m) => a + Number(m.monto || 0), 0);
+        const egr = opMovs.filter(m => m.tipo === "Egreso").reduce((a, m) => a + Number(m.monto || 0), 0);
+        const neto = ing - egr;
+        const kFI = document.getElementById("kpiFI");
+        kFI.textContent = ERP.formatCLP(neto);
+        kFI.style.color = neto >= 0 ? "var(--ok)" : "var(--danger)";
+        document.getElementById("metaFI").textContent = `Ing: ${ERP.formatCLP(ing)} · Egr: ${ERP.formatCLP(egr)}`;
+
+        // Patrimonio operativo
+        const saldoIniTot = state.cuentas.reduce((a, c) => a + Number(c.saldoInicial || 0), 0);
+        const cajaAll = saldoIniTot + state.movimientos.filter(m => m.estado !== "Pendiente").reduce((a, m) => a + (m.tipo === "Ingreso" ? 1 : -1) * Number(m.monto || 0), 0);
+        const cxp = state.compras.filter(c => c.estado === "Pendiente" || c.estado === "Parcial").reduce((a, c) => a + ocPending(c), 0);
+        const pat = cajaAll + cxc - cxp + valMM + toolsVal;
+        const kPat = document.getElementById("kpiPatrimonio");
+        kPat.textContent = ERP.formatCLP(pat);
+        kPat.style.color = pat >= 0 ? "var(--accent)" : "var(--danger)";
+        document.getElementById("metaPatrimonio").textContent = `Activos MM+CS: ${ERP.formatCLP(valMM + toolsVal)}`;
+      }
+
+      function renderCashChart() {
+        const byMonth = {};
+        state.movimientos.filter(m => !isTransfer(m) && m.estado !== "Pendiente").forEach(m => {
+          const ym = (m.fecha || (m.createdAt || "").slice(0, 10)).slice(0, 7);
+          if (!ym) return;
+          if (!byMonth[ym]) byMonth[ym] = { ing: 0, egr: 0 };
+          if (m.tipo === "Ingreso") byMonth[ym].ing += Number(m.monto || 0);
+          else byMonth[ym].egr += Number(m.monto || 0);
+        });
+        const months = Object.keys(byMonth).sort().slice(-6);
+        const box = document.getElementById("dashCashChart");
+        if (!months.length) {
+          box.innerHTML = `<div style="margin:auto;color:var(--text-muted);font-size:13px;">Registra movimientos en FI para visualizar el flujo mensual.</div>`;
+          return;
+        }
+        const maxVal = Math.max(1, ...months.flatMap(k => [byMonth[k].ing, byMonth[k].egr]));
+        box.innerHTML = months.map(k => {
+          const hIng = Math.max(4, Math.round((byMonth[k].ing / maxVal) * 135));
+          const hEgr = Math.max(4, Math.round((byMonth[k].egr / maxVal) * 135));
+          const net = byMonth[k].ing - byMonth[k].egr;
+          const lbl = Math.abs(net) >= 1000000 ? `${(net / 1000000).toFixed(1)}M` : `${Math.round(net / 1000)}k`;
+          return `
+            <div class="bar-group">
+              <span class="bar-net" style="color:${net >= 0 ? 'var(--ok)' : 'var(--danger)'};">${net >= 0 ? '+' : ''}${lbl}</span>
+              <div class="bar-pair">
+                <div class="bar-col bar-ing" style="height:${hIng}px;" title="Ingresos ${k}: ${ERP.formatCLP(byMonth[k].ing)}"></div>
+                <div class="bar-col bar-egr" style="height:${hEgr}px;" title="Egresos ${k}: ${ERP.formatCLP(byMonth[k].egr)}"></div>
+              </div>
+              <span class="bar-label">${ERP.esc(k.slice(2))}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderOtDonut() {
+        const defs = [
+          { key: "Pendiente", color: "#f59e0b" },
+          { key: "En Proceso", color: "#38bdf8" },
+          { key: "En Espera Repuesto", color: "#f43f5e" },
+          { key: "Finalizada", color: "#10b981" }
+        ];
+        const total = state.ordenes.length;
+        const counts = defs.map(d => ({ ...d, n: state.ordenes.filter(o => (o.estado || "Pendiente") === d.key).length }));
+        const r = 64, circ = 2 * Math.PI * r;
+        let offset = 0;
+
+        const circles = total === 0
+          ? `<circle cx="84" cy="84" r="${r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="18" />`
+          : counts.filter(c => c.n > 0).map(c => {
+              const len = (c.n / total) * circ;
+              const seg = `<circle cx="84" cy="84" r="${r}" fill="none" stroke="${c.color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 84 84)" stroke-linecap="butt"><title>${c.key}: ${c.n}</title></circle>`;
+              offset += len;
+              return seg;
+            }).join("");
+
+        document.getElementById("dashOtDonut").innerHTML = `
+          <svg viewBox="0 0 168 168" width="168" height="168">
+            <circle cx="84" cy="84" r="${r}" fill="none" stroke="rgba(148,163,184,0.1)" stroke-width="18" />
+            ${circles}
+          </svg>
+          <div class="donut-center">
+            <strong>${total}</strong>
+            <span>OT totales</span>
+          </div>
+        `;
+
+        document.getElementById("dashOtLegend").innerHTML = counts.map(c => {
+          const pct = total ? Math.round((c.n / total) * 100) : 0;
+          return `
+            <div class="donut-row">
+              <span><i class="legend-dot" style="background:${c.color};"></i>${c.key === "En Espera Repuesto" ? "Espera Rep." : c.key}</span>
+              <span class="mono"><strong>${c.n}</strong> <span style="color:var(--text-muted);font-size:11px;">(${pct}%)</span></span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderAlerts() {
+        const list = [];
+
+        // MM: stock crítico
+        state.materiales.filter(m => Number(m.stock || 0) <= Number(m.stockMin || 0)).forEach(m => {
+          list.push({
+            mod: "MM", level: "danger", href: "mm.html?tab=mrp",
+            title: `Stock crítico: ${m.nombre}`,
+            sub: `${m.codigo} · Quedan ${m.stock} (mín ${m.stockMin}) en ${m.bodega || "Bodega Central"}`,
+            badge: `${m.stock}/${m.stockMin}`
+          });
+        });
+
+        // MM: garantías por vencer (<= 30d) o en RMA
+        state.lotes.forEach(l => {
+          if (l.estadoRMA === "RMA") {
+            list.push({ mod: "MM", level: "warn", href: "mm.html?tab=lotes", title: `Reclamo RMA activo: ${l.materialNombre}`, sub: `Lote ${l.lote} · ${l.proveedor || ""}`, badge: "RMA" });
+          } else if (l.garantiaVence) {
+            const d = diffDays(l.garantiaVence);
+            if (d !== null && d >= 0 && d <= 30) {
+              list.push({ mod: "MM", level: "warn", href: "mm.html?tab=lotes", title: `Garantía por vencer: ${l.materialCodigo}`, sub: `Lote ${l.lote} vence el ${l.garantiaVence}`, badge: `${d}d` });
+            }
+          }
+        });
+
+        // PM: OTs críticas / atrasadas
+        state.ordenes.filter(o => o.estado !== "Finalizada").forEach(o => {
+          const d = diffDays(o.fecha || (o.createdAt || "").slice(0, 10));
+          if (o.prioridad === "Crítica" || (d !== null && d < 0)) {
+            list.push({
+              mod: "PM", level: "danger", href: "pm.html",
+              title: `${o.codigo} · ${o.equipo}`,
+              sub: `${o.cliente} · ${o.tecnico || "Sin asignar"}`,
+              badge: d !== null && d < 0 ? `Atraso ${Math.abs(d)}d` : "Crítica"
+            });
+          } else if (o.estado === "En Espera Repuesto") {
+            list.push({
+              mod: "PM", level: "warn", href: "pm.html",
+              title: `OT espera repuesto: ${o.codigo}`,
+              sub: `${o.equipo} · ${o.cliente}`,
+              badge: "Espera"
+            });
+          }
+        });
+
+        // PM: Planes MP vencidos o próximos <= 7 días
+        state.planes.forEach(p => {
+          const d = diffDays(p.proximaFecha);
+          if (d !== null && d <= 7) {
+            list.push({
+              mod: "PM", level: d < 0 ? "danger" : "warn", href: "pm.html?tab=planes",
+              title: `Plan MP: ${p.equipoNombre || p.nombre}`,
+              sub: `${p.codigo} · ${p.cliente || ""} · Fecha ${p.proximaFecha}`,
+              badge: d < 0 ? `Venc. ${Math.abs(d)}d` : `En ${d}d`
+            });
+          }
+        });
+
+        // CS: Informes sin firma cliente
+        const sinFirma = state.informes.filter(i => !i.firmaCliente);
+        if (sinFirma.length) {
+          list.push({
+            mod: "CS", level: "info", href: "cs.html?tab=informes",
+            title: `${sinFirma.length} informe(s) sin firma de cliente`,
+            sub: `Último: ${sinFirma[0].codigo} (${sinFirma[0].cliente})`,
+            badge: "CS"
+          });
+        }
+
+        // SD: Facturas vencidas
+        state.cotizaciones.filter(c => c.estado === "Facturada").forEach(f => {
+          const d = diffDays(f.fechaVencimiento);
+          if (d !== null && d < 0) {
+            const saldo = Math.max(0, Number(f.total || 0) - docPaid(f));
+            list.push({
+              mod: "SD", level: "danger", href: "sd.html?tab=facturacion",
+              title: `Factura en mora: ${f.nroFactura || f.codigo}`,
+              sub: `${f.cliente} · Saldo ${ERP.formatCLP(saldo)}`,
+              badge: `${Math.abs(d)}d mora`
+            });
+          }
+        });
+
+        // FI: Movimientos sin conciliar
+        const sinConc = state.movimientos.filter(m => !m.conciliado).length;
+        if (sinConc > 0) {
+          list.push({
+            mod: "FI", level: "info", href: "fi.html",
+            title: `${sinConc} movimiento(s) por conciliar`,
+            sub: `Revisa tu cartola bancaria en Libro Diario FI`,
+            badge: `${sinConc} pend.`
+          });
+        }
+
+        const badge = document.getElementById("alertsTotalBadge");
+        badge.textContent = list.length;
+        badge.className = "badge " + (list.some(a => a.level === "danger") ? "badge-danger" : list.length ? "badge-warn" : "badge-ok");
+
+        const shown = state.alertFilter === "ALL" ? list : list.filter(a => a.mod === state.alertFilter);
+        const box = document.getElementById("alertsBox");
+        if (!shown.length) {
+          box.innerHTML = `<div class="badge badge-ok" style="align-self:flex-start;">Todo al día: sin alertas pendientes en ${state.alertFilter === "ALL" ? "el ERP" : state.alertFilter}</div>`;
+          return;
+        }
+        box.innerHTML = shown.map(a => `
+          <a href="${a.href}" class="alert-item ${a.level}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13px;">${ERP.esc(a.title)}</strong>
+              <span class="mod-pill mod-${a.mod}">${ERP.esc(a.badge)}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${ERP.esc(a.sub)}</div>
+          </a>
+        `).join("");
+      }
+
+      function renderAudit() {
+        const mod = document.getElementById("auditModFilter").value;
+        const q = document.getElementById("auditSearch").value.trim().toLowerCase();
+        const rows = state.audit.filter(l => {
+          const m = (l.modulo || "SYS").toUpperCase();
+          const modMatch = mod === "ALL" || m === mod;
+          const qMatch = !q ||
+            (l.mensaje || "").toLowerCase().includes(q) ||
+            (l.refId || "").toLowerCase().includes(q) ||
+            m.toLowerCase().includes(q);
+          return modMatch && qMatch;
+        }).slice(0, 14);
+
+        const body = document.getElementById("auditBody");
+        if (!rows.length) {
+          body.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:22px;">Sin eventos para estos filtros.</td></tr>`;
+          return;
+        }
+        body.innerHTML = rows.map(l => {
+          const modKey = ["MM", "PM", "CS", "SD", "FI"].includes((l.modulo || "").toUpperCase()) ? l.modulo.toUpperCase() : "SYS";
+          const dt = l.createdAt ? new Date(l.createdAt) : null;
+          const ts = dt ? dt.toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-";
+          return `
+            <tr>
+              <td><span class="mod-pill mod-${modKey}">${ERP.esc(l.modulo || "SYS")}</span></td>
+              <td class="mono" style="font-size:12px;color:var(--accent);font-weight:600;">${ERP.esc(l.refId || "-")}</td>
+              <td style="font-size:12.5px;">${ERP.esc(l.mensaje || "")}</td>
+              <td class="mono" style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;">${ts}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // Eventos de filtros locales
+      document.getElementById("alertTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-alert-cat]");
+        if (!btn) return;
+        state.alertFilter = btn.dataset.alertCat;
+        document.querySelectorAll("[data-alert-cat]").forEach(b => b.classList.toggle("active", b === btn));
+        renderAlerts();
+      });
+      document.getElementById("auditModFilter").addEventListener("change", renderAudit);
+      document.getElementById("auditSearch").addEventListener("input", renderAudit);
+
+      // Suscripciones en Tiempo Real a los 5 módulos
+      ERP.subscribe("mm_materiales", (r) => { state.materiales = r; renderKPIs(); renderAlerts(); });
+      ERP.subscribe("mm_compras",    (r) => { state.compras = r; renderKPIs(); });
+      ERP.subscribe("mm_lotes",      (r) => { state.lotes = r; renderAlerts(); });
+      ERP.subscribe("pm_ordenes",    (r) => { state.ordenes = r; renderKPIs(); renderOtDonut(); renderAlerts(); });
+      ERP.subscribe("pm_equipos",    (r) => { state.equipos = r; renderKPIs(); });
+      ERP.subscribe("pm_planes",     (r) => { state.planes = r; renderKPIs(); renderAlerts(); });
+      ERP.subscribe("cs_tecnicos",   (r) => { state.tecnicos = r; renderKPIs(); });
+      ERP.subscribe("cs_informes",   (r) => { state.informes = r; renderKPIs(); renderAlerts(); });
+      ERP.subscribe("cs_herramientas",(r) => { state.herramientas = r; renderKPIs(); });
+      ERP.subscribe("sd_cotizaciones",(r) => { state.cotizaciones = r; renderKPIs(); renderAlerts(); });
+      ERP.subscribe("fi_movimientos",(r) => { state.movimientos = r; renderKPIs(); renderCashChart(); renderAlerts(); });
+      ERP.subscribe("fi_cuentas",    (r) => { state.cuentas = r; renderKPIs(); });
+      ERP.subscribe("erp_audit",     (r) => { state.audit = r; renderAudit(); });
+    });
+  </script>
+</body>
+</html>

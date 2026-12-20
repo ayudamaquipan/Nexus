@@ -1,0 +1,3679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS ERP · FI Finanzas, Flujo de Caja y Tributación Pro</title>
+  <link rel="stylesheet" href="erp-ui.css" />
+  <style>
+    /* --- Pestañas y Selectores de Vista --- */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs-left { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--border-bright);
+      color: var(--accent);
+    }
+    .tab-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.22);
+      color: var(--danger);
+    }
+    .tab-pill-warn {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--warn);
+    }
+    .tab-pill-info {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+    }
+    .tab-panel { display: none; flex-direction: column; gap: 18px; }
+    .tab-panel.active { display: flex; }
+
+    .view-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
+
+    /* --- Toolbar, Filtros y Controles --- */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filters-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      min-width: 260px;
+      align-items: center;
+    }
+    .input, .select, .textarea {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    .textarea { resize: vertical; min-height: 66px; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+    .input-search { flex: 1; min-width: 200px; max-width: 310px; }
+    .filters-group .select,
+    .filters-group input[type="month"],
+    .filters-group input[type="date"] { width: auto; max-width: 195px; }
+
+    .actions-cell { display: flex; gap: 5px; flex-wrap: nowrap; align-items: center; }
+    .btn-sm { padding: 5px 8px; font-size: 12px; border-radius: 8px; white-space: nowrap; }
+    .btn-ok { color: var(--ok); border-color: rgba(16, 185, 129, 0.35); }
+    .btn-warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
+    .btn-info { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+    .btn-wa { color: #22c55e; border-color: rgba(34, 197, 94, 0.38); }
+    .btn-wa:hover { background: rgba(34, 197, 94, 0.14); }
+
+    th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+    th.sortable:hover { color: var(--accent); }
+
+    /* --- Mini Tags y Badges Clicables --- */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      white-space: nowrap;
+    }
+    .mini-tag.ok { background: rgba(16, 185, 129, 0.12); color: var(--ok); border-color: rgba(16, 185, 129, 0.28); }
+    .mini-tag.danger { background: rgba(244, 63, 94, 0.14); color: var(--danger); border-color: rgba(244, 63, 94, 0.3); }
+    .mini-tag.warn { background: rgba(245, 158, 11, 0.14); color: var(--warn); border-color: rgba(245, 158, 11, 0.3); }
+    .mini-tag.muted { background: rgba(148, 163, 184, 0.12); color: var(--text-muted); border-color: rgba(148, 163, 184, 0.22); }
+
+    .conc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text-muted);
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+    .conc-btn:hover { border-color: var(--accent); color: var(--text-main); }
+    .conc-btn.is-ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: var(--ok); }
+    .conc-btn.is-pend { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: var(--warn); }
+
+    /* --- Strips de Resumen y Acciones Masivas --- */
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid var(--border);
+    }
+    .summary-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+    }
+    .summary-metric span {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+    .summary-metric strong {
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bulk-bar {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: rgba(129, 140, 248, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      font-size: 13px;
+    }
+    .bulk-bar.show { display: flex; }
+
+    /* --- Barras de Progreso --- */
+    .prog-wrap { width: 115px; }
+    .prog-track {
+      height: 7px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .prog-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    /* --- Gráficos Modernos (HTML + SVG) --- */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+    }
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      height: 235px;
+      padding: 20px 10px 8px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .bar-group {
+      flex: 1;
+      min-width: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-pair {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 165px;
+      width: 100%;
+      justify-content: center;
+    }
+    .bar-col {
+      width: 20px;
+      border-radius: 6px 6px 2px 2px;
+      min-height: 4px;
+      transition: height 0.35s ease, filter 0.15s;
+      cursor: pointer;
+    }
+    .bar-col:hover { filter: brightness(1.18); }
+    .bar-ing { background: linear-gradient(180deg, #34d399, #059669); }
+    .bar-egr { background: linear-gradient(180deg, #fb7185, #e11d48); }
+    .bar-label { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+    .bar-net { font-family: var(--font-mono); font-size: 10px; font-weight: 700; white-space: nowrap; }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 6px;
+    }
+
+    .svg-chart-wrap {
+      width: 100%;
+      height: 225px;
+      margin-top: 8px;
+      position: relative;
+    }
+    .svg-chart-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 12px;
+    }
+    .cat-item { display: flex; flex-direction: column; gap: 5px; }
+    .cat-head { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+    .cat-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      overflow: hidden;
+    }
+    .cat-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* --- Estado de Resultados (P&L) --- */
+    .pnl-table td { padding: 10px 12px; }
+    .pnl-group td {
+      background: rgba(15, 23, 42, 0.55);
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+    .pnl-subtotal td {
+      background: rgba(56, 189, 248, 0.08);
+      font-weight: 700;
+      border-top: 1px solid var(--border-bright);
+    }
+    .pnl-total td {
+      background: rgba(16, 185, 129, 0.12);
+      font-weight: 800;
+      font-size: 15px;
+      border-top: 2px solid var(--border-bright);
+    }
+    .pnl-indent { padding-left: 26px !important; color: var(--text-muted); }
+
+    /* --- Aging Strip --- */
+    .aging-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .aging-card {
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .aging-card span { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; }
+    .aging-card strong { font-family: var(--font-mono); font-size: 19px; }
+    .aging-card small { font-size: 11px; color: var(--text-muted); }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+    }
+
+    /* --- Tesorería Cuentas Grid --- */
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+    .acc-card {
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .acc-card:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .acc-balance {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .acc-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 9px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .acc-meta span { color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; }
+    .acc-meta strong { font-family: var(--font-mono); }
+
+    /* --- IVA / Tributario (F29) --- */
+    .tax-params {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+    }
+    .tax-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+
+    /* --- Dropzone WebP Comprobante --- */
+    .img-uploader {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px dashed var(--border-bright);
+    }
+    .img-uploader.dragover { background: rgba(56, 189, 248, 0.12); border-color: var(--accent); }
+    .img-preview-box {
+      width: 112px;
+      height: 92px;
+      border-radius: 10px;
+      background: rgba(9, 14, 26, 0.9);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-align: center;
+    }
+    .img-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* --- Modales --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(7px);
+      display: none;
+      place-items: center;
+      z-index: 80;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .modal-header h3 { font-size: 17px; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 8px;
+      line-height: 1;
+    }
+    .modal-close:hover { background: var(--bg-hover); color: var(--text-main); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid-3 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .modal-footer {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .totals-box {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+    }
+    .totals-box span { font-size: 10.5px; color: var(--text-muted); display: block; text-transform: uppercase; }
+    .totals-box strong { font-size: 15px; font-family: var(--font-mono); }
+
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .check-inline input { width: 15px; height: 15px; accent-color: var(--accent); }
+
+    .detail-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12.5px; }
+    .spec-item { padding: 9px 11px; border-radius: 10px; background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); }
+    .spec-item span { display: block; font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); }
+    .spec-item strong { display: block; margin-top: 2px; font-size: 13px; }
+    .history-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      gap: 8px;
+    }
+    .rut-feedback { font-size: 11px; margin-top: 2px; font-weight: 600; }
+
+    .chk-row { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+    .receipt-full {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(9, 14, 26, 0.9);
+      padding: 6px;
+    }
+
+    @media (max-width: 1024px) {
+      .charts-grid, .analytics-grid, .split-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .form-grid, .form-grid-3, .totals-box, .detail-specs, .img-uploader { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="erp-main">
+    <main class="erp-content">
+      <!-- Cabecera -->
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">FI · Finanzas, Flujo de Caja y Control Tributario</h2>
+          <p class="page-sub">Libro diario con conciliación y comprobantes WebP, Estado de Resultados (P&amp;L), cobranza parcial SD/MM, IVA F29 estimado, presupuestos y tesorería.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnNewMov">+ Nuevo Movimiento (FI01)</button>
+          <button type="button" class="btn btn-info" id="btnNewTransfer">&#8644; Transferencia Interna</button>
+          <button type="button" class="btn" id="btnImportFI">Importar CSV</button>
+          <button type="button" class="btn" id="btnPrintReport">Reporte PDF</button>
+          <button type="button" class="btn" id="btnExportFI">Exportar Excel</button>
+        </div>
+      </div>
+
+      <!-- KPIs FI -->
+      <section class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Flujo Realizado (Periodo)</div>
+          <div class="kpi-value" id="fiKpiIng" style="color:var(--ok);">$0</div>
+          <div class="kpi-meta" id="fiKpiEgrMeta">Egr: $0 · 0 movimientos</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Resultado Neto (Flujo Caja)</div>
+          <div class="kpi-value" id="fiKpiNeto">$0</div>
+          <div class="kpi-meta" id="fiKpiMargen">Margen operativo: 0% · Sin transf.</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Liquidez Proyectada</div>
+          <div class="kpi-value" id="fiKpiProy" style="color:var(--accent);">$0</div>
+          <div class="kpi-meta" id="fiKpiProyMeta">Caja + CxC SD − CxP MM</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">IVA Estimado (F29 Mes)</div>
+          <div class="kpi-value" id="fiKpiIVA" style="color:var(--warn);">$0</div>
+          <div class="kpi-meta" id="fiKpiIVAMeta">Débito $0 − Crédito $0</div>
+        </div>
+      </section>
+
+      <!-- Pestañas + Toggle Vista Libro -->
+      <div class="tabs-bar">
+        <div class="tabs-left">
+          <button type="button" class="tab-btn active" data-tab="libro">
+            Libro Diario
+            <span class="tab-pill tab-pill-warn" id="badgeSinConc" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="analisis">P&amp;L y Flujo</button>
+          <button type="button" class="tab-btn" data-tab="pendientes">
+            CxC y CxP (SD / MM)
+            <span class="tab-pill" id="badgeVencidas" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="tributario">IVA / F29</button>
+          <button type="button" class="tab-btn" data-tab="presupuestos">Presupuesto y Fijos</button>
+          <button type="button" class="tab-btn" data-tab="tesoreria">Tesorería y Cuentas</button>
+        </div>
+
+        <div class="view-toggle" id="libroViewToggleWrap" title="Cambiar vista del libro">
+          <button type="button" class="view-btn active" data-libro-view="table">Tabla ALV</button>
+          <button type="button" class="view-btn" data-libro-view="daily">Resumen Diario</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: LIBRO DIARIO / DE MOVIMIENTOS -->
+      <section class="tab-panel active card" id="tab-libro">
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterFISearch" class="input input-search" placeholder="Buscar código, glosa, contraparte, RUT, folio o OT..." />
+            <select id="filterFITipo" class="select">
+              <option value="ALL">Ingresos y Egresos</option>
+              <option value="Ingreso">Solo Ingresos</option>
+              <option value="Egreso">Solo Egresos</option>
+              <option value="TRANSF">Solo Transf. Internas</option>
+            </select>
+            <select id="filterFICat" class="select">
+              <option value="ALL">Todas las categorías</option>
+            </select>
+            <select id="filterFICentro" class="select">
+              <option value="ALL">Todos los C. Costo</option>
+            </select>
+            <select id="filterFICuenta" class="select">
+              <option value="ALL">Todas las cuentas</option>
+            </select>
+            <select id="filterFIConc" class="select">
+              <option value="ALL">Estado / Concil.</option>
+              <option value="CONCILIADO">Conciliados</option>
+              <option value="SIN_CONC">Sin conciliar</option>
+              <option value="PENDIENTE">Pendientes pago</option>
+            </select>
+            <input type="month" id="filterFIMes" class="input mono" title="Filtrar por mes" />
+            <input type="date" id="filterFIDesde" class="input mono" title="Fecha desde" />
+            <input type="date" id="filterFIHasta" class="input mono" title="Fecha hasta" />
+            <button type="button" class="btn btn-sm" id="btnClearFilters">Limpiar</button>
+          </div>
+          <span class="kpi-meta" id="countFI">Mostrando 0 movimientos</span>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-metrics">
+            <div class="summary-metric"><span>Ingresos Filtrados</span><strong id="sumFiltIng" style="color:var(--ok);">$0</strong></div>
+            <div class="summary-metric"><span>Egresos Filtrados</span><strong id="sumFiltEgr" style="color:var(--danger);">$0</strong></div>
+            <div class="summary-metric"><span>Neto Operativo</span><strong id="sumFiltNeto">$0</strong></div>
+            <div class="summary-metric"><span>Conciliados</span><strong id="sumFiltConc" style="color:var(--accent);">0 / 0</strong></div>
+            <div class="summary-metric"><span>Pendientes Caja</span><strong id="sumFiltPend" style="color:var(--warn);">$0</strong></div>
+          </div>
+          <span class="mini-tag" id="tagPeriodoFI">Histórico Completo</span>
+        </div>
+
+        <div class="bulk-bar" id="bulkBarFI">
+          <span id="bulkCountLabel"><strong>0</strong> movimientos seleccionados</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-ok" id="btnBulkConc">Conciliar seleccionados</button>
+            <button type="button" class="btn btn-sm btn-info" id="btnBulkPaid">Marcar Pagados</button>
+            <button type="button" class="btn btn-sm" id="btnBulkExport">Exportar seleccionados</button>
+            <button type="button" class="btn btn-sm" id="btnBulkClear">Deseleccionar</button>
+          </div>
+        </div>
+
+        <!-- Vista Tabla ALV -->
+        <div class="table-wrap" id="libroTableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;"><input type="checkbox" class="chk-row" id="chkAllFI" title="Seleccionar todos" /></th>
+                <th class="sortable" data-sort="fecha">Fecha ↕</th>
+                <th class="sortable" data-sort="codigo">Asiento / Doc ↕</th>
+                <th>Tipo / Cat.</th>
+                <th>Glosa / Contraparte</th>
+                <th>Cuenta / C. Costo</th>
+                <th class="sortable" data-sort="monto" style="text-align:right;">Monto / IVA ↕</th>
+                <th style="text-align:right;">Saldo Acum.</th>
+                <th>Concil.</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyFI">
+              <tr><td colspan="10" style="color:var(--text-muted);">Cargando libro contable...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Vista Resumen Diario -->
+        <div class="table-wrap" id="libroDailyWrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Movs.</th>
+                <th style="text-align:right;">Ingresos</th>
+                <th style="text-align:right;">Egresos</th>
+                <th style="text-align:right;">Flujo del Día</th>
+                <th style="text-align:right;">Saldo Acumulado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyFIDaily"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: P&L, ANÁLISIS Y GRÁFICOS -->
+      <section class="tab-panel" id="tab-analisis">
+        <div class="toolbar">
+          <div class="filters-group">
+            <select id="chartRangeSelect" class="select">
+              <option value="6">Últimos 6 meses</option>
+              <option value="12">Últimos 12 meses</option>
+              <option value="YEAR">Año seleccionado / actual</option>
+            </select>
+            <input type="month" id="pnlMonthFilter" class="input mono" title="Periodo para P&amp;L (vacío = histórico)" />
+            <button type="button" class="btn btn-sm" id="btnResetPnlMonth">Histórico completo</button>
+          </div>
+          <button type="button" class="btn btn-info" id="btnPrintPnL">Imprimir Estado de Resultados PDF</button>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <h3>Flujo de Caja Mensual</h3>
+                <p class="page-sub">Comparativa de ingresos vs. egresos operativos (sin transferencias internas).</p>
+              </div>
+              <span class="badge badge-info">En vivo</span>
+            </div>
+            <div class="bar-chart" id="monthlyChart"></div>
+            <div class="legend-row">
+              <span><i class="legend-dot" style="background:var(--ok);"></i>Ingresos</span>
+              <span><i class="legend-dot" style="background:var(--danger);"></i>Egresos</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Evolución de Saldo Acumulado (Curva Caja)</h3>
+            <p class="page-sub">Trayectoria neta acumulada de tus movimientos mensuales.</p>
+            <div class="svg-chart-wrap" id="cumulativeChart"></div>
+          </div>
+        </div>
+
+        <!-- Estado de Resultados Simplificado (P&L) -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <h3>Estado de Resultados Gerencial Simplificado (P&amp;L)</h3>
+              <p class="page-sub">Estructura operativa estimada en base al libro contable <span id="pnlPeriodLabel">(Histórico completo)</span>.</p>
+            </div>
+            <span class="mini-tag">Excluye transf. internas</span>
+          </div>
+          <div class="table-wrap" style="margin-top:4px;">
+            <table class="pnl-table">
+              <thead>
+                <tr>
+                  <th>Línea de Resultado</th>
+                  <th style="text-align:right;">Monto (CLP)</th>
+                  <th style="text-align:right;">% sobre Ingresos</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyPnL"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <h3>Egresos por Categoría</h3>
+            <p class="page-sub">Peso porcentual de cada partida de gasto.</p>
+            <div class="cat-list" id="egresosCatChart"></div>
+          </div>
+          <div class="card">
+            <h3>Ingresos por Categoría</h3>
+            <p class="page-sub">Origen de los ingresos contabilizados.</p>
+            <div class="cat-list" id="ingresosCatChart"></div>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <h3>Egresos por Centro de Costo</h3>
+            <p class="page-sub">Distribución de gastos entre áreas operativas.</p>
+            <div class="cat-list" id="centroCostoChart"></div>
+          </div>
+          <div class="card">
+            <h3>Movimientos por Medio de Pago</h3>
+            <p class="page-sub">Volumen gestionado por transferencia, tarjeta, cheque o caja.</p>
+            <div class="cat-list" id="medioPagoChart"></div>
+          </div>
+        </div>
+
+        <!-- Rentabilidad cruzada PM <-> SD -->
+        <div class="card">
+          <h3>Rentabilidad por Orden de Trabajo (Cruce PM &harr; SD)</h3>
+          <p class="page-sub">Compara el costo registrado en cada OT (repuestos + mano de obra) frente al valor cotizado/facturado neto en SD.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>OT / Ref.</th>
+                  <th>Cliente / Equipo</th>
+                  <th>Doc. SD</th>
+                  <th style="text-align:right;">Costo OT (PM)</th>
+                  <th style="text-align:right;">Venta Neta (SD)</th>
+                  <th style="text-align:right;">Utilidad</th>
+                  <th>Margen</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyProfitOT"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CUENTAS POR COBRAR (SD) Y POR PAGAR (MM) -->
+      <section class="tab-panel" id="tab-pendientes">
+        <!-- Antigüedad de Cartera CxC -->
+        <div class="aging-grid" id="agingStrip"></div>
+
+        <div class="split-grid">
+          <!-- Por Cobrar (SD) -->
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:8px;">
+              <div>
+                <h3>Cuentas por Cobrar (desde SD)</h3>
+                <p class="page-sub">Control de saldos exactos descontando abonos parciales.</p>
+              </div>
+              <span class="badge badge-ok" id="badgeTotalCxC">$0</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Folio / Cliente</th>
+                    <th>Vence</th>
+                    <th>Avance Cobro</th>
+                    <th style="text-align:right;">Saldo</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyCxC">
+                  <tr><td colspan="5" style="color:var(--text-muted);">Sin facturas pendientes de cobro.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Por Pagar (MM) -->
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:8px;">
+              <div>
+                <h3>Compras Comprometidas (desde MM)</h3>
+                <p class="page-sub">OC Pendientes o con recepción Parcial por pagar/recibir.</p>
+              </div>
+              <span class="badge badge-warn" id="badgeTotalCxP">$0</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>N° OC</th>
+                    <th>Proveedor / Material</th>
+                    <th style="text-align:right;">Saldo Est.</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyCxP">
+                  <tr><td colspan="4" style="color:var(--text-muted);">Sin órdenes de compra pendientes.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: IVA / TRIBUTARIO (F29 ESTIMADO) -->
+      <section class="tab-panel" id="tab-tributario">
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="toolbar">
+            <div>
+              <h3>Resumen Tributario Mensual · Estimación IVA / F29 (Chile)</h3>
+              <p class="page-sub">Cálculo interno de Débito Fiscal (ventas 19%), Crédito Fiscal (compras/gastos 19%), PPM y retenciones.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="month" id="taxMonthInput" class="input mono" style="width:auto;" />
+              <select id="taxSourceSelect" class="select" style="width:auto;">
+                <option value="HYBRID">Ventas SD + Compras/Gastos FI (sin duplicar)</option>
+                <option value="FI_ONLY">Solo Libro Diario FI</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-info" id="btnPrintF29">PDF F29</button>
+              <button type="button" class="btn btn-sm" id="btnExportTaxCSV">Exportar RCV CSV</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnPostF29">Contabilizar Pago F29</button>
+            </div>
+          </div>
+
+          <div class="tax-note">
+            Estimación operacional interna basada en los documentos y movimientos cargados en NEXUS ERP. Confirma los valores definitivos con el Registro de Compras y Ventas (RCV) del SII y tu contador antes de declarar.
+          </div>
+
+          <div class="tax-params">
+            <div class="form-field">
+              <label>Remanente Crédito Mes Ant. (CLP)</label>
+              <input type="number" id="taxRemAnt" class="input mono" min="0" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Tasa PPM Estimada (%)</label>
+              <input type="number" id="taxPpmRate" class="input mono" min="0" max="10" step="0.01" value="0.25" />
+            </div>
+            <div class="form-field">
+              <label>Retenciones Honorarios (CLP)</label>
+              <input type="number" id="taxHonorarios" class="input mono" min="0" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Impuesto Único / Otros (CLP)</label>
+              <input type="number" id="taxOtrosImp" class="input mono" min="0" value="0" />
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-label">IVA Débito Fiscal (Ventas)</div>
+              <div class="kpi-value" id="taxDebitoVal" style="color:var(--ok);font-size:23px;">$0</div>
+              <div class="kpi-meta" id="taxDebitoMeta">Neto afecto: $0 · Exento: $0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">IVA Crédito Fiscal (Compras)</div>
+              <div class="kpi-value" id="taxCreditoVal" style="color:var(--accent);font-size:23px;">$0</div>
+              <div class="kpi-meta" id="taxCreditoMeta">Neto afecto: $0 · + Rem: $0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label" id="taxNetLabel">IVA Determinado Mes</div>
+              <div class="kpi-value" id="taxNetVal" style="color:var(--warn);font-size:23px;">$0</div>
+              <div class="kpi-meta" id="taxNetMeta">Débito − Crédito − Remanente</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Total Estimado a Pagar F29</div>
+              <div class="kpi-value" id="taxTotalF29" style="color:var(--danger);font-size:23px;">$0</div>
+              <div class="kpi-meta" id="taxPpmMeta">PPM est.: $0 + Retenciones</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3>Detalle Ventas Tributarias del Mes</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Doc / Folio</th><th>Fecha</th><th>Cliente</th><th style="text-align:right;">Neto</th><th style="text-align:right;">IVA</th></tr></thead>
+                <tbody id="tbodyTaxVentas"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Detalle Compras / Gastos con IVA del Mes</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Doc / Asiento</th><th>Fecha</th><th>Proveedor / Glosa</th><th style="text-align:right;">Neto</th><th style="text-align:right;">IVA</th></tr></thead>
+                <tbody id="tbodyTaxCompras"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PRESUPUESTOS Y GASTOS FIJOS RECURRENTES -->
+      <section class="tab-panel" id="tab-presupuestos">
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:12px;">
+            <div>
+              <h3>Presupuesto Mensual por Categoría vs. Real</h3>
+              <p class="page-sub">Define topes mensuales de gasto (o metas de ingreso) y controla desviaciones en vivo.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="month" id="budMonthInput" class="input mono" style="width:auto;" />
+              <button type="button" class="btn btn-primary" id="btnNewBudget">+ Nueva Línea Presupuesto</button>
+            </div>
+          </div>
+
+          <div class="summary-strip" style="margin-bottom:12px;">
+            <div class="summary-metrics">
+              <div class="summary-metric"><span>Presupuestado (Egresos)</span><strong id="budSumPlan">$0</strong></div>
+              <div class="summary-metric"><span>Ejecutado Real</span><strong id="budSumReal" style="color:var(--warn);">$0</strong></div>
+              <div class="summary-metric"><span>Disponible / Desvío</span><strong id="budSumDiff" style="color:var(--ok);">$0</strong></div>
+            </div>
+            <span class="mini-tag" id="budPctTag">0% ejecutado</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo / Categoría</th>
+                  <th>Vigencia</th>
+                  <th style="text-align:right;">Presupuesto</th>
+                  <th style="text-align:right;">Ejecutado Mes</th>
+                  <th>Avance</th>
+                  <th style="text-align:right;">Diferencia</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyBudgets"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:10px;">
+            <div>
+              <h3>Gastos e Ingresos Recurrentes (Plantillas Fijas)</h3>
+              <p class="page-sub">Configura arriendos, sueldos base, internet, seguros o igualas mensuales para generarlos con 1 clic.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ok" id="btnRunRecurMes">Generar Pendientes del Mes</button>
+              <button type="button" class="btn btn-info" id="btnNewRecur">+ Nueva Plantilla Fija</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código / Glosa</th>
+                  <th>Tipo / Categoría</th>
+                  <th>Contraparte / Cuenta</th>
+                  <th>Día Venc.</th>
+                  <th style="text-align:right;">Monto CLP</th>
+                  <th>Último Mes</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRecur"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: TESORERÍA, CUENTAS BANCARIAS Y PATRIMONIO -->
+      <section class="tab-panel" id="tab-tesoreria">
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:12px;">
+            <div>
+              <h3>Cuentas Bancarias, Cajas y Tarjetas</h3>
+              <p class="page-sub">Controla saldos reales por cuenta y concilia tus extractos bancarios.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-info" id="btnNewTransferTes">&#8644; Transferir entre Cuentas</button>
+              <button type="button" class="btn btn-primary" id="btnNewAccount">+ Nueva Cuenta / Caja</button>
+            </div>
+          </div>
+          <div class="accounts-grid" id="accountsGrid"></div>
+        </div>
+
+        <div class="card">
+          <h3>Posición Patrimonial Operativa Integrada (Cruce ERP)</h3>
+          <p class="page-sub">Fotografía financiera consolidando Tesorería (FI), Cartera (SD), Compras (MM), Bodega (MM) y Herramientas (CS).</p>
+          <div class="kpi-grid" style="margin-top:14px;" id="patrimonioGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: NUEVO / EDITAR MOVIMIENTO FINANCIERO (FI01) -->
+  <div class="modal-backdrop" id="modalMov">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalMovTitle">Nuevo Asiento Financiero (FI01)</h3>
+        <button type="button" class="modal-close" data-close="modalMov">&times;</button>
+      </div>
+      <form id="formMov" class="form-grid">
+        <input type="hidden" id="movId" />
+        <div class="form-field">
+          <label>Código Asiento *</label>
+          <input type="text" id="movCodigo" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Fecha *</label>
+          <input type="date" id="movFecha" class="input mono" required />
+        </div>
+
+        <div class="form-field">
+          <label>Tipo de Movimiento *</label>
+          <select id="movTipo" class="select" required>
+            <option value="Egreso">Egreso (Gasto / Pago)</option>
+            <option value="Ingreso">Ingreso (Cobro / Abono)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Categoría Contable *</label>
+          <input type="text" id="movCategoria" class="input" list="categoriasFiDL" placeholder="Ej: Gastos Operacionales" required />
+          <datalist id="categoriasFiDL">
+            <option value="Facturación SD"></option>
+            <option value="Otros Ingresos"></option>
+            <option value="Contratos Preventivos"></option>
+            <option value="Compra MM"></option>
+            <option value="Combustible / Viáticos"></option>
+            <option value="Mantención Vehículos"></option>
+            <option value="Subcontratos / Externos"></option>
+            <option value="Remuneraciones"></option>
+            <option value="Arriendo / Servicios"></option>
+            <option value="Gastos Operacionales"></option>
+            <option value="Herramientas / Activos"></option>
+            <option value="Marketing / Comercial"></option>
+            <option value="Impuestos / IVA"></option>
+            <option value="Financiamiento / Bancos"></option>
+          </datalist>
+        </div>
+
+        <div class="form-field">
+          <label>Tipo Documento</label>
+          <select id="movTipoDoc" class="select">
+            <option value="Factura Electrónica">Factura Electrónica (33)</option>
+            <option value="Factura Exenta">Factura Exenta (34)</option>
+            <option value="Boleta Electrónica">Boleta Electrónica</option>
+            <option value="Boleta Honorarios">Boleta Honorarios</option>
+            <option value="Comprobante Interno">Comprobante Interno / Cartola</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>N° Folio / Comprobante</label>
+          <input type="text" id="movNroDoc" class="input mono" placeholder="Ej: FAC-4510 / TRF-89" />
+        </div>
+
+        <div class="form-field">
+          <label>Contraparte (Cliente / Proveedor / Trab.)</label>
+          <input type="text" id="movContraparte" class="input" list="contrapartesFiDL" placeholder="Ej: Copec / Importadora Industrial" />
+          <datalist id="contrapartesFiDL"></datalist>
+        </div>
+        <div class="form-field">
+          <label>RUT Contraparte</label>
+          <input type="text" id="movRut" class="input mono" placeholder="Ej: 76.123.456-7" />
+          <span id="movRutFeedback" class="rut-feedback"></span>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label>Monto Total Bruto (CLP) *</label>
+            <input type="number" id="movMonto" class="input mono" min="1" step="any" required />
+          </div>
+          <div class="form-field">
+            <label>Estado en Caja *</label>
+            <select id="movEstado" class="select">
+              <option value="Pagado">Pagado / Realizado</option>
+              <option value="Pendiente">Pendiente (Comprometido)</option>
+            </select>
+          </div>
+          <div class="form-field" style="justify-content:flex-end;gap:8px;padding-bottom:6px;">
+            <label class="check-inline">
+              <input type="checkbox" id="movConIVA" /> Incluye IVA 19%
+            </label>
+            <label class="check-inline">
+              <input type="checkbox" id="movConciliado" /> Conciliado en banco
+            </label>
+          </div>
+        </div>
+
+        <div class="totals-box">
+          <div><span>Neto Calculado</span><strong id="movPrevNeto">$0</strong></div>
+          <div><span>IVA (19%)</span><strong id="movPrevIVA" style="color:var(--text-muted);">$0</strong></div>
+          <div><span>Total Bruto</span><strong id="movPrevTotal" style="color:var(--accent);">$0</strong></div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label>Medio de Pago</label>
+            <select id="movMedio" class="select">
+              <option value="Transferencia">Transferencia</option>
+              <option value="Tarjeta Empresa">Tarjeta Empresa</option>
+              <option value="Caja Chica / Efectivo">Caja Chica / Efectivo</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Webpay / Tarjeta">Webpay / Tarjeta</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Cuenta / Caja</label>
+            <input type="text" id="movCuenta" class="input" list="cuentasFiDL" value="Cuenta Principal" />
+            <datalist id="cuentasFiDL"></datalist>
+          </div>
+          <div class="form-field">
+            <label>Centro de Costo</label>
+            <input type="text" id="movCentro" class="input" list="centrosFiDL" value="Operaciones" />
+            <datalist id="centrosFiDL">
+              <option value="Operaciones"></option>
+              <option value="Servicio Técnico CS"></option>
+              <option value="Mantenimiento PM"></option>
+              <option value="Bodega MM"></option>
+              <option value="Ventas SD"></option>
+              <option value="Flota / Vehículos"></option>
+              <option value="Administración"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Descripción / Glosa *</label>
+          <input type="text" id="movDescripcion" class="input" placeholder="Ej: Combustible ruta zona costa / Pago arriendo bodega" required />
+        </div>
+        <div class="form-field">
+          <label>Referencia Cruzada (OT / OC / FAC)</label>
+          <input type="text" id="movRefOrigen" class="input mono" placeholder="Ej: OT-1001 / OC-2004" />
+        </div>
+
+        <div class="form-field full">
+          <label>Notas / Observaciones Adicionales</label>
+          <textarea id="movNotas" class="textarea" placeholder="Detalle adicional, aprobador, número de orden interna o comentarios para contabilidad..."></textarea>
+        </div>
+
+        <!-- Comprobante WebP -->
+        <div class="img-uploader" id="movImgDropzone">
+          <div class="img-preview-box" id="movImgPreviewBox"><span>Sin foto<br/>(WebP)</span></div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div style="font-size:13px;font-weight:600;">Comprobante / Boleta / Factura Adjunta (Auto-conversión WebP)</div>
+            <div style="font-size:11.5px;color:var(--text-muted);" id="movImgStats">Arrastra o selecciona una foto del comprobante. Se comprime automáticamente para ahorrar espacio.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <label class="btn btn-sm btn-info" style="cursor:pointer;">
+                Subir / Tomar Foto
+                <input type="file" id="movImgInput" accept="image/*" style="display:none;" />
+              </label>
+              <button type="button" class="btn btn-sm btn-danger" id="btnClearMovImg" style="display:none;">Quitar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalMov">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitMov">Guardar Asiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: VISOR DE COMPROBANTE / ASIENTO -->
+  <div class="modal-backdrop" id="modalMovDetail">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="movDetTitle">Detalle de Asiento</h3>
+        <button type="button" class="modal-close" data-close="modalMovDetail">&times;</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="movDetBadges"></div>
+      <div class="detail-specs" id="movDetSpecs"></div>
+      <div class="totals-box" id="movDetTotals"></div>
+      <div id="movDetNotesWrap" style="display:none;padding:10px 12px;border-radius:10px;background:rgba(30,41,59,0.5);border:1px solid var(--border);font-size:12.5px;white-space:pre-wrap;"></div>
+      <div id="movDetImgWrap" style="display:none;">
+        <div class="kpi-label" style="margin-bottom:6px;">Respaldo / Comprobante WebP</div>
+        <img id="movDetImg" class="receipt-full" alt="Comprobante adjunto" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ok" id="btnMovDetToggleConc">Conciliar</button>
+        <button type="button" class="btn" id="btnMovDetDup">Duplicar</button>
+        <button type="button" class="btn btn-info" id="btnMovDetPDF">Voucher PDF</button>
+        <button type="button" class="btn btn-primary" id="btnMovDetEdit">Editar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: COBRO / ABONO PARCIAL FACTURA SD (SD -> FI) -->
+  <div class="modal-backdrop" id="modalCobroSD">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-header">
+        <h3 id="cobroSDTitle">Registrar Cobro / Abono (SD &rarr; FI)</h3>
+        <button type="button" class="modal-close" data-close="modalCobroSD">&times;</button>
+      </div>
+      <form id="formCobroSD" class="form-grid">
+        <input type="hidden" id="cobroSDId" />
+        <div class="form-field full">
+          <div id="cobroSDSummary" style="padding:11px 14px;border-radius:10px;background:rgba(56,189,248,0.08);border:1px solid var(--border);font-size:12.5px;"></div>
+        </div>
+        <div class="form-field">
+          <label>Monto Recibido (CLP) *</label>
+          <input type="number" id="cobroSDMonto" class="input mono" min="1" step="any" required />
+        </div>
+        <div class="form-field">
+          <label>Fecha de Pago *</label>
+          <input type="date" id="cobroSDFecha" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Medio de Pago</label>
+          <select id="cobroSDMedio" class="select">
+            <option value="Transferencia">Transferencia</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Webpay / Tarjeta">Webpay / Tarjeta</option>
+            <option value="Efectivo">Efectivo</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Cuenta de Abono</label>
+          <input type="text" id="cobroSDCuenta" class="input" list="cuentasFiDL" value="Cuenta Principal" />
+        </div>
+        <div class="form-field full">
+          <label>N° Comprobante / Operación</label>
+          <input type="text" id="cobroSDRef" class="input mono" placeholder="Ej: TRF-88412" />
+        </div>
+        <div class="form-field full" id="cobroSDPrevWrap" style="display:none;">
+          <label>Abonos Anteriores</label>
+          <div id="cobroSDPrevList" class="history-list"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalCobroSD">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitCobroSD">Contabilizar Ingreso en FI</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: PRESUPUESTO MENSUAL -->
+  <div class="modal-backdrop" id="modalBudget">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="modalBudTitle">Línea de Presupuesto Mensual</h3>
+        <button type="button" class="modal-close" data-close="modalBudget">&times;</button>
+      </div>
+      <form id="formBudget" class="form-grid">
+        <input type="hidden" id="budId" />
+        <div class="form-field">
+          <label>Tipo *</label>
+          <select id="budTipo" class="select">
+            <option value="Egreso">Egreso (Tope Gasto)</option>
+            <option value="Ingreso">Ingreso (Meta Venta)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Mes (vacío = aplica a todos)</label>
+          <input type="month" id="budMes" class="input mono" />
+        </div>
+        <div class="form-field full">
+          <label>Categoría *</label>
+          <input type="text" id="budCategoria" class="input" list="categoriasFiDL" placeholder="Ej: Combustible / Viáticos" required />
+        </div>
+        <div class="form-field full">
+          <label>Monto Presupuestado Mensual (CLP) *</label>
+          <input type="number" id="budMonto" class="input mono" min="1" step="any" required />
+        </div>
+        <div class="form-field full">
+          <label>Nota / Comentario</label>
+          <input type="text" id="budNota" class="input" placeholder="Ej: Estimación promedio rutas 2026" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalBudget">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitBud">Guardar Presupuesto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: PLANTILLA RECURRENTE (GASTO / INGRESO FIJO) -->
+  <div class="modal-backdrop" id="modalRecur">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-header">
+        <h3 id="modalRecTitle">Nueva Plantilla Recurrente</h3>
+        <button type="button" class="modal-close" data-close="modalRecur">&times;</button>
+      </div>
+      <form id="formRecur" class="form-grid">
+        <input type="hidden" id="recId" />
+        <div class="form-field">
+          <label>Código *</label>
+          <input type="text" id="recCodigo" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Tipo *</label>
+          <select id="recTipo" class="select">
+            <option value="Egreso">Egreso Fijo</option>
+            <option value="Ingreso">Ingreso Fijo</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Descripción / Glosa *</label>
+          <input type="text" id="recDescripcion" class="input" placeholder="Ej: Arriendo Bodega Central / Plan Software" required />
+        </div>
+        <div class="form-field">
+          <label>Categoría *</label>
+          <input type="text" id="recCategoria" class="input" list="categoriasFiDL" value="Arriendo / Servicios" required />
+        </div>
+        <div class="form-field">
+          <label>Contraparte</label>
+          <input type="text" id="recContraparte" class="input" list="contrapartesFiDL" placeholder="Arrendador / Proveedor" />
+        </div>
+        <div class="form-field">
+          <label>Monto Mensual Bruto (CLP) *</label>
+          <input type="number" id="recMonto" class="input mono" min="1" step="any" required />
+        </div>
+        <div class="form-field">
+          <label>Día de Vencimiento (1–28) *</label>
+          <input type="number" id="recDia" class="input mono" min="1" max="28" value="5" required />
+        </div>
+        <div class="form-field">
+          <label>Cuenta / Caja</label>
+          <input type="text" id="recCuenta" class="input" list="cuentasFiDL" value="Cuenta Principal" />
+        </div>
+        <div class="form-field">
+          <label>Centro de Costo</label>
+          <input type="text" id="recCentro" class="input" list="centrosFiDL" value="Administración" />
+        </div>
+        <div class="form-field">
+          <label class="check-inline" style="padding-top:8px;"><input type="checkbox" id="recConIVA" checked /> Incluye IVA 19%</label>
+        </div>
+        <div class="form-field">
+          <label class="check-inline" style="padding-top:8px;"><input type="checkbox" id="recActivo" checked /> Plantilla Activa</label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalRecur">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitRec">Guardar Plantilla</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: CUENTA BANCARIA / CAJA -->
+  <div class="modal-backdrop" id="modalCuenta">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="modalAccTitle">Nueva Cuenta / Caja</h3>
+        <button type="button" class="modal-close" data-close="modalCuenta">&times;</button>
+      </div>
+      <form id="formCuenta" class="form-grid">
+        <input type="hidden" id="accId" />
+        <div class="form-field full">
+          <label>Nombre de Cuenta (alias único) *</label>
+          <input type="text" id="accNombre" class="input" placeholder="Ej: Banco Estado Cta. Cte. / Caja Chica" required />
+        </div>
+        <div class="form-field">
+          <label>Banco / Institución</label>
+          <input type="text" id="accBanco" class="input" placeholder="Ej: Banco Estado / Santander" />
+        </div>
+        <div class="form-field">
+          <label>Tipo de Cuenta</label>
+          <select id="accTipo" class="select">
+            <option value="Cuenta Corriente">Cuenta Corriente</option>
+            <option value="Cuenta Vista">Cuenta Vista / RUT</option>
+            <option value="Caja Chica">Caja Chica / Efectivo</option>
+            <option value="Tarjeta Empresa">Tarjeta Empresa</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>N° Cuenta / Últ. 4 dígitos</label>
+          <input type="text" id="accNumero" class="input mono" placeholder="Ej: ****4821" />
+        </div>
+        <div class="form-field">
+          <label>Saldo Inicial (CLP) *</label>
+          <input type="number" id="accSaldoIni" class="input mono" step="any" value="0" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalCuenta">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitAcc">Guardar Cuenta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 7: TRANSFERENCIA INTERNA ENTRE CUENTAS -->
+  <div class="modal-backdrop" id="modalTransfer">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h3>Transferencia Interna entre Cuentas</h3>
+        <button type="button" class="modal-close" data-close="modalTransfer">&times;</button>
+      </div>
+      <form id="formTransfer" class="form-grid">
+        <div class="form-field">
+          <label>Cuenta Origen *</label>
+          <input type="text" id="trOrigen" class="input" list="cuentasFiDL" required />
+        </div>
+        <div class="form-field">
+          <label>Cuenta Destino *</label>
+          <input type="text" id="trDestino" class="input" list="cuentasFiDL" required />
+        </div>
+        <div class="form-field">
+          <label>Monto (CLP) *</label>
+          <input type="number" id="trMonto" class="input mono" min="1" step="any" required />
+        </div>
+        <div class="form-field">
+          <label>Fecha *</label>
+          <input type="date" id="trFecha" class="input mono" required />
+        </div>
+        <div class="form-field full">
+          <label>Glosa / Motivo</label>
+          <input type="text" id="trGlosa" class="input" placeholder="Ej: Reposición Caja Chica semanal" value="Traspaso interno de fondos" />
+        </div>
+        <div class="form-field full" style="font-size:12px;color:var(--text-muted);padding:9px 12px;border-radius:9px;background:rgba(56,189,248,0.08);border:1px solid var(--border);">
+          Genera un <strong>Egreso</strong> en origen y un <strong>Ingreso</strong> en destino marcados como <em>Transferencia Interna</em>, por lo que no distorsionan tu Estado de Resultados (P&amp;L).
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalTransfer">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitTr">Ejecutar Transferencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 8: IMPORTACIÓN MASIVA CSV (MOVIMIENTOS / CARTOLA) -->
+  <div class="modal-backdrop" id="modalImportFI">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-header">
+        <h3>Importación Masiva de Movimientos / Cartola CSV</h3>
+        <button type="button" class="modal-close" data-close="modalImportFI">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);">
+        Descarga la plantilla CSV, complétala en Excel (guárdala en formato CSV UTF-8) y súbela aquí para contabilizar múltiples movimientos de golpe.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-info" id="btnDownloadFITemplate">Descargar Plantilla CSV</button>
+        <label class="btn btn-primary" style="cursor:pointer;">
+          Seleccionar Archivo .CSV
+          <input type="file" id="fiCsvFileInput" accept=".csv,text/csv" style="display:none;" />
+        </label>
+      </div>
+      <div id="fiImportPreviewBox" style="display:none;font-size:12px;padding:12px;border-radius:10px;background:rgba(15,23,42,0.8);border:1px solid var(--border);"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalImportFI">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnRunFIImport" style="display:none;">Importar Movimientos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + Núcleo Compartido -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="erp-core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof ERP === "undefined") {
+        alert("No se pudo cargar erp-core.js. Verifica que esté guardado en la misma carpeta que fi.html.");
+        return;
+      }
+
+      ERP.init("FI");
+      await ERP.seedDemoIfEmpty();
+
+      // --- Estado en Tiempo Real ---
+      let movimientos = [];
+      let facturasSD = [];
+      let comprasMM = [];
+      let ordenesPM = [];
+      let materialesMM = [];
+      let herramientasCS = [];
+      let clientesSD = [];
+      let presupuestos = [];
+      let recurrentes = [];
+      let cuentas = [];
+
+      let activeTab = "libro";
+      let libroViewMode = localStorage.getItem("nexus_fi_libroview") || "table";
+      let sortState = { key: "fecha", dir: -1 };
+      let selectedIds = new Set();
+      let currentMovImageWebP = "";
+      let currentDetailMov = null;
+      let parsedImportRows = [];
+
+      const COSTOS_DIRECTOS = ["compra mm", "combustible / viáticos", "mantención vehículos", "subcontratos / externos"];
+      const IMPUESTOS_FIN = ["impuestos / iva", "financiamiento / bancos"];
+      const DEFAULT_ACCOUNTS = ["Cuenta Principal", "Caja Chica", "Tarjeta Empresa"];
+
+      // --- Helpers ---
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+      function currentMonthISO() { return todayISO().slice(0, 7); }
+
+      function diffDaysFromToday(dateStr) {
+        if (!dateStr) return null;
+        const hoy = new Date(todayISO() + "T00:00:00");
+        const target = new Date(dateStr + "T00:00:00");
+        return Math.ceil((target - hoy) / (1000 * 60 * 60 * 24));
+      }
+
+      function isTransfer(m) {
+        return Boolean(m?.excluirResultado) || (m?.categoria || "").toLowerCase() === "transferencia interna";
+      }
+
+      function getMovFecha(m) {
+        return m.fecha || (m.createdAt || "").slice(0, 10) || todayISO();
+      }
+
+      function getMovEstado(m) {
+        if (m.estado === "Pendiente") return "Pendiente";
+        return "Pagado";
+      }
+
+      function getMovAccount(m) {
+        return (m.cuenta || "").trim() || "Cuenta Principal";
+      }
+
+      function computeNetoIVA(monto, conIVA) {
+        const total = Math.round(Number(monto) || 0);
+        if (!conIVA) return { neto: total, iva: 0, total };
+        const neto = Math.round(total / 1.19);
+        return { neto, iva: total - neto, total };
+      }
+
+      function getMovTaxParts(m) {
+        const total = Number(m.monto || 0);
+        const conIVA = m.conIVA !== undefined
+          ? Boolean(m.conIVA)
+          : ["Factura Electrónica", "Boleta Electrónica"].includes(m.tipoDoc);
+        if (m.neto !== undefined && m.iva !== undefined) {
+          return { conIVA, neto: Number(m.neto), iva: Number(m.iva), total };
+        }
+        const calc = computeNetoIVA(total, conIVA);
+        return { conIVA, ...calc };
+      }
+
+      function getDocPaidSD(doc) {
+        const total = Number(doc?.total || 0);
+        if (doc?.estado === "Pagada") return total;
+        if (doc?.montoPagado !== undefined) return Math.min(total, Number(doc.montoPagado) || 0);
+        if (Array.isArray(doc?.pagos)) {
+          return Math.min(total, doc.pagos.reduce((a, p) => a + Number(p.monto || 0), 0));
+        }
+        return 0;
+      }
+
+      function getDocBalanceSD(doc) {
+        return Math.max(0, Number(doc?.total || 0) - getDocPaidSD(doc));
+      }
+
+      function getOCPendingAmount(oc) {
+        const totalPed = Number(oc.cantidad || 0);
+        const rec = Number(oc.cantidadRecibida || 0);
+        if (oc.estado === "Recibida" || rec >= totalPed) return 0;
+        const pend = Math.max(0, totalPed - rec);
+        return Math.round(pend * Number(oc.costoUnit || 0));
+      }
+
+      function cleanRut(rut) { return String(rut || "").replace(/[^0-9kK]/g, "").toUpperCase(); }
+      function formatRut(rut) {
+        const c = cleanRut(rut);
+        if (c.length < 2) return c;
+        return c.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + c.slice(-1);
+      }
+      function validateRut(rut) {
+        const c = cleanRut(rut);
+        if (c.length < 7) return false;
+        const body = c.slice(0, -1), dv = c.slice(-1);
+        if (!/^\d+$/.test(body)) return false;
+        let sum = 0, mul = 2;
+        for (let i = body.length - 1; i >= 0; i--) {
+          sum += Number(body[i]) * mul;
+          mul = mul === 7 ? 2 : mul + 1;
+        }
+        const rem = 11 - (sum % 11);
+        const expected = rem === 11 ? "0" : rem === 10 ? "K" : String(rem);
+        return dv === expected;
+      }
+
+      function openWhatsApp(phone, msg) {
+        let d = String(phone || "").replace(/\D/g, "");
+        if (d.length === 9 && d.startsWith("9")) d = "56" + d;
+        window.open(d ? `https://wa.me/${d}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+      }
+
+      // Inicializar meses por defecto en pestañas tributaria / presupuesto
+      document.getElementById("taxMonthInput").value = currentMonthISO();
+      document.getElementById("budMonthInput").value = currentMonthISO();
+
+      // Cargar preferencias locales de F29 (editables por mes)
+      function loadTaxPrefs() {
+        const ym = document.getElementById("taxMonthInput").value || currentMonthISO();
+        try {
+          const saved = JSON.parse(localStorage.getItem("nexus_fi_tax_" + ym) || "{}");
+          document.getElementById("taxRemAnt").value = Number(saved.remAnt || 0);
+          document.getElementById("taxPpmRate").value = saved.ppmRate !== undefined ? Number(saved.ppmRate) : 0.25;
+          document.getElementById("taxHonorarios").value = Number(saved.honorarios || 0);
+          document.getElementById("taxOtrosImp").value = Number(saved.otrosImp || 0);
+        } catch {}
+      }
+      function saveTaxPrefs() {
+        const ym = document.getElementById("taxMonthInput").value || currentMonthISO();
+        localStorage.setItem("nexus_fi_tax_" + ym, JSON.stringify({
+          remAnt: Number(document.getElementById("taxRemAnt").value) || 0,
+          ppmRate: Number(document.getElementById("taxPpmRate").value) || 0,
+          honorarios: Number(document.getElementById("taxHonorarios").value) || 0,
+          otrosImp: Number(document.getElementById("taxOtrosImp").value) || 0
+        }));
+      }
+      loadTaxPrefs();
+
+      // --- Pestañas y Toggles ---
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
+        document.getElementById("libroViewToggleWrap").style.display = tabName === "libro" ? "inline-flex" : "none";
+        if (tabName === "analisis") renderAnalisis();
+        if (tabName === "tributario") renderTributario();
+        if (tabName === "presupuestos") { renderBudgets(); renderRecurrentes(); }
+        if (tabName === "tesoreria") renderTesoreria();
+      }
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+      function setLibroViewMode(mode) {
+        libroViewMode = mode;
+        localStorage.setItem("nexus_fi_libroview", mode);
+        document.querySelectorAll("[data-libro-view]").forEach(b => b.classList.toggle("active", b.dataset.libroView === mode));
+        document.getElementById("libroTableWrap").style.display = mode === "table" ? "block" : "none";
+        document.getElementById("libroDailyWrap").style.display = mode === "daily" ? "block" : "none";
+      }
+      document.querySelectorAll("[data-libro-view]").forEach(b => b.addEventListener("click", () => setLibroViewMode(b.dataset.libroView)));
+      setLibroViewMode(libroViewMode);
+
+      // --- Modales (Solo cierre intencional por Cancelar/×; Esc solo en visor de lectura) ---
+      const openModal = (id) => document.getElementById(id).classList.add("open");
+      const closeModal = (id) => document.getElementById(id).classList.remove("open");
+      document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.close)));
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const det = document.getElementById("modalMovDetail");
+          if (det.classList.contains("open")) det.classList.remove("open");
+        }
+      });
+
+      // --- Validación en vivo RUT ---
+      const movRutInp = document.getElementById("movRut");
+      function refreshRutFeedback() {
+        const fb = document.getElementById("movRutFeedback");
+        const val = movRutInp.value.trim();
+        if (!val) { fb.textContent = ""; return; }
+        if (validateRut(val)) { fb.style.color = "var(--ok)"; fb.textContent = "✔ RUT chileno válido"; }
+        else { fb.style.color = "var(--danger)"; fb.textContent = "⚠ Dígito verificador no coincide"; }
+      }
+      movRutInp.addEventListener("input", refreshRutFeedback);
+      movRutInp.addEventListener("blur", () => {
+        if (movRutInp.value.trim()) movRutInp.value = formatRut(movRutInp.value);
+        refreshRutFeedback();
+      });
+
+      // --- Conversión Automática WebP para Comprobantes ---
+      function convertFileToWebP(file, maxDim = 820, initialQuality = 0.72, maxChars = 190000) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) return reject(new Error("Selecciona una imagen válida."));
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("No se pudo decodificar la imagen."));
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              let q = initialQuality;
+              let dataUrl = canvas.toDataURL("image/webp", q);
+              while (dataUrl.length > maxChars && q > 0.30) {
+                q -= 0.1;
+                dataUrl = canvas.toDataURL("image/webp", q);
+              }
+              const finalKB = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+              const origKB = Math.max(1, Math.round(file.size / 1024));
+              resolve({ dataUrl, finalKB, origKB, width: w, height: h });
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function updateMovImgPreview(dataUrl, info = "") {
+        currentMovImageWebP = dataUrl || "";
+        const box = document.getElementById("movImgPreviewBox");
+        const clearBtn = document.getElementById("btnClearMovImg");
+        const stats = document.getElementById("movImgStats");
+        if (currentMovImageWebP) {
+          box.innerHTML = `<img src="${currentMovImageWebP}" alt="Comprobante WebP" />`;
+          clearBtn.style.display = "inline-flex";
+          const kb = Math.max(1, Math.round((currentMovImageWebP.length * 3) / 4 / 1024));
+          stats.innerHTML = info || `<span style="color:var(--ok);font-weight:600;">Comprobante WebP listo</span> · <span class="mono">${kb} KB</span>`;
+        } else {
+          box.innerHTML = `<span>Sin foto<br/>(WebP)</span>`;
+          clearBtn.style.display = "none";
+          stats.textContent = "Arrastra o selecciona una foto del comprobante. Se comprime automáticamente para ahorrar espacio.";
+        }
+      }
+
+      async function handleMovImg(file) {
+        if (!file) return;
+        document.getElementById("movImgStats").textContent = "Optimizando comprobante a WebP...";
+        try {
+          const res = await convertFileToWebP(file);
+          updateMovImgPreview(res.dataUrl, `<span style="color:var(--ok);font-weight:600;">Convertido a WebP</span> · ${res.origKB} KB &rarr; <strong class="mono">${res.finalKB} KB</strong> (${res.width}x${res.height}px)`);
+        } catch (err) {
+          ERP.toast(err.message || "Error procesando imagen");
+          updateMovImgPreview(currentMovImageWebP);
+        }
+      }
+      document.getElementById("movImgInput").addEventListener("change", (e) => { handleMovImg(e.target.files?.[0]); e.target.value = ""; });
+      document.getElementById("btnClearMovImg").addEventListener("click", () => updateMovImgPreview(""));
+      const mDrop = document.getElementById("movImgDropzone");
+      ["dragenter", "dragover"].forEach(ev => mDrop.addEventListener(ev, (e) => { e.preventDefault(); mDrop.classList.add("dragover"); }));
+      ["dragleave", "drop"].forEach(ev => mDrop.addEventListener(ev, (e) => { e.preventDefault(); mDrop.classList.remove("dragover"); }));
+      mDrop.addEventListener("drop", (e) => { if (e.dataTransfer?.files?.[0]) handleMovImg(e.dataTransfer.files[0]); });
+
+      // --- Sincronización de Filtros y Datalists ---
+      function syncDynamicLists() {
+        const populateSelect = (id, labelAll, values) => {
+          const sel = document.getElementById(id);
+          const prev = sel.value;
+          const sorted = [...new Set(values.filter(Boolean))].sort();
+          sel.innerHTML = `<option value="ALL">${labelAll}</option>` +
+            sorted.map(v => `<option value="${ERP.esc(v)}">${ERP.esc(v)}</option>`).join("");
+          if (sorted.includes(prev)) sel.value = prev;
+        };
+
+        populateSelect("filterFICat", "Todas las categorías", movimientos.map(m => m.categoria || "General"));
+        populateSelect("filterFICentro", "Todos los C. Costo", movimientos.map(m => m.centroCosto || "Operaciones"));
+        const allAccounts = [...new Set([...DEFAULT_ACCOUNTS, ...cuentas.map(c => c.nombre), ...movimientos.map(getMovAccount)].filter(Boolean))].sort();
+        populateSelect("filterFICuenta", "Todas las cuentas", allAccounts);
+        document.getElementById("cuentasFiDL").innerHTML = allAccounts.map(a => `<option value="${ERP.esc(a)}"></option>`).join("");
+
+        const contrapartes = [...new Set([
+          ...clientesSD.map(c => c.nombre),
+          ...comprasMM.map(c => c.proveedor),
+          ...movimientos.map(m => m.contraparte)
+        ].filter(Boolean))].sort();
+        document.getElementById("contrapartesFiDL").innerHTML = contrapartes.map(n => `<option value="${ERP.esc(n)}"></option>`).join("");
+      }
+
+      // --- Filtrado y Ordenamiento del Libro ---
+      function getFilteredMovimientos() {
+        const q = document.getElementById("filterFISearch").value.trim().toLowerCase();
+        const tipo = document.getElementById("filterFITipo").value;
+        const cat = document.getElementById("filterFICat").value;
+        const centro = document.getElementById("filterFICentro").value;
+        const cuenta = document.getElementById("filterFICuenta").value;
+        const conc = document.getElementById("filterFIConc").value;
+        const mes = document.getElementById("filterFIMes").value;
+        const desde = document.getElementById("filterFIDesde").value;
+        const hasta = document.getElementById("filterFIHasta").value;
+
+        const list = movimientos.filter(m => {
+          const fecha = getMovFecha(m);
+          const textMatch = !q ||
+            (m.codigo || "").toLowerCase().includes(q) ||
+            (m.descripcion || "").toLowerCase().includes(q) ||
+            (m.categoria || "").toLowerCase().includes(q) ||
+            (m.centroCosto || "").toLowerCase().includes(q) ||
+            (m.contraparte || "").toLowerCase().includes(q) ||
+            (m.rutContraparte || "").toLowerCase().includes(q) ||
+            (m.nroDoc || "").toLowerCase().includes(q) ||
+            (m.refOrigen || "").toLowerCase().includes(q);
+          const tipoMatch = tipo === "ALL" ? true
+            : tipo === "TRANSF" ? isTransfer(m)
+            : (m.tipo === tipo && !isTransfer(m));
+          const catMatch = cat === "ALL" || (m.categoria || "General") === cat;
+          const centroMatch = centro === "ALL" || (m.centroCosto || "Operaciones") === centro;
+          const cuentaMatch = cuenta === "ALL" || getMovAccount(m) === cuenta;
+          const isConc = Boolean(m.conciliado);
+          const isPend = getMovEstado(m) === "Pendiente";
+          const concMatch = conc === "ALL" ? true
+            : conc === "CONCILIADO" ? isConc
+            : conc === "SIN_CONC" ? !isConc
+            : isPend;
+          const mesMatch = !mes || fecha.startsWith(mes);
+          const desdeMatch = !desde || fecha >= desde;
+          const hastaMatch = !hasta || fecha <= hasta;
+          return textMatch && tipoMatch && catMatch && centroMatch && cuentaMatch && concMatch && mesMatch && desdeMatch && hastaMatch;
+        });
+
+        list.sort((a, b) => {
+          const k = sortState.key;
+          let va, vb;
+          if (k === "monto") {
+            va = (a.tipo === "Ingreso" ? 1 : -1) * Number(a.monto || 0);
+            vb = (b.tipo === "Ingreso" ? 1 : -1) * Number(b.monto || 0);
+          } else if (k === "fecha") {
+            va = getMovFecha(a) + "_" + (a.createdAt || "");
+            vb = getMovFecha(b) + "_" + (b.createdAt || "");
+          } else {
+            va = String(a[k] || "").toLowerCase();
+            vb = String(b[k] || "").toLowerCase();
+          }
+          return va < vb ? -1 * sortState.dir : va > vb ? 1 * sortState.dir : 0;
+        });
+        return list;
+      }
+
+      function computeRunningBalances(rows) {
+        const asc = [...rows].sort((a, b) => (getMovFecha(a) + (a.createdAt || "")).localeCompare(getMovFecha(b) + (b.createdAt || "")));
+        const map = new Map();
+        let running = 0;
+        asc.forEach(m => {
+          if (getMovEstado(m) === "Pagado") {
+            running += (m.tipo === "Ingreso" ? 1 : -1) * Number(m.monto || 0);
+          }
+          map.set(m.id, running);
+        });
+        return map;
+      }
+
+      function getAccountBalancesSummary() {
+        const allNames = [...new Set([...cuentas.map(c => c.nombre), ...movimientos.map(getMovAccount)])].filter(Boolean);
+        if (!allNames.length) allNames.push("Cuenta Principal");
+        return allNames.map(name => {
+          const cfg = cuentas.find(c => c.nombre === name);
+          const saldoIni = Number(cfg?.saldoInicial || 0);
+          const rows = movimientos.filter(m => getMovAccount(m) === name && getMovEstado(m) === "Pagado");
+          const ing = rows.filter(m => m.tipo === "Ingreso").reduce((a, m) => a + Number(m.monto || 0), 0);
+          const egr = rows.filter(m => m.tipo === "Egreso").reduce((a, m) => a + Number(m.monto || 0), 0);
+          const concRows = rows.filter(m => Boolean(m.conciliado));
+          const cIng = concRows.filter(m => m.tipo === "Ingreso").reduce((a, m) => a + Number(m.monto || 0), 0);
+          const cEgr = concRows.filter(m => m.tipo === "Egreso").reduce((a, m) => a + Number(m.monto || 0), 0);
+          return {
+            id: cfg?.id || "",
+            nombre: name,
+            banco: cfg?.banco || (cfg ? "" : "Detectada en Libro"),
+            tipo: cfg?.tipo || "Operativa",
+            numero: cfg?.numero || "",
+            saldoIni,
+            ing,
+            egr,
+            saldo: saldoIni + ing - egr,
+            saldoConc: saldoIni + cIng - cEgr,
+            movCount: rows.length
+          };
+        });
+      }
+
+      // --- RENDER PRINCIPAL: KPIs + LIBRO ---
+      function renderKPIsAndLibro() {
+        const filtered = getFilteredMovimientos();
+        const opRows = filtered.filter(m => !isTransfer(m) && getMovEstado(m) === "Pagado");
+        const pendRows = filtered.filter(m => getMovEstado(m) === "Pendiente");
+
+        const sumIng = opRows.filter(m => m.tipo === "Ingreso").reduce((a, b) => a + Number(b.monto || 0), 0);
+        const sumEgr = opRows.filter(m => m.tipo === "Egreso").reduce((a, b) => a + Number(b.monto || 0), 0);
+        const neto = sumIng - sumEgr;
+        const margen = sumIng > 0 ? Math.round((neto / sumIng) * 100) : 0;
+        const concCount = filtered.filter(m => Boolean(m.conciliado)).length;
+        const pendSum = pendRows.reduce((a, m) => a + (m.tipo === "Ingreso" ? 1 : -1) * Number(m.monto || 0), 0);
+
+        document.getElementById("fiKpiIng").textContent = ERP.formatCLP(sumIng);
+        document.getElementById("fiKpiEgrMeta").textContent = `Egr: ${ERP.formatCLP(sumEgr)} · ${filtered.length} asientos`;
+        const elNeto = document.getElementById("fiKpiNeto");
+        elNeto.textContent = ERP.formatCLP(neto);
+        elNeto.style.color = neto >= 0 ? "var(--ok)" : "var(--danger)";
+        document.getElementById("fiKpiMargen").textContent = `Margen: ${margen}% · Excl. transf. internas`;
+
+        // Liquidez proyectada global
+        const accs = getAccountBalancesSummary();
+        const cajaTotal = accs.reduce((a, c) => a + c.saldo, 0);
+        const cxc = facturasSD.filter(f => f.estado === "Facturada");
+        const sumCxC = cxc.reduce((a, f) => a + getDocBalanceSD(f), 0);
+        const cxp = comprasMM.filter(c => c.estado === "Pendiente" || c.estado === "Parcial");
+        const sumCxP = cxp.reduce((a, c) => a + getOCPendingAmount(c), 0);
+        const proyectado = cajaTotal + sumCxC - sumCxP;
+        const elProy = document.getElementById("fiKpiProy");
+        elProy.textContent = ERP.formatCLP(proyectado);
+        elProy.style.color = proyectado >= 0 ? "var(--accent)" : "var(--danger)";
+        document.getElementById("fiKpiProyMeta").textContent = `CxC +${ERP.formatCLP(sumCxC)} · CxP -${ERP.formatCLP(sumCxP)}`;
+
+        // Badge sin conciliar global
+        const sinConcTotal = movimientos.filter(m => !m.conciliado).length;
+        const bSin = document.getElementById("badgeSinConc");
+        bSin.textContent = sinConcTotal;
+        bSin.style.display = sinConcTotal > 0 ? "inline-block" : "none";
+
+        // Strip Resumen del Filtro
+        document.getElementById("countFI").textContent = `Mostrando ${filtered.length} de ${movimientos.length} movimientos`;
+        document.getElementById("sumFiltIng").textContent = ERP.formatCLP(sumIng);
+        document.getElementById("sumFiltEgr").textContent = ERP.formatCLP(sumEgr);
+        const elFiltNet = document.getElementById("sumFiltNeto");
+        elFiltNet.textContent = ERP.formatCLP(neto);
+        elFiltNet.style.color = neto >= 0 ? "var(--ok)" : "var(--danger)";
+        document.getElementById("sumFiltConc").textContent = `${concCount} / ${filtered.length}`;
+        document.getElementById("sumFiltPend").textContent = ERP.formatCLP(pendSum);
+
+        const mesF = document.getElementById("filterFIMes").value;
+        const d1 = document.getElementById("filterFIDesde").value;
+        const d2 = document.getElementById("filterFIHasta").value;
+        document.getElementById("tagPeriodoFI").textContent = mesF ? `Mes ${mesF}` : (d1 || d2) ? `${d1 || "..."} a ${d2 || "..."}` : "Histórico Completo";
+
+        // Limpiar IDs seleccionados que ya no existen
+        const validSet = new Set(movimientos.map(m => m.id));
+        selectedIds.forEach(id => { if (!validSet.has(id)) selectedIds.delete(id); });
+        updateBulkBar();
+
+        // Tabla ALV con saldo acumulado
+        const runMap = computeRunningBalances(filtered);
+        const tbody = document.getElementById("tbodyFI");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="10" style="color:var(--text-muted);text-align:center;padding:28px;">No hay movimientos financieros para los filtros seleccionados.</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map(m => {
+            const isIng = m.tipo === "Ingreso";
+            const isTr = isTransfer(m);
+            const isPend = getMovEstado(m) === "Pendiente";
+            const fecha = getMovFecha(m);
+            const tax = getMovTaxParts(m);
+            const runBal = runMap.get(m.id) ?? 0;
+            const checked = selectedIds.has(m.id) ? "checked" : "";
+
+            return `
+              <tr style="${isPend ? 'opacity:0.86;' : ''}">
+                <td><input type="checkbox" class="chk-row" data-sel-id="${m.id}" ${checked} /></td>
+                <td class="mono" style="color:var(--text-muted);font-size:12px;">${ERP.esc(fecha)}</td>
+                <td>
+                  <div class="mono" style="color:var(--accent);font-weight:700;cursor:pointer;" data-fi-act="detail" data-id="${m.id}">${ERP.esc(m.codigo)}</div>
+                  ${m.nroDoc ? `<div class="mono" style="font-size:10.5px;color:var(--text-muted);">${ERP.esc(m.nroDoc)}</div>` : ""}
+                </td>
+                <td>
+                  ${isTr ? `<span class="badge badge-info">Transf.</span>` : `<span class="badge ${isIng ? 'badge-ok' : 'badge-danger'}">${ERP.esc(m.tipo)}</span>`}
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${ERP.esc(m.categoria || "General")}</div>
+                </td>
+                <td>
+                  <strong style="cursor:pointer;" data-fi-act="detail" data-id="${m.id}">${ERP.esc(m.descripcion)}</strong>
+                  <div class="tag-row">
+                    ${m.contraparte ? `<span class="mini-tag muted">${ERP.esc(m.contraparte)}</span>` : ""}
+                    ${m.refOrigen ? `<span class="mini-tag">${ERP.esc(m.refOrigen)}</span>` : ""}
+                    ${isPend ? `<span class="mini-tag warn">Pendiente</span>` : ""}
+                    ${m.comprobante ? `<span class="mini-tag ok" style="cursor:pointer;" data-fi-act="detail" data-id="${m.id}">Clip WebP</span>` : ""}
+                  </div>
+                </td>
+                <td style="font-size:12px;">
+                  <div>${ERP.esc(getMovAccount(m))}</div>
+                  <div style="color:var(--text-muted);font-size:11px;">${ERP.esc(m.centroCosto || "Operaciones")} · ${ERP.esc(m.medioPago || "Transferencia")}</div>
+                </td>
+                <td class="mono" style="text-align:right;">
+                  <div style="font-weight:700;color:${isTr ? 'var(--accent)' : isIng ? 'var(--ok)' : 'var(--danger)'};">
+                    ${isIng ? '+' : '-'}${ERP.formatCLP(m.monto)}
+                  </div>
+                  ${tax.conIVA ? `<div style="font-size:10.5px;color:var(--text-muted);">IVA: ${ERP.formatCLP(tax.iva)}</div>` : ""}
+                </td>
+                <td class="mono" style="text-align:right;font-size:12px;color:${runBal >= 0 ? 'var(--text-main)' : 'var(--danger)'};">
+                  ${ERP.formatCLP(runBal)}
+                </td>
+                <td>
+                  <button type="button" class="conc-btn ${m.conciliado ? 'is-ok' : 'is-pend'}" data-fi-act="toggle-conc" data-id="${m.id}" title="Clic para alternar conciliación bancaria">
+                    ${m.conciliado ? "✔ Conc." : "○ Pend."}
+                  </button>
+                </td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-sm" data-fi-act="detail" data-id="${m.id}" title="Ver voucher">Ver</button>
+                    <button type="button" class="btn btn-sm btn-info" data-fi-act="pdf" data-id="${m.id}" title="Imprimir comprobante PDF">PDF</button>
+                    <button type="button" class="btn btn-sm" data-fi-act="edit" data-id="${m.id}">Editar</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-fi-act="del" data-id="${m.id}">&times;</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        // Vista Resumen Diario
+        const byDay = {};
+        filtered.filter(m => getMovEstado(m) === "Pagado").forEach(m => {
+          const d = getMovFecha(m);
+          if (!byDay[d]) byDay[d] = { cnt: 0, ing: 0, egr: 0 };
+          byDay[d].cnt += 1;
+          if (m.tipo === "Ingreso") byDay[d].ing += Number(m.monto || 0);
+          else byDay[d].egr += Number(m.monto || 0);
+        });
+        const daysAsc = Object.keys(byDay).sort();
+        let cum = 0;
+        const dailyRows = daysAsc.map(d => {
+          const net = byDay[d].ing - byDay[d].egr;
+          cum += net;
+          return { fecha: d, ...byDay[d], net, cum };
+        }).reverse();
+
+        document.getElementById("tbodyFIDaily").innerHTML = dailyRows.length
+          ? dailyRows.map(r => `
+              <tr>
+                <td class="mono" style="font-weight:700;">${ERP.esc(r.fecha)}</td>
+                <td class="mono">${r.cnt}</td>
+                <td class="mono" style="text-align:right;color:var(--ok);">+${ERP.formatCLP(r.ing)}</td>
+                <td class="mono" style="text-align:right;color:var(--danger);">-${ERP.formatCLP(r.egr)}</td>
+                <td class="mono" style="text-align:right;font-weight:700;color:${r.net >= 0 ? 'var(--ok)' : 'var(--danger)'};">${ERP.formatCLP(r.net)}</td>
+                <td class="mono" style="text-align:right;"><strong>${ERP.formatCLP(r.cum)}</strong></td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;padding:24px;">Sin datos para resumir.</td></tr>`;
+
+        // Actualizar también KPI IVA mes actual en header
+        renderTributario(true);
+      }
+
+      function updateBulkBar() {
+        const bar = document.getElementById("bulkBarFI");
+        const n = selectedIds.size;
+        bar.classList.toggle("show", n > 0);
+        document.getElementById("bulkCountLabel").innerHTML = `<strong>${n}</strong> movimiento(s) seleccionado(s)`;
+      }
+
+      // --- RENDER TAB 2: P&L, GRÁFICOS Y RENTABILIDAD OT ---
+      function renderBarList(containerId, entries, colorVar) {
+        const box = document.getElementById(containerId);
+        const total = entries.reduce((a, e) => a + e[1], 0);
+        if (!entries.length || total <= 0) {
+          box.innerHTML = `<div style="font-size:13px;color:var(--text-muted);">Sin datos suficientes en este periodo.</div>`;
+          return;
+        }
+        box.innerHTML = entries.map(([lbl, val]) => {
+          const pct = Math.round((val / total) * 100);
+          return `
+            <div class="cat-item">
+              <div class="cat-head">
+                <span>${ERP.esc(lbl)}</span>
+                <span class="mono"><strong>${ERP.formatCLP(val)}</strong> <span style="color:var(--text-muted);">(${pct}%)</span></span>
+              </div>
+              <div class="cat-track"><div class="cat-fill" style="width:${pct}%;background:${colorVar};"></div></div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function computePnLData(ymFilter = "") {
+        const rows = movimientos.filter(m => {
+          if (isTransfer(m)) return false;
+          if (ymFilter && !getMovFecha(m).startsWith(ymFilter)) return false;
+          return true;
+        });
+
+        let ingSD = 0, ingOtros = 0;
+        let cdMM = 0, cdComb = 0, cdVeh = 0, cdSub = 0;
+        let gaRem = 0, gaArr = 0, gaOp = 0, gaOtros = 0;
+        let impFin = 0;
+
+        rows.forEach(m => {
+          const val = Number(m.monto || 0);
+          const cat = (m.categoria || "").toLowerCase();
+          if (m.tipo === "Ingreso") {
+            if (cat.includes("facturación") || cat.includes("sd")) ingSD += val;
+            else ingOtros += val;
+          } else {
+            if (cat.includes("compra mm")) cdMM += val;
+            else if (cat.includes("combustible") || cat.includes("viát")) cdComb += val;
+            else if (cat.includes("vehíc")) cdVeh += val;
+            else if (cat.includes("subcontrat")) cdSub += val;
+            else if (cat.includes("remunerac") || cat.includes("sueldo")) gaRem += val;
+            else if (cat.includes("arriendo") || cat.includes("servicio")) gaArr += val;
+            else if (cat.includes("impuesto") || cat.includes("iva") || cat.includes("financiam") || cat.includes("banco")) impFin += val;
+            else if (cat.includes("operacional")) gaOp += val;
+            else gaOtros += val;
+          }
+        });
+
+        const totIng = ingSD + ingOtros;
+        const totCD = cdMM + cdComb + cdVeh + cdSub;
+        const margenBruto = totIng - totCD;
+        const totGA = gaRem + gaArr + gaOp + gaOtros;
+        const ebitda = margenBruto - totGA;
+        const resultadoNeto = ebitda - impFin;
+
+        return {
+          rows, ingSD, ingOtros, totIng,
+          cdMM, cdComb, cdVeh, cdSub, totCD, margenBruto,
+          gaRem, gaArr, gaOp, gaOtros, totGA, ebitda, impFin, resultadoNeto
+        };
+      }
+
+      function renderAnalisis() {
+        const rangeVal = document.getElementById("chartRangeSelect").value;
+        const pnlMes = document.getElementById("pnlMonthFilter").value;
+        document.getElementById("pnlPeriodLabel").textContent = pnlMes ? `(Periodo ${pnlMes})` : "(Histórico completo)";
+
+        // Agrupar por mes (sin transferencias)
+        const byMonth = {};
+        movimientos.filter(m => !isTransfer(m)).forEach(m => {
+          const ym = getMovFecha(m).slice(0, 7);
+          if (!byMonth[ym]) byMonth[ym] = { ing: 0, egr: 0 };
+          if (m.tipo === "Ingreso") byMonth[ym].ing += Number(m.monto || 0);
+          else byMonth[ym].egr += Number(m.monto || 0);
+        });
+
+        let months = Object.keys(byMonth).sort();
+        if (rangeVal === "YEAR") {
+          const yr = (pnlMes || currentMonthISO()).slice(0, 4);
+          months = months.filter(k => k.startsWith(yr));
+        } else {
+          months = months.slice(-Number(rangeVal || 6));
+        }
+
+        // 1. Gráfico Barras Mensual
+        const chartEl = document.getElementById("monthlyChart");
+        if (!months.length) {
+          chartEl.innerHTML = `<div style="color:var(--text-muted);font-size:13px;margin:auto;">Sin movimientos en este rango.</div>`;
+        } else {
+          const maxVal = Math.max(1, ...months.flatMap(k => [byMonth[k].ing, byMonth[k].egr]));
+          chartEl.innerHTML = months.map(k => {
+            const hIng = Math.max(4, Math.round((byMonth[k].ing / maxVal) * 155));
+            const hEgr = Math.max(4, Math.round((byMonth[k].egr / maxVal) * 155));
+            const net = byMonth[k].ing - byMonth[k].egr;
+            const netK = Math.abs(net) >= 1000000 ? `${(net / 1000000).toFixed(1)}M` : `${Math.round(net / 1000)}k`;
+            return `
+              <div class="bar-group">
+                <span class="bar-net" style="color:${net >= 0 ? 'var(--ok)' : 'var(--danger)'};">${net >= 0 ? '+' : ''}${netK}</span>
+                <div class="bar-pair">
+                  <div class="bar-col bar-ing" style="height:${hIng}px;" title="Ingresos ${k}: ${ERP.formatCLP(byMonth[k].ing)}"></div>
+                  <div class="bar-col bar-egr" style="height:${hEgr}px;" title="Egresos ${k}: ${ERP.formatCLP(byMonth[k].egr)}"></div>
+                </div>
+                <span class="bar-label">${ERP.esc(k.slice(2))}</span>
+              </div>
+            `;
+          }).join("");
+        }
+
+        // 2. Gráfico Curva Acumulada SVG
+        const cumWrap = document.getElementById("cumulativeChart");
+        if (!months.length) {
+          cumWrap.innerHTML = `<div style="display:grid;place-items:center;height:100%;color:var(--text-muted);font-size:13px;">Sin datos para curva acumulada.</div>`;
+        } else {
+          let running = 0;
+          const pts = months.map(k => {
+            running += byMonth[k].ing - byMonth[k].egr;
+            return { k, val: running };
+          });
+          const W = 440, H = 190, padL = 18, padR = 18, padT = 22, padB = 28;
+          const minV = Math.min(0, ...pts.map(p => p.val));
+          const maxV = Math.max(1, ...pts.map(p => p.val));
+          const span = Math.max(1, maxV - minV);
+          const xOf = (i) => pts.length === 1 ? W / 2 : padL + (i / (pts.length - 1)) * (W - padL - padR);
+          const yOf = (v) => padT + ((maxV - v) / span) * (H - padT - padB);
+          const zeroY = yOf(0);
+
+          const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(p.val).toFixed(1)}`).join(" ");
+          const areaPath = `${linePath} L${xOf(pts.length - 1).toFixed(1)},${zeroY.toFixed(1)} L${xOf(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+
+          cumWrap.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="fiAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+              <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="4 4" />
+              <path d="${areaPath}" fill="url(#fiAreaGrad)" />
+              <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linejoin="round" />
+              ${pts.map((p, i) => {
+                const cx = xOf(i).toFixed(1), cy = yOf(p.val).toFixed(1);
+                const lbl = Math.abs(p.val) >= 1000000 ? `${(p.val / 1000000).toFixed(1)}M` : `${Math.round(p.val / 1000)}k`;
+                return `
+                  <circle cx="${cx}" cy="${cy}" r="4.5" fill="${p.val >= 0 ? '#10b981' : '#f43f5e'}" stroke="#0f172a" stroke-width="2">
+                    <title>${p.k}: Saldo acum. ${ERP.formatCLP(p.val)}</title>
+                  </circle>
+                  <text x="${cx}" y="${Math.max(11, Number(cy) - 9)}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="monospace">${lbl}</text>
+                  <text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="monospace">${p.k.slice(2)}</text>
+                `;
+              }).join("")}
+            </svg>
+          `;
+        }
+
+        // 3. Estado de Resultados (P&L)
+        const p = computePnLData(pnlMes);
+        const pctOf = (v) => p.totIng > 0 ? `${Math.round((v / p.totIng) * 100)}%` : "-";
+        const colorVal = (v) => v >= 0 ? "var(--ok)" : "var(--danger)";
+        document.getElementById("tbodyPnL").innerHTML = `
+          <tr class="pnl-group"><td colspan="3">Ingresos Operacionales</td></tr>
+          <tr><td class="pnl-indent">Facturación / Ventas SD</td><td class="mono" style="text-align:right;">${ERP.formatCLP(p.ingSD)}</td><td class="mono" style="text-align:right;">${pctOf(p.ingSD)}</td></tr>
+          <tr><td class="pnl-indent">Otros Ingresos Operativos / Contratos</td><td class="mono" style="text-align:right;">${ERP.formatCLP(p.ingOtros)}</td><td class="mono" style="text-align:right;">${pctOf(p.ingOtros)}</td></tr>
+          <tr class="pnl-subtotal"><td>Total Ingresos</td><td class="mono" style="text-align:right;color:var(--ok);">${ERP.formatCLP(p.totIng)}</td><td class="mono" style="text-align:right;">100%</td></tr>
+
+          <tr class="pnl-group"><td colspan="3">(−) Costos Directos de Operación</td></tr>
+          <tr><td class="pnl-indent">Compras de Repuestos / Materiales (MM)</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.cdMM)}</td><td class="mono" style="text-align:right;">${pctOf(p.cdMM)}</td></tr>
+          <tr><td class="pnl-indent">Combustible y Viáticos de Ruta</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.cdComb)}</td><td class="mono" style="text-align:right;">${pctOf(p.cdComb)}</td></tr>
+          <tr><td class="pnl-indent">Mantención de Vehículos / Flota</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.cdVeh)}</td><td class="mono" style="text-align:right;">${pctOf(p.cdVeh)}</td></tr>
+          <tr><td class="pnl-indent">Subcontratos / Servicios Externos</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.cdSub)}</td><td class="mono" style="text-align:right;">${pctOf(p.cdSub)}</td></tr>
+          <tr class="pnl-subtotal"><td>= Margen Bruto Operacional</td><td class="mono" style="text-align:right;color:${colorVal(p.margenBruto)};">${ERP.formatCLP(p.margenBruto)}</td><td class="mono" style="text-align:right;">${pctOf(p.margenBruto)}</td></tr>
+
+          <tr class="pnl-group"><td colspan="3">(−) Gastos de Administración y Estructura</td></tr>
+          <tr><td class="pnl-indent">Remuneraciones y Leyes Sociales</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.gaRem)}</td><td class="mono" style="text-align:right;">${pctOf(p.gaRem)}</td></tr>
+          <tr><td class="pnl-indent">Arriendo y Servicios Básicos</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.gaArr)}</td><td class="mono" style="text-align:right;">${pctOf(p.gaArr)}</td></tr>
+          <tr><td class="pnl-indent">Gastos Operacionales Generales</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.gaOp)}</td><td class="mono" style="text-align:right;">${pctOf(p.gaOp)}</td></tr>
+          <tr><td class="pnl-indent">Herramientas, Marketing y Otros</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.gaOtros)}</td><td class="mono" style="text-align:right;">${pctOf(p.gaOtros)}</td></tr>
+          <tr class="pnl-subtotal"><td>= Resultado Operacional (EBITDA aprox.)</td><td class="mono" style="text-align:right;color:${colorVal(p.ebitda)};">${ERP.formatCLP(p.ebitda)}</td><td class="mono" style="text-align:right;">${pctOf(p.ebitda)}</td></tr>
+
+          <tr class="pnl-group"><td colspan="3">(−) Impuestos y Gastos Financieros</td></tr>
+          <tr><td class="pnl-indent">Impuestos / IVA / Comisiones Bancarias</td><td class="mono" style="text-align:right;">-${ERP.formatCLP(p.impFin)}</td><td class="mono" style="text-align:right;">${pctOf(p.impFin)}</td></tr>
+          <tr class="pnl-total"><td>= RESULTADO NETO DEL PERIODO</td><td class="mono" style="text-align:right;color:${colorVal(p.resultadoNeto)};">${ERP.formatCLP(p.resultadoNeto)}</td><td class="mono" style="text-align:right;">${pctOf(p.resultadoNeto)}</td></tr>
+        `;
+
+        // 4. Desgloses por categoría, centro de costo y medio de pago
+        const groupSum = (list, keyFn) => {
+          const map = {};
+          list.forEach(m => { const k = keyFn(m); map[k] = (map[k] || 0) + Number(m.monto || 0); });
+          return Object.entries(map).sort((a, b) => b[1] - a[1]);
+        };
+        const egrRows = p.rows.filter(m => m.tipo === "Egreso");
+        const ingRows = p.rows.filter(m => m.tipo === "Ingreso");
+        renderBarList("egresosCatChart", groupSum(egrRows, m => m.categoria || "General"), "var(--danger)");
+        renderBarList("ingresosCatChart", groupSum(ingRows, m => m.categoria || "General"), "var(--ok)");
+        renderBarList("centroCostoChart", groupSum(egrRows, m => m.centroCosto || "Operaciones"), "var(--accent)");
+        renderBarList("medioPagoChart", groupSum(p.rows, m => m.medioPago || "Transferencia"), "#818cf8");
+
+        // 5. Rentabilidad por OT (PM <-> SD)
+        const profitRows = [];
+        ordenesPM.forEach(ot => {
+          const matchedDocs = facturasSD.filter(d => (d.refOT || "").toUpperCase() === (ot.codigo || "").toUpperCase() && d.estado !== "Rechazada");
+          if (!matchedDocs.length) return;
+          const costoOT = Number(ot.costoRepuestos || 0) + Number(ot.manoObra || 0);
+          const ventaNeta = matchedDocs.reduce((a, d) => a + (d.neto !== undefined ? Number(d.neto) : Math.round(Number(d.total || 0) / 1.19)), 0);
+          const util = ventaNeta - costoOT;
+          const mg = ventaNeta > 0 ? Math.round((util / ventaNeta) * 100) : 0;
+          profitRows.push({
+            ot: ot.codigo,
+            clienteEq: `${ot.cliente} · ${ot.equipo}`,
+            docs: matchedDocs.map(d => d.nroFactura || d.codigo).join(", "),
+            costoOT,
+            ventaNeta,
+            util,
+            mg
+          });
+        });
+        profitRows.sort((a, b) => b.util - a.util);
+        document.getElementById("tbodyProfitOT").innerHTML = profitRows.length
+          ? profitRows.map(r => `
+              <tr>
+                <td class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(r.ot)}</td>
+                <td>${ERP.esc(r.clienteEq)}</td>
+                <td class="mono" style="font-size:11.5px;">${ERP.esc(r.docs)}</td>
+                <td class="mono" style="text-align:right;">${ERP.formatCLP(r.costoOT)}</td>
+                <td class="mono" style="text-align:right;">${ERP.formatCLP(r.ventaNeta)}</td>
+                <td class="mono" style="text-align:right;font-weight:700;color:${r.util >= 0 ? 'var(--ok)' : 'var(--danger)'};">${ERP.formatCLP(r.util)}</td>
+                <td><span class="badge ${r.mg >= 30 ? 'badge-ok' : r.mg >= 15 ? 'badge-warn' : 'badge-danger'}">${r.mg}%</span></td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:20px;">Vincula cotizaciones en SD con OTs de PM para ver el margen real aquí.</td></tr>`;
+      }
+
+      // --- RENDER TAB 3: CxC (SD) + CxP (MM) + AGING ---
+      function renderProyeccion() {
+        const cxc = facturasSD.filter(f => f.estado === "Facturada");
+        const cxp = comprasMM.filter(c => c.estado === "Pendiente" || c.estado === "Parcial");
+
+        // Aging buckets
+        const aging = {
+          vigente: { label: "Al día / Por vencer", cnt: 0, sum: 0, color: "var(--ok)" },
+          d30: { label: "Mora 1–30 días", cnt: 0, sum: 0, color: "var(--warn)" },
+          d60: { label: "Mora 31–60 días", cnt: 0, sum: 0, color: "#fb923c" },
+          d60p: { label: "Mora +60 días", cnt: 0, sum: 0, color: "var(--danger)" }
+        };
+        let vencCount = 0;
+        cxc.forEach(f => {
+          const saldo = getDocBalanceSD(f);
+          const diff = diffDaysFromToday(f.fechaVencimiento);
+          if (diff === null || diff >= 0) { aging.vigente.cnt++; aging.vigente.sum += saldo; }
+          else {
+            vencCount++;
+            const mora = Math.abs(diff);
+            if (mora <= 30) { aging.d30.cnt++; aging.d30.sum += saldo; }
+            else if (mora <= 60) { aging.d60.cnt++; aging.d60.sum += saldo; }
+            else { aging.d60p.cnt++; aging.d60p.sum += saldo; }
+          }
+        });
+
+        const bVenc = document.getElementById("badgeVencidas");
+        bVenc.textContent = vencCount;
+        bVenc.style.display = vencCount > 0 ? "inline-block" : "none";
+
+        document.getElementById("agingStrip").innerHTML = Object.values(aging).map(a => `
+          <div class="aging-card">
+            <span>${a.label}</span>
+            <strong style="color:${a.color};">${ERP.formatCLP(a.sum)}</strong>
+            <small>${a.cnt} factura(s)</small>
+          </div>
+        `).join("");
+
+        const sumCxC = cxc.reduce((a, b) => a + getDocBalanceSD(b), 0);
+        const sumCxP = cxp.reduce((a, b) => a + getOCPendingAmount(b), 0);
+        document.getElementById("badgeTotalCxC").textContent = ERP.formatCLP(sumCxC);
+        document.getElementById("badgeTotalCxP").textContent = ERP.formatCLP(sumCxP);
+
+        const tbCxC = document.getElementById("tbodyCxC");
+        if (!cxc.length) {
+          tbCxC.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:22px;">Sin facturas pendientes de cobro en SD.</td></tr>`;
+        } else {
+          tbCxC.innerHTML = cxc.map(f => {
+            const total = Number(f.total || 0);
+            const pagado = getDocPaidSD(f);
+            const saldo = Math.max(0, total - pagado);
+            const pct = total > 0 ? Math.round((pagado / total) * 100) : 0;
+            const diff = diffDaysFromToday(f.fechaVencimiento);
+            const tag = diff === null ? "" : diff < 0 ? `<span class="mini-tag danger">Mora ${Math.abs(diff)}d</span>` : diff <= 5 ? `<span class="mini-tag warn">Vence ${diff}d</span>` : `<span class="mini-tag ok">${diff}d</span>`;
+
+            return `
+              <tr>
+                <td>
+                  <div class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(f.nroFactura || f.codigo)}</div>
+                  <div style="font-size:12px;">${ERP.esc(f.cliente)}</div>
+                </td>
+                <td class="mono" style="font-size:11.5px;">
+                  <div>${ERP.esc(f.fechaVencimiento || "-")}</div>
+                  ${tag}
+                </td>
+                <td>
+                  <div class="prog-wrap">
+                    <div class="mono" style="font-size:11px;">${pct}% · ${ERP.formatCLP(pagado)}</div>
+                    <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:var(--accent);"></div></div>
+                  </div>
+                </td>
+                <td class="mono" style="text-align:right;font-weight:700;color:var(--warn);">${ERP.formatCLP(saldo)}</td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-sm btn-ok" data-cobrar-sd="${f.id}">Cobrar</button>
+                    <button type="button" class="btn btn-sm btn-wa" data-wa-sd="${f.id}" title="Enviar recordatorio de pago por WhatsApp">WA</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        const tbCxP = document.getElementById("tbodyCxP");
+        if (!cxp.length) {
+          tbCxP.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:22px;">Sin órdenes de compra pendientes en MM.</td></tr>`;
+        } else {
+          tbCxP.innerHTML = cxp.map(c => {
+            const pendMonto = getOCPendingAmount(c);
+            const rec = Number(c.cantidadRecibida || 0);
+            return `
+              <tr>
+                <td>
+                  <div class="mono" style="color:var(--warn);font-weight:700;">${ERP.esc(c.codigo)}</div>
+                  <span class="mini-tag ${c.estado === 'Parcial' ? 'warn' : ''}">${ERP.esc(c.estado)}</span>
+                </td>
+                <td>
+                  <strong>${ERP.esc(c.proveedor)}</strong>
+                  <div style="font-size:11px;color:var(--text-muted);">${rec}/${c.cantidad}x ${ERP.esc(c.materialNombre)}</div>
+                </td>
+                <td class="mono" style="text-align:right;font-weight:700;">${ERP.formatCLP(pendMonto)}</td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-sm btn-warn" data-pagar-oc="${c.id}" title="Registrar anticipo o pago directo en FI">Pagar</button>
+                    <a href="mm.html?tab=compras" class="btn btn-sm">MM</a>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+
+      // --- RENDER TAB 4: IVA / TRIBUTARIO (F29 ESTIMADO) ---
+      function renderTributario(onlyKpi = false) {
+        const ym = document.getElementById("taxMonthInput").value || currentMonthISO();
+        const source = document.getElementById("taxSourceSelect").value;
+        const remAnt = Number(document.getElementById("taxRemAnt").value) || 0;
+        const ppmRate = Number(document.getElementById("taxPpmRate").value) || 0;
+        const honorarios = Number(document.getElementById("taxHonorarios").value) || 0;
+        const otrosImp = Number(document.getElementById("taxOtrosImp").value) || 0;
+
+        // Ventas afectas / exentas
+        let ventasRows = [];
+        if (source === "HYBRID") {
+          facturasSD.forEach(f => {
+            if (!["Facturada", "Pagada"].includes(f.estado)) return;
+            const fecha = f.fechaFactura || f.fecha || "";
+            if (!fecha.startsWith(ym)) return;
+            const total = Number(f.total || 0);
+            const exenta = f.conIVA === false || (f.tipoDoc || "").includes("Exenta");
+            const neto = f.neto !== undefined ? Number(f.neto) : (exenta ? total : Math.round(total / 1.19));
+            const iva = exenta ? 0 : (f.iva !== undefined ? Number(f.iva) : (total - neto));
+            ventasRows.push({ doc: f.nroFactura || f.codigo, fecha, nombre: f.cliente, neto, iva, exenta });
+          });
+          // Ingresos manuales FI NO vinculados a "Facturación SD" con conIVA
+          movimientos.filter(m => m.tipo === "Ingreso" && !isTransfer(m) && getMovFecha(m).startsWith(ym)).forEach(m => {
+            if ((m.categoria || "").toLowerCase().includes("facturación sd")) return;
+            const tp = getMovTaxParts(m);
+            if (!tp.conIVA && m.tipoDoc !== "Factura Exenta") return;
+            ventasRows.push({ doc: m.nroDoc || m.codigo, fecha: getMovFecha(m), nombre: m.contraparte || m.descripcion, neto: tp.neto, iva: tp.iva, exenta: !tp.conIVA });
+          });
+        } else {
+          movimientos.filter(m => m.tipo === "Ingreso" && !isTransfer(m) && getMovFecha(m).startsWith(ym)).forEach(m => {
+            const tp = getMovTaxParts(m);
+            ventasRows.push({ doc: m.nroDoc || m.codigo, fecha: getMovFecha(m), nombre: m.contraparte || m.descripcion, neto: tp.neto, iva: tp.iva, exenta: !tp.conIVA });
+          });
+        }
+
+        // Compras / gastos afectos
+        const comprasRows = [];
+        movimientos.filter(m => m.tipo === "Egreso" && !isTransfer(m) && getMovFecha(m).startsWith(ym)).forEach(m => {
+          const tp = getMovTaxParts(m);
+          if (!tp.conIVA) return;
+          comprasRows.push({ doc: m.nroDoc || m.codigo, fecha: getMovFecha(m), nombre: m.contraparte || m.descripcion, neto: tp.neto, iva: tp.iva });
+        });
+
+        const netoAfectoV = ventasRows.filter(v => !v.exenta).reduce((a, v) => a + v.neto, 0);
+        const netoExentoV = ventasRows.filter(v => v.exenta).reduce((a, v) => a + v.neto, 0);
+        const debito = ventasRows.reduce((a, v) => a + v.iva, 0);
+
+        const netoAfectoC = comprasRows.reduce((a, c) => a + c.neto, 0);
+        const credito = comprasRows.reduce((a, c) => a + c.iva, 0);
+
+        const ivaRaw = debito - credito - remAnt;
+        const ivaAPagar = Math.max(0, ivaRaw);
+        const remanenteSig = ivaRaw < 0 ? Math.abs(ivaRaw) : 0;
+        const ppmMonto = Math.round((netoAfectoV + netoExentoV) * (ppmRate / 100));
+        const totalF29 = ivaAPagar + ppmMonto + honorarios + otrosImp;
+
+        // KPI header (siempre actualizado)
+        const kIva = document.getElementById("fiKpiIVA");
+        kIva.textContent = ERP.formatCLP(totalF29);
+        kIva.style.color = ivaAPagar > 0 ? "var(--warn)" : "var(--ok)";
+        document.getElementById("fiKpiIVAMeta").textContent = remanenteSig > 0
+          ? `Rem. a favor: ${ERP.formatCLP(remanenteSig)}`
+          : `Déb ${ERP.formatCLP(debito)} − Créd ${ERP.formatCLP(credito)}`;
+
+        if (onlyKpi) return;
+
+        document.getElementById("taxDebitoVal").textContent = ERP.formatCLP(debito);
+        document.getElementById("taxDebitoMeta").textContent = `Afecto: ${ERP.formatCLP(netoAfectoV)} · Exento: ${ERP.formatCLP(netoExentoV)}`;
+        document.getElementById("taxCreditoVal").textContent = ERP.formatCLP(credito);
+        document.getElementById("taxCreditoMeta").textContent = `Neto: ${ERP.formatCLP(netoAfectoC)} · + Rem: ${ERP.formatCLP(remAnt)}`;
+
+        const lbl = document.getElementById("taxNetLabel");
+        const val = document.getElementById("taxNetVal");
+        if (remanenteSig > 0) {
+          lbl.textContent = "Remanente a Favor (Próx. Mes)";
+          val.textContent = ERP.formatCLP(remanenteSig);
+          val.style.color = "var(--ok)";
+        } else {
+          lbl.textContent = "IVA a Pagar";
+          val.textContent = ERP.formatCLP(ivaAPagar);
+          val.style.color = "var(--warn)";
+        }
+        document.getElementById("taxTotalF29").textContent = ERP.formatCLP(totalF29);
+        document.getElementById("taxPpmMeta").textContent = `PPM (${ppmRate}%): ${ERP.formatCLP(ppmMonto)} + Ret./Otros: ${ERP.formatCLP(honorarios + otrosImp)}`;
+
+        document.getElementById("tbodyTaxVentas").innerHTML = ventasRows.length
+          ? ventasRows.map(v => `<tr><td class="mono">${ERP.esc(v.doc)}</td><td class="mono" style="font-size:11.5px;">${ERP.esc(v.fecha)}</td><td>${ERP.esc(v.nombre)}</td><td class="mono" style="text-align:right;">${ERP.formatCLP(v.neto)}</td><td class="mono" style="text-align:right;color:var(--ok);">${v.exenta ? "EXENTO" : ERP.formatCLP(v.iva)}</td></tr>`).join("")
+          : `<tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:18px;">Sin ventas afectas/exentas en ${ERP.esc(ym)}.</td></tr>`;
+
+        document.getElementById("tbodyTaxCompras").innerHTML = comprasRows.length
+          ? comprasRows.map(c => `<tr><td class="mono">${ERP.esc(c.doc)}</td><td class="mono" style="font-size:11.5px;">${ERP.esc(c.fecha)}</td><td>${ERP.esc(c.nombre)}</td><td class="mono" style="text-align:right;">${ERP.formatCLP(c.neto)}</td><td class="mono" style="text-align:right;color:var(--accent);">${ERP.formatCLP(c.iva)}</td></tr>`).join("")
+          : `<tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:18px;">Sin compras/gastos con IVA marcado en ${ERP.esc(ym)}.</td></tr>`;
+
+        window._lastTaxSummary = { ym, source, ventasRows, comprasRows, netoAfectoV, netoExentoV, debito, netoAfectoC, credito, remAnt, ivaAPagar, remanenteSig, ppmRate, ppmMonto, honorarios, otrosImp, totalF29 };
+      }
+
+      // --- RENDER TAB 5: PRESUPUESTOS Y RECURRENTES ---
+      function renderBudgets() {
+        const ym = document.getElementById("budMonthInput").value || currentMonthISO();
+        const activeBuds = presupuestos.filter(b => !b.mes || b.mes === ym);
+
+        let sumPlanEgr = 0, sumRealEgr = 0;
+        const tbody = document.getElementById("tbodyBudgets");
+        if (!activeBuds.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">No hay presupuestos configurados para ${ERP.esc(ym)}. Presiona "+ Nueva Línea Presupuesto".</td></tr>`;
+          document.getElementById("budSumPlan").textContent = "$0";
+          document.getElementById("budSumReal").textContent = "$0";
+          document.getElementById("budSumDiff").textContent = "$0";
+          document.getElementById("budPctTag").textContent = "0% ejecutado";
+          return;
+        }
+
+        tbody.innerHTML = activeBuds.map(b => {
+          const plan = Number(b.monto || 0);
+          const real = movimientos
+            .filter(m => !isTransfer(m) && m.tipo === b.tipo && (m.categoria || "").toLowerCase() === (b.categoria || "").toLowerCase() && getMovFecha(m).startsWith(ym))
+            .reduce((a, m) => a + Number(m.monto || 0), 0);
+          if (b.tipo === "Egreso") { sumPlanEgr += plan; sumRealEgr += real; }
+          const pct = plan > 0 ? Math.round((real / plan) * 100) : 0;
+          const diff = plan - real;
+          const barColor = b.tipo === "Ingreso"
+            ? (pct >= 100 ? "var(--ok)" : pct >= 70 ? "var(--accent)" : "var(--warn)")
+            : (pct > 100 ? "var(--danger)" : pct >= 80 ? "var(--warn)" : "var(--ok)");
+
+          return `
+            <tr>
+              <td>
+                <span class="mini-tag ${b.tipo === 'Ingreso' ? 'ok' : 'danger'}">${ERP.esc(b.tipo)}</span>
+                <div style="margin-top:3px;"><strong>${ERP.esc(b.categoria)}</strong></div>
+              </td>
+              <td class="mono" style="font-size:12px;color:var(--text-muted);">${b.mes ? ERP.esc(b.mes) : "Todos los meses"}</td>
+              <td class="mono" style="text-align:right;">${ERP.formatCLP(plan)}</td>
+              <td class="mono" style="text-align:right;"><strong>${ERP.formatCLP(real)}</strong></td>
+              <td>
+                <div class="prog-wrap">
+                  <div class="mono" style="font-size:11px;color:${barColor};font-weight:700;">${pct}%</div>
+                  <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, pct)}%;background:${barColor};"></div></div>
+                </div>
+              </td>
+              <td class="mono" style="text-align:right;font-weight:700;color:${b.tipo === 'Egreso' ? (diff >= 0 ? 'var(--ok)' : 'var(--danger)') : (diff <= 0 ? 'var(--ok)' : 'var(--warn)')};">
+                ${diff >= 0 ? ERP.formatCLP(diff) : "-" + ERP.formatCLP(Math.abs(diff))}
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="btn btn-sm" data-bud-act="edit" data-id="${b.id}">Editar</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-bud-act="del" data-id="${b.id}">&times;</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        const diffTot = sumPlanEgr - sumRealEgr;
+        const pctTot = sumPlanEgr > 0 ? Math.round((sumRealEgr / sumPlanEgr) * 100) : 0;
+        document.getElementById("budSumPlan").textContent = ERP.formatCLP(sumPlanEgr);
+        document.getElementById("budSumReal").textContent = ERP.formatCLP(sumRealEgr);
+        const dEl = document.getElementById("budSumDiff");
+        dEl.textContent = ERP.formatCLP(diffTot);
+        dEl.style.color = diffTot >= 0 ? "var(--ok)" : "var(--danger)";
+        document.getElementById("budPctTag").textContent = `${pctTot}% ejecutado`;
+      }
+
+      function renderRecurrentes() {
+        const tbody = document.getElementById("tbodyRecur");
+        if (!recurrentes.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:22px;">Aún no tienes plantillas recurrentes (arriendos, internet, sueldos base, etc.).</td></tr>`;
+          return;
+        }
+        const curYm = currentMonthISO();
+        tbody.innerHTML = recurrentes.map(r => {
+          const genThisMonth = r.ultimoMesGenerado === curYm;
+          return `
+            <tr>
+              <td>
+                <span class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(r.codigo)}</span>
+                <div><strong>${ERP.esc(r.descripcion)}</strong></div>
+              </td>
+              <td>
+                <span class="badge ${r.tipo === 'Ingreso' ? 'badge-ok' : 'badge-danger'}">${ERP.esc(r.tipo)}</span>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${ERP.esc(r.categoria)}</div>
+              </td>
+              <td style="font-size:12px;">
+                <div>${ERP.esc(r.contraparte || "-")}</div>
+                <div style="color:var(--text-muted);font-size:11px;">${ERP.esc(r.cuenta || "Cuenta Principal")}</div>
+              </td>
+              <td class="mono">Día ${Number(r.diaVencimiento || 5)}</td>
+              <td class="mono" style="text-align:right;"><strong>${ERP.formatCLP(r.monto)}</strong></td>
+              <td class="mono" style="font-size:11.5px;color:${genThisMonth ? 'var(--ok)' : 'var(--text-muted)'};">${ERP.esc(r.ultimoMesGenerado || "Nunca")}</td>
+              <td>${r.activo === false ? `<span class="badge badge-warn">Pausada</span>` : genThisMonth ? `<span class="badge badge-ok">Generada</span>` : `<span class="badge badge-info">Lista</span>`}</td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="btn btn-sm btn-ok" data-rec-act="gen" data-id="${r.id}" title="Generar asiento ahora">Generar</button>
+                  <button type="button" class="btn btn-sm" data-rec-act="edit" data-id="${r.id}">Editar</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-rec-act="del" data-id="${r.id}">&times;</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // --- RENDER TAB 6: TESORERÍA Y PATRIMONIO ---
+      function renderTesoreria() {
+        const accs = getAccountBalancesSummary();
+        document.getElementById("accountsGrid").innerHTML = accs.map(a => `
+          <article class="acc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="mini-tag">${ERP.esc(a.tipo)}</span>
+              ${a.numero ? `<span class="mono" style="font-size:11px;color:var(--text-muted);">${ERP.esc(a.numero)}</span>` : ""}
+            </div>
+            <div>
+              <strong style="font-size:15px;">${ERP.esc(a.nombre)}</strong>
+              <div style="font-size:11.5px;color:var(--text-muted);">${ERP.esc(a.banco || "Cuenta Interna")} · ${a.movCount} movs</div>
+            </div>
+            <div class="acc-balance" style="color:${a.saldo >= 0 ? 'var(--ok)' : 'var(--danger)'};">${ERP.formatCLP(a.saldo)}</div>
+            <div class="acc-meta">
+              <div><span>Ingresos</span><strong style="color:var(--ok);">+${ERP.formatCLP(a.ing)}</strong></div>
+              <div><span>Egresos</span><strong style="color:var(--danger);">-${ERP.formatCLP(a.egr)}</strong></div>
+              <div><span>Saldo Inicial</span><strong>${ERP.formatCLP(a.saldoIni)}</strong></div>
+              <div><span>Conciliado</span><strong style="color:var(--accent);">${ERP.formatCLP(a.saldoConc)}</strong></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-info" data-acc-act="transfer" data-name="${ERP.esc(a.nombre)}">&#8644; Transferir</button>
+              ${a.id ? `
+                <div style="display:flex;gap:5px;">
+                  <button type="button" class="btn btn-sm" data-acc-act="edit" data-id="${a.id}">Editar</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-acc-act="del" data-id="${a.id}">&times;</button>
+                </div>
+              ` : `<button type="button" class="btn btn-sm" data-acc-act="register" data-name="${ERP.esc(a.nombre)}">Configurar</button>`}
+            </div>
+          </article>
+        `).join("");
+
+        // Posición Patrimonial Operativa
+        const cajaTot = accs.reduce((a, c) => a + c.saldo, 0);
+        const cxcTot = facturasSD.filter(f => f.estado === "Facturada").reduce((a, f) => a + getDocBalanceSD(f), 0);
+        const cxpTot = comprasMM.filter(c => c.estado === "Pendiente" || c.estado === "Parcial").reduce((a, c) => a + getOCPendingAmount(c), 0);
+        const bodegaVal = materialesMM.reduce((a, m) => a + (Number(m.stock || 0) * Number(m.costo || 0)), 0);
+        const toolsVal = herramientasCS.filter(h => h.estado !== "Devuelta").reduce((a, h) => a + (Number(h.cantidad || 1) * Number(h.valorUnit || 0)), 0);
+        const patrimonio = cajaTot + cxcTot - cxpTot + bodegaVal + toolsVal;
+
+        document.getElementById("patrimonioGrid").innerHTML = `
+          <div class="card"><div class="kpi-label">Caja y Bancos (FI)</div><div class="kpi-value" style="font-size:21px;color:${cajaTot >= 0 ? 'var(--ok)' : 'var(--danger)'};">${ERP.formatCLP(cajaTot)}</div><div class="kpi-meta">${accs.length} cuenta(s)</div></div>
+          <div class="card"><div class="kpi-label">CxC − CxP (SD / MM)</div><div class="kpi-value" style="font-size:21px;color:var(--accent);">${ERP.formatCLP(cxcTot - cxpTot)}</div><div class="kpi-meta">+${ERP.formatCLP(cxcTot)} / −${ERP.formatCLP(cxpTot)}</div></div>
+          <div class="card"><div class="kpi-label">Activos Bodega + Herram.</div><div class="kpi-value" style="font-size:21px;">${ERP.formatCLP(bodegaVal + toolsVal)}</div><div class="kpi-meta">MM ${ERP.formatCLP(bodegaVal)} · CS ${ERP.formatCLP(toolsVal)}</div></div>
+          <div class="card" style="border-color:var(--border-bright);"><div class="kpi-label">Patrimonio Operativo Est.</div><div class="kpi-value" style="font-size:22px;color:${patrimonio >= 0 ? 'var(--ok)' : 'var(--danger)'};">${ERP.formatCLP(patrimonio)}</div><div class="kpi-meta">Activos líquidos + Inventarios − Deudas OC</div></div>
+        `;
+      }
+
+      // --- MODAL 1: CREAR / EDITAR ASIENTO (FI01) ---
+      function updateMovTaxPreview() {
+        const monto = Number(document.getElementById("movMonto").value) || 0;
+        const conIVA = document.getElementById("movConIVA").checked;
+        const calc = computeNetoIVA(monto, conIVA);
+        document.getElementById("movPrevNeto").textContent = ERP.formatCLP(calc.neto);
+        document.getElementById("movPrevIVA").textContent = ERP.formatCLP(calc.iva);
+        document.getElementById("movPrevTotal").textContent = ERP.formatCLP(calc.total);
+      }
+      document.getElementById("movMonto").addEventListener("input", updateMovTaxPreview);
+      document.getElementById("movConIVA").addEventListener("change", updateMovTaxPreview);
+      document.getElementById("movTipoDoc").addEventListener("change", (e) => {
+        const td = e.target.value;
+        document.getElementById("movConIVA").checked = (td === "Factura Electrónica" || td === "Boleta Electrónica");
+        updateMovTaxPreview();
+      });
+
+      function openMovModal(m = null, prefill = null, isDup = false) {
+        const src = m || prefill;
+        document.getElementById("modalMovTitle").textContent = (m && !isDup) ? `Editar Asiento ${m.codigo}` : "Nuevo Asiento Financiero (FI01)";
+        document.getElementById("movId").value = (m && !isDup) ? m.id : "";
+        document.getElementById("movCodigo").value = (m && !isDup) ? m.codigo : (prefill?.codigo || `MOV-${501 + movimientos.length}`);
+        document.getElementById("movFecha").value = (m && !isDup) ? getMovFecha(m) : todayISO();
+        document.getElementById("movTipo").value = src?.tipo || "Egreso";
+        document.getElementById("movCategoria").value = src?.categoria || (src?.tipo === "Ingreso" ? "Otros Ingresos" : "Gastos Operacionales");
+        document.getElementById("movTipoDoc").value = src?.tipoDoc || "Factura Electrónica";
+        document.getElementById("movNroDoc").value = (m && !isDup) ? (m.nroDoc || "") : "";
+        document.getElementById("movContraparte").value = src?.contraparte || "";
+        document.getElementById("movRut").value = src?.rutContraparte || "";
+        document.getElementById("movMonto").value = src?.monto ? Number(src.monto) : "";
+        document.getElementById("movEstado").value = src?.estado || "Pagado";
+        document.getElementById("movConIVA").checked = src?.conIVA !== undefined ? Boolean(src.conIVA) : (src?.tipoDoc === "Factura Electrónica");
+        document.getElementById("movConciliado").checked = (m && !isDup) ? Boolean(m.conciliado) : false;
+        document.getElementById("movMedio").value = src?.medioPago || "Transferencia";
+        document.getElementById("movCuenta").value = src?.cuenta || (cuentas[0]?.nombre || "Cuenta Principal");
+        document.getElementById("movCentro").value = src?.centroCosto || "Operaciones";
+        document.getElementById("movDescripcion").value = src?.descripcion || "";
+        document.getElementById("movRefOrigen").value = src?.refOrigen || "";
+        document.getElementById("movNotas").value = src?.notas || "";
+        updateMovImgPreview((m && !isDup) ? (m.comprobante || "") : "");
+        refreshRutFeedback();
+        updateMovTaxPreview();
+        openModal("modalMov");
+      }
+
+      document.getElementById("btnNewMov").addEventListener("click", () => openMovModal());
+
+      document.getElementById("formMov").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitMov");
+        const id = document.getElementById("movId").value;
+        const monto = Number(document.getElementById("movMonto").value) || 0;
+        const conIVA = document.getElementById("movConIVA").checked;
+        const calc = computeNetoIVA(monto, conIVA);
+        const rawRut = document.getElementById("movRut").value.trim();
+
+        const payload = {
+          codigo: document.getElementById("movCodigo").value.trim().toUpperCase(),
+          fecha: document.getElementById("movFecha").value,
+          tipo: document.getElementById("movTipo").value,
+          categoria: document.getElementById("movCategoria").value.trim() || "General",
+          tipoDoc: document.getElementById("movTipoDoc").value,
+          nroDoc: document.getElementById("movNroDoc").value.trim().toUpperCase(),
+          contraparte: document.getElementById("movContraparte").value.trim(),
+          rutContraparte: rawRut ? formatRut(rawRut) : "",
+          monto: calc.total,
+          neto: calc.neto,
+          iva: calc.iva,
+          conIVA,
+          estado: document.getElementById("movEstado").value,
+          conciliado: document.getElementById("movConciliado").checked,
+          medioPago: document.getElementById("movMedio").value,
+          cuenta: document.getElementById("movCuenta").value.trim() || "Cuenta Principal",
+          centroCosto: document.getElementById("movCentro").value.trim() || "Operaciones",
+          descripcion: document.getElementById("movDescripcion").value.trim(),
+          refOrigen: document.getElementById("movRefOrigen").value.trim().toUpperCase(),
+          notas: document.getElementById("movNotas").value.trim(),
+          comprobante: currentMovImageWebP,
+          excluirResultado: (document.getElementById("movCategoria").value.trim().toLowerCase() === "transferencia interna")
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("fi_movimientos", id, payload);
+            ERP.toast(`Asiento ${payload.codigo} actualizado`);
+          } else {
+            await ERP.add("fi_movimientos", payload, `${payload.tipo} ${payload.codigo}: ${ERP.formatCLP(payload.monto)} (${payload.categoria})`);
+            ERP.toast(`Asiento ${payload.codigo} contabilizado`);
+          }
+          closeModal("modalMov");
+        } catch (err) {
+          alert("Error al guardar asiento:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- VISOR DE COMPROBANTE + VOUCHER PDF ---
+      function openMovDetailModal(m) {
+        currentDetailMov = m;
+        const tax = getMovTaxParts(m);
+        document.getElementById("movDetTitle").textContent = `${m.codigo} · ${m.descripcion}`;
+        document.getElementById("movDetBadges").innerHTML = `
+          <span class="badge ${isTransfer(m) ? 'badge-info' : m.tipo === 'Ingreso' ? 'badge-ok' : 'badge-danger'}">${ERP.esc(isTransfer(m) ? "Transf. Interna" : m.tipo)}</span>
+          <span class="badge ${m.conciliado ? 'badge-ok' : 'badge-warn'}">${m.conciliado ? "Conciliado" : "Sin conciliar"}</span>
+          <span class="mini-tag">${ERP.esc(getMovEstado(m))}</span>
+          ${m.refOrigen ? `<span class="mini-tag">Ref: ${ERP.esc(m.refOrigen)}</span>` : ""}
+        `;
+        document.getElementById("movDetSpecs").innerHTML = `
+          <div class="spec-item"><span>Fecha / Documento</span><strong class="mono">${ERP.esc(getMovFecha(m))} · ${ERP.esc(m.tipoDoc || "-")} ${ERP.esc(m.nroDoc || "")}</strong></div>
+          <div class="spec-item"><span>Categoría</span><strong>${ERP.esc(m.categoria || "General")}</strong></div>
+          <div class="spec-item"><span>Contraparte / RUT</span><strong>${ERP.esc(m.contraparte || "-")} ${m.rutContraparte ? "(" + ERP.esc(m.rutContraparte) + ")" : ""}</strong></div>
+          <div class="spec-item"><span>Cuenta / Medio / C. Costo</span><strong>${ERP.esc(getMovAccount(m))} · ${ERP.esc(m.medioPago || "-")} · ${ERP.esc(m.centroCosto || "-")}</strong></div>
+        `;
+        document.getElementById("movDetTotals").innerHTML = `
+          <div><span>Neto</span><strong>${ERP.formatCLP(tax.neto)}</strong></div>
+          <div><span>IVA (19%)</span><strong style="color:var(--text-muted);">${tax.conIVA ? ERP.formatCLP(tax.iva) : "Exento / N/A"}</strong></div>
+          <div><span>Total Bruto</span><strong style="color:${m.tipo === 'Ingreso' ? 'var(--ok)' : 'var(--danger)'};">${ERP.formatCLP(tax.total)}</strong></div>
+        `;
+
+        const nw = document.getElementById("movDetNotesWrap");
+        if (m.notas) { nw.style.display = "block"; nw.textContent = m.notas; } else nw.style.display = "none";
+
+        const iw = document.getElementById("movDetImgWrap");
+        if (m.comprobante) { iw.style.display = "block"; document.getElementById("movDetImg").src = m.comprobante; }
+        else iw.style.display = "none";
+
+        document.getElementById("btnMovDetToggleConc").textContent = m.conciliado ? "Quitar Conciliación" : "Marcar Conciliado";
+        openModal("modalMovDetail");
+      }
+
+      document.getElementById("btnMovDetEdit").addEventListener("click", () => { if (currentDetailMov) { closeModal("modalMovDetail"); openMovModal(currentDetailMov); } });
+      document.getElementById("btnMovDetDup").addEventListener("click", () => { if (currentDetailMov) { closeModal("modalMovDetail"); openMovModal(currentDetailMov, null, true); } });
+      document.getElementById("btnMovDetPDF").addEventListener("click", () => { if (currentDetailMov) printVoucherPDF(currentDetailMov); });
+      document.getElementById("btnMovDetToggleConc").addEventListener("click", async () => {
+        if (!currentDetailMov) return;
+        const next = !currentDetailMov.conciliado;
+        await ERP.update("fi_movimientos", currentDetailMov.id, { conciliado: next });
+        currentDetailMov.conciliado = next;
+        openMovDetailModal(currentDetailMov);
+        ERP.toast(next ? "Asiento marcado como conciliado" : "Conciliación removida");
+      });
+
+      function printVoucherPDF(m) {
+        const tax = getMovTaxParts(m);
+        const win = window.open("", "_blank", "width=820,height=720");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para imprimir el voucher");
+        win.document.write(`
+          <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Voucher ${ERP.esc(m.codigo)} · NEXUS ERP</title>
+          <style>
+            body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 32px; font-size: 13px; }
+            .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 18px; }
+            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 18px; }
+            .tot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+            .tbox { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center; }
+            .tbox span { font-size: 10.5px; text-transform: uppercase; color: #64748b; display: block; }
+            .tbox strong { font-size: 17px; }
+            img.rec { max-width: 100%; max-height: 360px; object-fit: contain; border: 1px solid #cbd5e1; border-radius: 8px; display: block; margin: 14px auto; }
+            .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 52px; text-align: center; }
+            .sig-line { border-top: 1px solid #334155; padding-top: 7px; font-size: 12px; }
+            .no-print { text-align: right; margin-bottom: 14px; }
+            .btn { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+            @media print { .no-print { display: none; } body { margin: 14px; } }
+          </style></head><body>
+          <div class="no-print"><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+          <div class="head">
+            <div><h2 style="margin:0;">COMPROBANTE DE ${ERP.esc(m.tipo.toUpperCase())}</h2><div style="color:#475569;">NEXUS ERP · Contabilidad y Tesorería (FI)</div></div>
+            <div style="text-align:right;"><h2 style="margin:0;color:#0284c7;">${ERP.esc(m.codigo)}</h2><div>Fecha: <strong>${ERP.esc(getMovFecha(m))}</strong></div></div>
+          </div>
+          <div class="grid">
+            <div><strong>Glosa:</strong> ${ERP.esc(m.descripcion)}</div>
+            <div><strong>Categoría:</strong> ${ERP.esc(m.categoria || "General")}</div>
+            <div><strong>Contraparte:</strong> ${ERP.esc(m.contraparte || "-")} ${m.rutContraparte ? "(" + ERP.esc(m.rutContraparte) + ")" : ""}</div>
+            <div><strong>Documento:</strong> ${ERP.esc(m.tipoDoc || "-")} ${ERP.esc(m.nroDoc || "")}</div>
+            <div><strong>Cuenta / Medio:</strong> ${ERP.esc(getMovAccount(m))} · ${ERP.esc(m.medioPago || "-")}</div>
+            <div><strong>Centro de Costo:</strong> ${ERP.esc(m.centroCosto || "Operaciones")}</div>
+            <div><strong>Estado:</strong> ${ERP.esc(getMovEstado(m))} · ${m.conciliado ? "Conciliado" : "Sin conciliar"}</div>
+            <div><strong>Referencia ERP:</strong> ${ERP.esc(m.refOrigen || "-")}</div>
+          </div>
+          <div class="tot">
+            <div class="tbox"><span>Neto</span><strong>${ERP.formatCLP(tax.neto)}</strong></div>
+            <div class="tbox"><span>IVA (19%)</span><strong>${tax.conIVA ? ERP.formatCLP(tax.iva) : "N/A"}</strong></div>
+            <div class="tbox"><span>Total Bruto</span><strong style="color:#0284c7;">${ERP.formatCLP(tax.total)}</strong></div>
+          </div>
+          ${m.notas ? `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;margin-bottom:14px;"><strong>Notas:</strong> ${ERP.esc(m.notas)}</div>` : ""}
+          ${m.comprobante ? `<div><strong>Respaldo Adjunto:</strong><img class="rec" src="${m.comprobante}" /></div>` : ""}
+          <div class="sigs"><div class="sig-line"><strong>Elaborado / Contabilizado por</strong></div><div class="sig-line"><strong>Aprobado / V°B° Gerencia</strong></div></div>
+          </body></html>
+        `);
+        win.document.close();
+      }
+
+      // --- Acciones Tabla Libro + Checkboxes Bulk ---
+      document.getElementById("chkAllFI").addEventListener("change", (e) => {
+        const filtered = getFilteredMovimientos();
+        if (e.target.checked) filtered.forEach(m => selectedIds.add(m.id));
+        else filtered.forEach(m => selectedIds.delete(m.id));
+        renderKPIsAndLibro();
+      });
+
+      document.getElementById("tbodyFI").addEventListener("change", (e) => {
+        const chk = e.target.closest("input[data-sel-id]");
+        if (!chk) return;
+        if (chk.checked) selectedIds.add(chk.dataset.selId);
+        else selectedIds.delete(chk.dataset.selId);
+        updateBulkBar();
+      });
+
+      document.getElementById("tbodyFI").addEventListener("click", async (e) => {
+        const el = e.target.closest("[data-fi-act]");
+        if (!el) return;
+        const mov = movimientos.find(m => String(m.id) === String(el.dataset.id));
+        if (!mov) return;
+        const act = el.dataset.fiAct;
+
+        if (act === "detail") openMovDetailModal(mov);
+        else if (act === "edit") openMovModal(mov);
+        else if (act === "pdf") printVoucherPDF(mov);
+        else if (act === "toggle-conc") {
+          await ERP.update("fi_movimientos", mov.id, { conciliado: !mov.conciliado });
+          ERP.toast(!mov.conciliado ? `${mov.codigo} conciliado` : `${mov.codigo} sin conciliar`);
+        } else if (act === "del") {
+          if (confirm(`¿Eliminar el asiento ${mov.codigo} (${ERP.formatCLP(mov.monto)})?`)) {
+            await ERP.remove("fi_movimientos", mov.id);
+            ERP.toast(`Asiento ${mov.codigo} eliminado`);
+          }
+        }
+      });
+
+      document.getElementById("btnBulkClear").addEventListener("click", () => {
+        selectedIds.clear();
+        document.getElementById("chkAllFI").checked = false;
+        renderKPIsAndLibro();
+      });
+      document.getElementById("btnBulkConc").addEventListener("click", async () => {
+        if (!selectedIds.size) return;
+        for (const id of selectedIds) await ERP.update("fi_movimientos", id, { conciliado: true });
+        ERP.toast(`${selectedIds.size} movimiento(s) conciliados`);
+        selectedIds.clear();
+        document.getElementById("chkAllFI").checked = false;
+      });
+      document.getElementById("btnBulkPaid").addEventListener("click", async () => {
+        if (!selectedIds.size) return;
+        for (const id of selectedIds) await ERP.update("fi_movimientos", id, { estado: "Pagado" });
+        ERP.toast(`${selectedIds.size} movimiento(s) marcados como Pagados`);
+        selectedIds.clear();
+        document.getElementById("chkAllFI").checked = false;
+      });
+      document.getElementById("btnBulkExport").addEventListener("click", () => {
+        const rows = movimientos.filter(m => selectedIds.has(m.id)).map(formatMovCSVRow);
+        ERP.exportCSV(`NEXUS_Seleccion_FI_${todayISO()}.csv`, rows);
+      });
+
+      // --- COBRO PARCIAL SD DESDE FI ---
+      document.getElementById("tbodyCxC").addEventListener("click", (e) => {
+        const waBtn = e.target.closest("button[data-wa-sd]");
+        if (waBtn) {
+          const doc = facturasSD.find(f => String(f.id) === String(waBtn.dataset.waSd));
+          if (!doc) return;
+          const cli = clientesSD.find(c => String(c.id) === String(doc.clienteId) || (c.nombre || "").toLowerCase() === (doc.cliente || "").toLowerCase());
+          const saldo = getDocBalanceSD(doc);
+          const msg = [
+            `Hola ${cli?.contacto || doc.cliente}, les saludamos desde Administración y Finanzas.`,
+            `Recordatorio de pago pendiente:`,
+            `• *Documento:* ${doc.nroFactura || doc.codigo}`,
+            doc.fechaVencimiento ? `• *Vencimiento:* ${doc.fechaVencimiento}` : "",
+            `• *Saldo Pendiente:* *${ERP.formatCLP(saldo)}*`,
+            `\nAgradecemos enviar comprobante de transferencia al efectuar el pago. ¡Saludos!`
+          ].filter(Boolean).join("\n");
+          openWhatsApp(cli?.telefono || "", msg);
+          return;
+        }
+
+        const btn = e.target.closest("button[data-cobrar-sd]");
+        if (!btn) return;
+        const doc = facturasSD.find(f => String(f.id) === String(btn.dataset.cobrarSd));
+        if (!doc) return;
+        const total = Number(doc.total || 0);
+        const pagado = getDocPaidSD(doc);
+        const saldo = Math.max(0, total - pagado);
+        if (saldo <= 0) return ERP.toast("Factura ya saldada");
+
+        document.getElementById("cobroSDId").value = doc.id;
+        document.getElementById("cobroSDTitle").textContent = `Registrar Cobro · ${doc.nroFactura || doc.codigo}`;
+        document.getElementById("cobroSDSummary").innerHTML = `
+          <strong>${ERP.esc(doc.cliente)}</strong> (${ERP.esc(doc.nroFactura || doc.codigo)})<br/>
+          Total: <strong class="mono">${ERP.formatCLP(total)}</strong> · Abonado: <strong class="mono" style="color:var(--ok);">${ERP.formatCLP(pagado)}</strong> · Saldo: <strong class="mono" style="color:var(--warn);">${ERP.formatCLP(saldo)}</strong>
+        `;
+        const mInp = document.getElementById("cobroSDMonto");
+        mInp.max = String(saldo);
+        mInp.value = saldo;
+        document.getElementById("cobroSDFecha").value = todayISO();
+        document.getElementById("cobroSDCuenta").value = cuentas[0]?.nombre || "Cuenta Principal";
+        document.getElementById("cobroSDRef").value = "";
+
+        const prevWrap = document.getElementById("cobroSDPrevWrap");
+        const prevList = document.getElementById("cobroSDPrevList");
+        if (Array.isArray(doc.pagos) && doc.pagos.length) {
+          prevWrap.style.display = "flex";
+          prevList.innerHTML = doc.pagos.map(p => `<div class="history-row"><div><strong class="mono" style="color:var(--ok);">+${ERP.formatCLP(p.monto)}</strong> · ${ERP.esc(p.medioPago || "Transferencia")}</div><span class="mono" style="color:var(--text-muted);">${ERP.esc(p.fecha)}</span></div>`).join("");
+        } else prevWrap.style.display = "none";
+
+        openModal("modalCobroSD");
+      });
+
+      document.getElementById("formCobroSD").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitCobroSD");
+        const doc = facturasSD.find(f => String(f.id) === String(document.getElementById("cobroSDId").value));
+        if (!doc) return;
+
+        const total = Number(doc.total || 0);
+        const pagadoPrev = getDocPaidSD(doc);
+        const saldo = Math.max(0, total - pagadoPrev);
+        const monto = Number(document.getElementById("cobroSDMonto").value) || 0;
+        if (monto <= 0 || monto > saldo) return ERP.toast(`Monto inválido (máx. ${ERP.formatCLP(saldo)})`);
+
+        const fecha = document.getElementById("cobroSDFecha").value || todayISO();
+        const medioPago = document.getElementById("cobroSDMedio").value;
+        const cuenta = document.getElementById("cobroSDCuenta").value.trim() || "Cuenta Principal";
+        const ref = document.getElementById("cobroSDRef").value.trim().toUpperCase();
+        const nroFac = doc.nroFactura || doc.codigo;
+
+        const pagosArr = Array.isArray(doc.pagos) ? [...doc.pagos] : [];
+        const nroAbono = pagosArr.length + 1;
+        pagosArr.unshift({ fecha, monto, medioPago, ref });
+        const nuevoPagado = pagadoPrev + monto;
+        const isComplete = nuevoPagado >= total;
+        const exenta = doc.conIVA === false || (doc.tipoDoc || "").includes("Exenta");
+        const calc = computeNetoIVA(monto, !exenta);
+
+        try {
+          btn.disabled = true;
+          await ERP.add("fi_movimientos", {
+            codigo: `ING-${nroFac}${isComplete && nroAbono === 1 ? "" : "-A" + nroAbono}`,
+            tipo: "Ingreso",
+            categoria: "Facturación SD",
+            tipoDoc: doc.tipoDoc || "Factura Electrónica",
+            nroDoc: nroFac,
+            contraparte: doc.cliente || "",
+            rutContraparte: doc.rutCliente || "",
+            descripcion: `${isComplete ? "Cobro" : "Abono #" + nroAbono} ${nroFac} (${doc.codigo}) · ${doc.cliente}${ref ? " · Ref " + ref : ""}`,
+            monto: calc.total,
+            neto: calc.neto,
+            iva: calc.iva,
+            conIVA: !exenta,
+            fecha,
+            estado: "Pagado",
+            conciliado: true,
+            medioPago,
+            cuenta,
+            centroCosto: "Ventas SD",
+            refOrigen: nroFac
+          }, `Cobro registrado desde FI por ${nroFac} (${ERP.formatCLP(monto)})`);
+
+          await ERP.update("sd_cotizaciones", doc.id, {
+            montoPagado: nuevoPagado,
+            pagos: pagosArr,
+            estado: isComplete ? "Pagada" : "Facturada",
+            fechaPago: isComplete ? fecha : (doc.fechaPago || ""),
+            contabilizadaFI: isComplete
+          });
+
+          ERP.toast(isComplete ? `Factura ${nroFac} cobrada al 100% y cerrada en SD` : `Abono de ${ERP.formatCLP(monto)} contabilizado`);
+          closeModal("modalCobroSD");
+        } catch (err) {
+          alert("Error registrando cobro:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Pagar anticipo / saldo OC MM desde FI
+      document.getElementById("tbodyCxP").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-pagar-oc]");
+        if (!btn) return;
+        const oc = comprasMM.find(c => String(c.id) === String(btn.dataset.pagarOc));
+        if (!oc) return;
+        const pend = getOCPendingAmount(oc);
+        openMovModal(null, {
+          codigo: `PAG-${oc.codigo}`,
+          tipo: "Egreso",
+          categoria: "Compra MM",
+          tipoDoc: "Factura Electrónica",
+          contraparte: oc.proveedor || "",
+          monto: pend,
+          conIVA: true,
+          centroCosto: "Bodega MM",
+          refOrigen: oc.codigo,
+          descripcion: `Pago / Anticipo ${oc.codigo} · ${oc.materialNombre} (${oc.proveedor})`
+        });
+      });
+
+      // --- CONTROLES TRIBUTARIO (F29) ---
+      ["taxMonthInput", "taxSourceSelect", "taxRemAnt", "taxPpmRate", "taxHonorarios", "taxOtrosImp"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => { saveTaxPrefs(); renderTributario(); });
+        document.getElementById(id).addEventListener("change", () => { if (id === "taxMonthInput") loadTaxPrefs(); saveTaxPrefs(); renderTributario(); });
+      });
+
+      document.getElementById("btnPostF29").addEventListener("click", async () => {
+        const s = window._lastTaxSummary;
+        if (!s || s.totalF29 <= 0) return ERP.toast("El monto total estimado F29 es $0");
+        if (!confirm(`¿Registrar un Egreso en Libro FI por ${ERP.formatCLP(s.totalF29)} correspondiente al F29 estimado del periodo ${s.ym}?`)) return;
+        await ERP.add("fi_movimientos", {
+          codigo: `F29-${s.ym.replace("-", "")}`,
+          tipo: "Egreso",
+          categoria: "Impuestos / IVA",
+          tipoDoc: "Comprobante Interno",
+          nroDoc: `F29-${s.ym}`,
+          contraparte: "Tesorería General de la República (SII)",
+          descripcion: `Pago F29 ${s.ym} (IVA ${ERP.formatCLP(s.ivaAPagar)} + PPM ${ERP.formatCLP(s.ppmMonto)} + Ret. ${ERP.formatCLP(s.honorarios + s.otrosImp)})`,
+          monto: s.totalF29,
+          neto: s.totalF29,
+          iva: 0,
+          conIVA: false,
+          fecha: todayISO(),
+          estado: "Pagado",
+          conciliado: false,
+          medioPago: "Transferencia",
+          cuenta: cuentas[0]?.nombre || "Cuenta Principal",
+          centroCosto: "Administración"
+        }, `Pago F29 ${s.ym} contabilizado (${ERP.formatCLP(s.totalF29)})`);
+        ERP.toast(`Pago F29 ${s.ym} contabilizado en Libro Diario`);
+      });
+
+      document.getElementById("btnExportTaxCSV").addEventListener("click", () => {
+        const s = window._lastTaxSummary;
+        if (!s) return;
+        const rows = [
+          ...s.ventasRows.map(v => ({ Libro: "VENTA", Periodo: s.ym, Documento: v.doc, Fecha: v.fecha, Contraparte: v.nombre, Neto: v.neto, IVA: v.iva, Total: v.neto + v.iva })),
+          ...s.comprasRows.map(c => ({ Libro: "COMPRA", Periodo: s.ym, Documento: c.doc, Fecha: c.fecha, Contraparte: c.nombre, Neto: c.neto, IVA: c.iva, Total: c.neto + c.iva }))
+        ];
+        ERP.exportCSV(`NEXUS_RCV_Estimado_${s.ym}.csv`, rows);
+      });
+
+      document.getElementById("btnPrintF29").addEventListener("click", () => {
+        const s = window._lastTaxSummary;
+        if (!s) return;
+        const win = window.open("", "_blank", "width=860,height=720");
+        if (!win) return ERP.toast("Permite ventanas emergentes para generar el PDF");
+        win.document.write(`
+          <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Resumen F29 ${s.ym}</title>
+          <style>body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:30px;font-size:12.5px} .head{display:flex;justify-content:space-between;border-bottom:2px solid #0284c7;padding-bottom:10px;margin-bottom:16px} .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px} .kb{border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc} .kb span{display:block;font-size:10px;text-transform:uppercase;color:#64748b} .kb strong{font-size:16px} table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:11.5px} th,td{border-bottom:1px solid #cbd5e1;padding:6px;text-align:left} th{background:#f1f5f9} .note{font-size:11px;color:#92400e;background:#fffbeb;padding:8px 12px;border-left:3px solid #f59e0b;margin-bottom:14px} .no-print{text-align:right;margin-bottom:10px} @media print{.no-print{display:none}}</style>
+          </head><body>
+          <div class="no-print"><button onclick="window.print()" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;">Imprimir / PDF</button></div>
+          <div class="head"><div><h2 style="margin:0;">RESUMEN TRIBUTARIO ESTIMADO (F29)</h2><div>NEXUS ERP · Periodo ${ERP.esc(s.ym)}</div></div><div style="text-align:right;">Emitido: ${new Date().toLocaleDateString("es-CL")}</div></div>
+          <div class="note">Documento referencial de gestión interna. Confirmar montos definitivos con RCV SII y contador antes de declarar.</div>
+          <div class="kpis">
+            <div class="kb"><span>Débito Fiscal</span><strong>${ERP.formatCLP(s.debito)}</strong></div>
+            <div class="kb"><span>Crédito + Remanente</span><strong>${ERP.formatCLP(s.credito + s.remAnt)}</strong></div>
+            <div class="kb"><span>${s.remanenteSig > 0 ? "Remanente Sig. Mes" : "IVA a Pagar"}</span><strong>${ERP.formatCLP(s.remanenteSig > 0 ? s.remanenteSig : s.ivaAPagar)}</strong></div>
+            <div class="kb"><span>Total Estimado F29</span><strong style="color:#0284c7;">${ERP.formatCLP(s.totalF29)}</strong></div>
+          </div>
+          <h4>Ventas (${s.ventasRows.length})</h4>
+          <table><thead><tr><th>Doc</th><th>Fecha</th><th>Cliente</th><th style="text-align:right;">Neto</th><th style="text-align:right;">IVA</th></tr></thead><tbody>${s.ventasRows.map(v => `<tr><td>${ERP.esc(v.doc)}</td><td>${ERP.esc(v.fecha)}</td><td>${ERP.esc(v.nombre)}</td><td style="text-align:right;">${ERP.formatCLP(v.neto)}</td><td style="text-align:right;">${v.exenta ? 'EXENTO' : ERP.formatCLP(v.iva)}</td></tr>`).join("")}</tbody></table>
+          <h4>Compras / Gastos con IVA (${s.comprasRows.length})</h4>
+          <table><thead><tr><th>Doc</th><th>Fecha</th><th>Proveedor / Glosa</th><th style="text-align:right;">Neto</th><th style="text-align:right;">IVA</th></tr></thead><tbody>${s.comprasRows.map(c => `<tr><td>${ERP.esc(c.doc)}</td><td>${ERP.esc(c.fecha)}</td><td>${ERP.esc(c.nombre)}</td><td style="text-align:right;">${ERP.formatCLP(c.neto)}</td><td style="text-align:right;">${ERP.formatCLP(c.iva)}</td></tr>`).join("")}</tbody></table>
+          <p><strong>PPM (${s.ppmRate}%):</strong> ${ERP.formatCLP(s.ppmMonto)} · <strong>Retenciones Honorarios:</strong> ${ERP.formatCLP(s.honorarios)} · <strong>Imp. Único / Otros:</strong> ${ERP.formatCLP(s.otrosImp)}</p>
+          </body></html>
+        `);
+        win.document.close();
+      });
+
+      // --- PRESUPUESTOS CRUD ---
+      function openBudgetModal(b = null) {
+        document.getElementById("modalBudTitle").textContent = b ? "Editar Presupuesto" : "Nueva Línea de Presupuesto";
+        document.getElementById("budId").value = b ? b.id : "";
+        document.getElementById("budTipo").value = b ? (b.tipo || "Egreso") : "Egreso";
+        document.getElementById("budMes").value = b ? (b.mes || "") : "";
+        document.getElementById("budCategoria").value = b ? (b.categoria || "") : "";
+        document.getElementById("budMonto").value = b ? Number(b.monto || 0) : "";
+        document.getElementById("budNota").value = b ? (b.nota || "") : "";
+        openModal("modalBudget");
+      }
+      document.getElementById("btnNewBudget").addEventListener("click", () => openBudgetModal());
+      document.getElementById("budMonthInput").addEventListener("change", renderBudgets);
+
+      document.getElementById("formBudget").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("budId").value;
+        const payload = {
+          tipo: document.getElementById("budTipo").value,
+          mes: document.getElementById("budMes").value || "",
+          categoria: document.getElementById("budCategoria").value.trim(),
+          monto: Number(document.getElementById("budMonto").value) || 0,
+          nota: document.getElementById("budNota").value.trim()
+        };
+        if (id) await ERP.update("fi_presupuestos", id, payload);
+        else await ERP.add("fi_presupuestos", payload);
+        ERP.toast("Presupuesto guardado");
+        closeModal("modalBudget");
+      });
+
+      document.getElementById("tbodyBudgets").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-bud-act]");
+        if (!btn) return;
+        const b = presupuestos.find(x => String(x.id) === String(btn.dataset.id));
+        if (!b) return;
+        if (btn.dataset.budAct === "edit") openBudgetModal(b);
+        else if (btn.dataset.budAct === "del" && confirm(`¿Eliminar presupuesto de ${b.categoria}?`)) {
+          await ERP.remove("fi_presupuestos", b.id);
+          ERP.toast("Presupuesto eliminado");
+        }
+      });
+
+      // --- RECURRENTES CRUD Y GENERADOR ---
+      function openRecurModal(r = null) {
+        document.getElementById("modalRecTitle").textContent = r ? `Editar ${r.codigo}` : "Nueva Plantilla Recurrente";
+        document.getElementById("recId").value = r ? r.id : "";
+        document.getElementById("recCodigo").value = r ? r.codigo : `REC-${String(recurrentes.length + 1).padStart(2, "0")}`;
+        document.getElementById("recTipo").value = r ? (r.tipo || "Egreso") : "Egreso";
+        document.getElementById("recDescripcion").value = r ? (r.descripcion || "") : "";
+        document.getElementById("recCategoria").value = r ? (r.categoria || "Arriendo / Servicios") : "Arriendo / Servicios";
+        document.getElementById("recContraparte").value = r ? (r.contraparte || "") : "";
+        document.getElementById("recMonto").value = r ? Number(r.monto || 0) : "";
+        document.getElementById("recDia").value = r ? Number(r.diaVencimiento || 5) : 5;
+        document.getElementById("recCuenta").value = r ? (r.cuenta || "Cuenta Principal") : (cuentas[0]?.nombre || "Cuenta Principal");
+        document.getElementById("recCentro").value = r ? (r.centroCosto || "Administración") : "Administración";
+        document.getElementById("recConIVA").checked = r ? Boolean(r.conIVA) : true;
+        document.getElementById("recActivo").checked = r ? r.activo !== false : true;
+        openModal("modalRecur");
+      }
+      document.getElementById("btnNewRecur").addEventListener("click", () => openRecurModal());
+
+      document.getElementById("formRecur").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("recId").value;
+        const payload = {
+          codigo: document.getElementById("recCodigo").value.trim().toUpperCase(),
+          tipo: document.getElementById("recTipo").value,
+          descripcion: document.getElementById("recDescripcion").value.trim(),
+          categoria: document.getElementById("recCategoria").value.trim(),
+          contraparte: document.getElementById("recContraparte").value.trim(),
+          monto: Number(document.getElementById("recMonto").value) || 0,
+          diaVencimiento: Math.min(28, Math.max(1, Number(document.getElementById("recDia").value) || 5)),
+          cuenta: document.getElementById("recCuenta").value.trim() || "Cuenta Principal",
+          centroCosto: document.getElementById("recCentro").value.trim() || "Administración",
+          conIVA: document.getElementById("recConIVA").checked,
+          activo: document.getElementById("recActivo").checked
+        };
+        if (id) await ERP.update("fi_recurrentes", id, payload);
+        else { payload.ultimoMesGenerado = ""; await ERP.add("fi_recurrentes", payload); }
+        ERP.toast("Plantilla recurrente guardada");
+        closeModal("modalRecur");
+      });
+
+      async function generateRecurringEntry(r, targetYm) {
+        const dia = String(Math.min(28, Math.max(1, Number(r.diaVencimiento || 5)))).padStart(2, "0");
+        const fecha = `${targetYm}-${dia}`;
+        const calc = computeNetoIVA(r.monto, Boolean(r.conIVA));
+        await ERP.add("fi_movimientos", {
+          codigo: `${r.codigo}-${targetYm.replace("-", "")}`,
+          fecha,
+          tipo: r.tipo,
+          categoria: r.categoria,
+          tipoDoc: r.conIVA ? "Factura Electrónica" : "Comprobante Interno",
+          contraparte: r.contraparte || "",
+          descripcion: `${r.descripcion} (${targetYm})`,
+          monto: calc.total,
+          neto: calc.neto,
+          iva: calc.iva,
+          conIVA: Boolean(r.conIVA),
+          estado: "Pendiente",
+          conciliado: false,
+          medioPago: "Transferencia",
+          cuenta: r.cuenta || "Cuenta Principal",
+          centroCosto: r.centroCosto || "Administración",
+          refOrigen: r.codigo
+        });
+        await ERP.update("fi_recurrentes", r.id, { ultimoMesGenerado: targetYm });
+      }
+
+      document.getElementById("btnRunRecurMes").addEventListener("click", async () => {
+        const targetYm = document.getElementById("budMonthInput").value || currentMonthISO();
+        const pending = recurrentes.filter(r => r.activo !== false && r.ultimoMesGenerado !== targetYm);
+        if (!pending.length) return ERP.toast(`Todas las plantillas activas ya fueron generadas para ${targetYm}`);
+        if (!confirm(`¿Generar ${pending.length} movimiento(s) recurrentes (como Pendientes) para ${targetYm}?`)) return;
+        for (const r of pending) await generateRecurringEntry(r, targetYm);
+        ERP.toast(`${pending.length} movimiento(s) generados para ${targetYm}`);
+      });
+
+      document.getElementById("tbodyRecur").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-rec-act]");
+        if (!btn) return;
+        const r = recurrentes.find(x => String(x.id) === String(btn.dataset.id));
+        if (!r) return;
+        const act = btn.dataset.recAct;
+        if (act === "edit") openRecurModal(r);
+        else if (act === "del" && confirm(`¿Eliminar plantilla ${r.codigo}?`)) {
+          await ERP.remove("fi_recurrentes", r.id);
+          ERP.toast("Plantilla eliminada");
+        } else if (act === "gen") {
+          const targetYm = document.getElementById("budMonthInput").value || currentMonthISO();
+          if (r.ultimoMesGenerado === targetYm && !confirm(`Ya se generó ${r.codigo} en ${targetYm}. ¿Generar de todas formas?`)) return;
+          await generateRecurringEntry(r, targetYm);
+          ERP.toast(`Asiento ${r.codigo} generado para ${targetYm}`);
+        }
+      });
+
+      // --- TESORERÍA: CUENTAS & TRANSFERENCIAS INTERNAS ---
+      function openAccountModal(a = null, presetName = "") {
+        document.getElementById("modalAccTitle").textContent = a ? `Editar ${a.nombre}` : "Nueva Cuenta / Caja";
+        document.getElementById("accId").value = a ? a.id : "";
+        document.getElementById("accNombre").value = a ? a.nombre : presetName;
+        document.getElementById("accBanco").value = a ? (a.banco || "") : "";
+        document.getElementById("accTipo").value = a ? (a.tipo || "Cuenta Corriente") : "Cuenta Corriente";
+        document.getElementById("accNumero").value = a ? (a.numero || "") : "";
+        document.getElementById("accSaldoIni").value = a ? Number(a.saldoInicial || 0) : 0;
+        openModal("modalCuenta");
+      }
+      document.getElementById("btnNewAccount").addEventListener("click", () => openAccountModal());
+
+      document.getElementById("formCuenta").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("accId").value;
+        const payload = {
+          nombre: document.getElementById("accNombre").value.trim(),
+          banco: document.getElementById("accBanco").value.trim(),
+          tipo: document.getElementById("accTipo").value,
+          numero: document.getElementById("accNumero").value.trim(),
+          saldoInicial: Number(document.getElementById("accSaldoIni").value) || 0
+        };
+        if (id) await ERP.update("fi_cuentas", id, payload);
+        else await ERP.add("fi_cuentas", payload);
+        ERP.toast(`Cuenta ${payload.nombre} guardada`);
+        closeModal("modalCuenta");
+      });
+
+      function openTransferModal(defaultOrigen = "") {
+        document.getElementById("trOrigen").value = defaultOrigen || cuentas[0]?.nombre || "Cuenta Principal";
+        document.getElementById("trDestino").value = cuentas[1]?.nombre || "Caja Chica";
+        document.getElementById("trMonto").value = "";
+        document.getElementById("trFecha").value = todayISO();
+        document.getElementById("trGlosa").value = "Traspaso interno de fondos";
+        openModal("modalTransfer");
+      }
+      document.getElementById("btnNewTransfer").addEventListener("click", () => openTransferModal());
+      document.getElementById("btnNewTransferTes").addEventListener("click", () => openTransferModal());
+
+      document.getElementById("formTransfer").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const origen = document.getElementById("trOrigen").value.trim();
+        const destino = document.getElementById("trDestino").value.trim();
+        const monto = Number(document.getElementById("trMonto").value) || 0;
+        const fecha = document.getElementById("trFecha").value || todayISO();
+        const glosa = document.getElementById("trGlosa").value.trim() || "Traspaso interno";
+        if (!origen || !destino || origen.toLowerCase() === destino.toLowerCase()) {
+          return ERP.toast("Elige cuentas de origen y destino distintas");
+        }
+        const ref = `TRF-${Date.now().toString().slice(-4)}`;
+        await ERP.add("fi_movimientos", {
+          codigo: `${ref}-OUT`, tipo: "Egreso", categoria: "Transferencia Interna", tipoDoc: "Comprobante Interno",
+          descripcion: `${glosa} (Hacia: ${destino})`, monto, neto: monto, iva: 0, conIVA: false,
+          fecha, estado: "Pagado", conciliado: false, medioPago: "Transferencia", cuenta: origen,
+          centroCosto: "Tesorería", refOrigen: ref, excluirResultado: true
+        });
+        await ERP.add("fi_movimientos", {
+          codigo: `${ref}-IN`, tipo: "Ingreso", categoria: "Transferencia Interna", tipoDoc: "Comprobante Interno",
+          descripcion: `${glosa} (Desde: ${origen})`, monto, neto: monto, iva: 0, conIVA: false,
+          fecha, estado: "Pagado", conciliado: false, medioPago: "Transferencia", cuenta: destino,
+          centroCosto: "Tesorería", refOrigen: ref, excluirResultado: true
+        }, `Transferencia interna ${ref}: ${ERP.formatCLP(monto)} (${origen} -> ${destino})`);
+        ERP.toast(`Transferencia ${ref} registrada`);
+        closeModal("modalTransfer");
+      });
+
+      document.getElementById("accountsGrid").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-acc-act]");
+        if (!btn) return;
+        const act = btn.dataset.accAct;
+        if (act === "transfer") openTransferModal(btn.dataset.name);
+        else if (act === "register") openAccountModal(null, btn.dataset.name);
+        else if (act === "edit") {
+          const a = cuentas.find(x => String(x.id) === String(btn.dataset.id));
+          if (a) openAccountModal(a);
+        } else if (act === "del") {
+          const a = cuentas.find(x => String(x.id) === String(btn.dataset.id));
+          if (a && confirm(`¿Eliminar la configuración de cuenta "${a.nombre}"? (Sus movimientos se mantienen)`)) {
+            await ERP.remove("fi_cuentas", a.id);
+            ERP.toast("Cuenta eliminada");
+          }
+        }
+      });
+
+      // --- IMPORTACIÓN MASIVA CSV ---
+      document.getElementById("btnImportFI").addEventListener("click", () => {
+        parsedImportRows = [];
+        document.getElementById("fiImportPreviewBox").style.display = "none";
+        document.getElementById("btnRunFIImport").style.display = "none";
+        openModal("modalImportFI");
+      });
+
+      document.getElementById("btnDownloadFITemplate").addEventListener("click", () => {
+        ERP.exportCSV("Plantilla_Movimientos_FI_NEXUS.csv", [{
+          Fecha: todayISO(),
+          Codigo: "MOV-601",
+          Tipo: "Egreso",
+          Categoria: "Combustible / Viáticos",
+          TipoDoc: "Factura Electrónica",
+          NroDoc: "FAC-1234",
+          Contraparte: "Copec S.A.",
+          RUT: "96.523.700-1",
+          Descripcion: "Carga combustible ruta Valparaíso",
+          MontoBruto: 45000,
+          IncluyeIVA: "SI",
+          MedioPago: "Tarjeta Empresa",
+          Cuenta: "Cuenta Principal",
+          CentroCosto: "Flota / Vehículos",
+          Estado: "Pagado",
+          Conciliado: "NO"
+        }]);
+      });
+
+      document.getElementById("fiCsvFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const text = String(ev.target.result || "").replace(/^\uFEFF/, "");
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) return ERP.toast("Archivo CSV sin filas válidas");
+          const sep = lines[0].includes(";") ? ";" : ",";
+          const splitRow = (line) => line.split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
+          const headers = splitRow(lines[0]).map(h => h.toLowerCase());
+
+          parsedImportRows = lines.slice(1).map((line, idx) => {
+            const cols = splitRow(line);
+            const get = (...names) => {
+              const i = headers.findIndex(h => names.includes(h));
+              return i >= 0 ? (cols[i] || "") : "";
+            };
+            const rawMonto = Number(get("montobruto", "monto", "total").replace(/[^0-9.-]/g, "")) || 0;
+            const tipo = (get("tipo") || (rawMonto < 0 ? "Egreso" : "Ingreso")).toLowerCase().startsWith("i") ? "Ingreso" : "Egreso";
+            const absMonto = Math.abs(rawMonto);
+            const conIVA = ["si", "sí", "1", "true", "yes"].includes(get("incluyeiva", "iva", "coniva").toLowerCase());
+            const calc = computeNetoIVA(absMonto, conIVA);
+            const rawRut = get("rut", "rutcontraparte");
+            return {
+              fecha: get("fecha") || todayISO(),
+              codigo: (get("codigo", "código", "asiento") || `IMP-${Date.now().toString().slice(-4)}-${idx + 1}`).toUpperCase(),
+              tipo,
+              categoria: get("categoria", "categoría") || (tipo === "Ingreso" ? "Otros Ingresos" : "Gastos Operacionales"),
+              tipoDoc: get("tipodoc", "documento") || (conIVA ? "Factura Electrónica" : "Comprobante Interno"),
+              nroDoc: get("nrodoc", "folio").toUpperCase(),
+              contraparte: get("contraparte", "proveedor", "cliente"),
+              rutContraparte: rawRut ? formatRut(rawRut) : "",
+              descripcion: get("descripcion", "descripción", "glosa"),
+              monto: calc.total,
+              neto: calc.neto,
+              iva: calc.iva,
+              conIVA,
+              medioPago: get("mediopago", "medio") || "Transferencia",
+              cuenta: get("cuenta", "caja", "banco") || "Cuenta Principal",
+              centroCosto: get("centrocosto", "centro") || "Operaciones",
+              estado: get("estado") === "Pendiente" ? "Pendiente" : "Pagado",
+              conciliado: ["si", "sí", "1", "true"].includes(get("conciliado").toLowerCase())
+            };
+          }).filter(r => r.descripcion && r.monto > 0);
+
+          const box = document.getElementById("fiImportPreviewBox");
+          box.style.display = "block";
+          box.innerHTML = `<strong style="color:var(--ok);">${parsedImportRows.length} movimiento(s) listos para importar.</strong><br/>` +
+            parsedImportRows.slice(0, 5).map(r => `• <span class="mono">${ERP.esc(r.fecha)}</span> · ${ERP.esc(r.tipo)} ${ERP.formatCLP(r.monto)} · ${ERP.esc(r.descripcion)}`).join("<br/>") +
+            (parsedImportRows.length > 5 ? `<br/><em>...y ${parsedImportRows.length - 5} más</em>` : "");
+          document.getElementById("btnRunFIImport").style.display = parsedImportRows.length ? "inline-flex" : "none";
+        };
+        reader.readAsText(file, "UTF-8");
+        e.target.value = "";
+      });
+
+      document.getElementById("btnRunFIImport").addEventListener("click", async () => {
+        if (!parsedImportRows.length) return;
+        const btn = document.getElementById("btnRunFIImport");
+        try {
+          btn.disabled = true;
+          for (const row of parsedImportRows) await ERP.add("fi_movimientos", row);
+          await ERP.add("erp_audit", { modulo: "FI", refId: "CSV-FI", mensaje: `Importación masiva de ${parsedImportRows.length} movimientos` });
+          ERP.toast(`${parsedImportRows.length} movimiento(s) importados`);
+          closeModal("modalImportFI");
+        } catch (err) {
+          alert("Error en importación:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- REPORTES PDF (FLUJO + ESTADO DE RESULTADOS P&L) ---
+      document.getElementById("btnPrintReport").addEventListener("click", () => {
+        const rows = getFilteredMovimientos();
+        const op = rows.filter(r => !isTransfer(r) && getMovEstado(r) === "Pagado");
+        const ing = op.filter(r => r.tipo === "Ingreso").reduce((a, b) => a + Number(b.monto || 0), 0);
+        const egr = op.filter(r => r.tipo === "Egreso").reduce((a, b) => a + Number(b.monto || 0), 0);
+        const neto = ing - egr;
+        const periodo = document.getElementById("filterFIMes").value || "Histórico Filtrado";
+        const win = window.open("", "_blank", "width=940,height=760");
+        if (!win) return ERP.toast("Permite ventanas emergentes para generar el PDF");
+        win.document.write(`
+          <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Reporte Financiero FI · NEXUS ERP</title>
+          <style>body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:28px;font-size:12px} .head{display:flex;justify-content:space-between;border-bottom:2px solid #0284c7;padding-bottom:10px;margin-bottom:18px} .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px} .kbox{border:1px solid #cbd5e1;border-radius:8px;padding:11px;background:#f8fafc} .kbox span{font-size:10px;text-transform:uppercase;color:#64748b;display:block} .kbox strong{font-size:18px} table{width:100%;border-collapse:collapse;font-size:11px} th,td{border-bottom:1px solid #e2e8f0;padding:7px 5px;text-align:left} th{background:#f1f5f9;font-size:10px;text-transform:uppercase;color:#475569} .ing{color:#059669;font-weight:700} .egr{color:#dc2626;font-weight:700} .no-print{text-align:right;margin-bottom:12px} @media print{.no-print{display:none} body{margin:12px}}</style>
+          </head><body>
+          <div class="no-print"><button onclick="window.print()" style="background:#0284c7;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600;">Imprimir / Guardar PDF</button></div>
+          <div class="head"><div><h2 style="margin:0;">NEXUS ERP · Estado de Flujo de Caja (FI)</h2><div>Periodo: ${ERP.esc(periodo)}</div></div><div style="text-align:right;">Emitido: ${new Date().toLocaleString("es-CL")}<br/>Registros: ${rows.length}</div></div>
+          <div class="kpis">
+            <div class="kbox"><span>Ingresos Operativos</span><strong style="color:#059669;">${ERP.formatCLP(ing)}</strong></div>
+            <div class="kbox"><span>Egresos Operativos</span><strong style="color:#dc2626;">${ERP.formatCLP(egr)}</strong></div>
+            <div class="kbox"><span>Balance Neto</span><strong style="color:${neto >= 0 ? '#0284c7' : '#dc2626'};">${ERP.formatCLP(neto)}</strong></div>
+          </div>
+          <table><thead><tr><th>Fecha</th><th>Asiento</th><th>Tipo</th><th>Categoría</th><th>Contraparte / Glosa</th><th>Cuenta</th><th>Conc.</th><th style="text-align:right;">Monto</th></tr></thead><tbody>
+          ${rows.map(r => `<tr><td>${ERP.esc(getMovFecha(r))}</td><td>${ERP.esc(r.codigo)}</td><td>${ERP.esc(isTransfer(r) ? 'Transf.' : r.tipo)}</td><td>${ERP.esc(r.categoria || '')}</td><td>${ERP.esc((r.contraparte ? r.contraparte + ' · ' : '') + (r.descripcion || ''))}</td><td>${ERP.esc(getMovAccount(r))}</td><td>${r.conciliado ? '✔' : '○'}</td><td style="text-align:right;" class="${r.tipo === 'Ingreso' ? 'ing' : 'egr'}">${r.tipo === 'Ingreso' ? '+' : '-'}${ERP.formatCLP(r.monto)}</td></tr>`).join("")}
+          </tbody></table></body></html>
+        `);
+        win.document.close();
+      });
+
+      document.getElementById("btnPrintPnL").addEventListener("click", () => {
+        const ym = document.getElementById("pnlMonthFilter").value;
+        const p = computePnLData(ym);
+        const pct = (v) => p.totIng > 0 ? `${Math.round((v / p.totIng) * 100)}%` : "-";
+        const win = window.open("", "_blank", "width=820,height=700");
+        if (!win) return ERP.toast("Permite ventanas emergentes para generar el PDF");
+        win.document.write(`
+          <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Estado de Resultados P&L</title>
+          <style>body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:32px;font-size:13px} .head{display:flex;justify-content:space-between;border-bottom:2px solid #0284c7;padding-bottom:10px;margin-bottom:18px} table{width:100%;border-collapse:collapse} td,th{padding:9px 10px;border-bottom:1px solid #cbd5e1;text-align:left} .grp{background:#f1f5f9;font-weight:700;color:#0284c7;text-transform:uppercase;font-size:11px} .sub{background:#e0f2fe;font-weight:700} .tot{background:#dcfce7;font-weight:800;font-size:15px} .r{text-align:right} .no-print{text-align:right;margin-bottom:12px} @media print{.no-print{display:none}}</style>
+          </head><body>
+          <div class="no-print"><button onclick="window.print()" style="background:#0284c7;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;">Imprimir / PDF</button></div>
+          <div class="head"><div><h2 style="margin:0;">ESTADO DE RESULTADOS SIMPLIFICADO (P&amp;L)</h2><div>NEXUS ERP · ${ym ? 'Periodo ' + ym : 'Histórico Completo'}</div></div><div style="text-align:right;">${new Date().toLocaleDateString("es-CL")}</div></div>
+          <table><thead><tr><th>Concepto</th><th class="r">Monto (CLP)</th><th class="r">% Ingresos</th></tr></thead><tbody>
+          <tr class="grp"><td colspan="3">Ingresos Operacionales</td></tr>
+          <tr><td>Facturación SD</td><td class="r">${ERP.formatCLP(p.ingSD)}</td><td class="r">${pct(p.ingSD)}</td></tr>
+          <tr><td>Otros Ingresos / Contratos</td><td class="r">${ERP.formatCLP(p.ingOtros)}</td><td class="r">${pct(p.ingOtros)}</td></tr>
+          <tr class="sub"><td>Total Ingresos</td><td class="r">${ERP.formatCLP(p.totIng)}</td><td class="r">100%</td></tr>
+          <tr class="grp"><td colspan="3">(−) Costos Directos</td></tr>
+          <tr><td>Compras Materiales (MM)</td><td class="r">-${ERP.formatCLP(p.cdMM)}</td><td class="r">${pct(p.cdMM)}</td></tr>
+          <tr><td>Combustible y Viáticos</td><td class="r">-${ERP.formatCLP(p.cdComb)}</td><td class="r">${pct(p.cdComb)}</td></tr>
+          <tr><td>Mantención Vehículos</td><td class="r">-${ERP.formatCLP(p.cdVeh)}</td><td class="r">${pct(p.cdVeh)}</td></tr>
+          <tr><td>Subcontratos / Externos</td><td class="r">-${ERP.formatCLP(p.cdSub)}</td><td class="r">${pct(p.cdSub)}</td></tr>
+          <tr class="sub"><td>= Margen Bruto</td><td class="r">${ERP.formatCLP(p.margenBruto)}</td><td class="r">${pct(p.margenBruto)}</td></tr>
+          <tr class="grp"><td colspan="3">(−) Gastos Administración y Estructura</td></tr>
+          <tr><td>Remuneraciones</td><td class="r">-${ERP.formatCLP(p.gaRem)}</td><td class="r">${pct(p.gaRem)}</td></tr>
+          <tr><td>Arriendo y Servicios</td><td class="r">-${ERP.formatCLP(p.gaArr)}</td><td class="r">${pct(p.gaArr)}</td></tr>
+          <tr><td>Gastos Operacionales</td><td class="r">-${ERP.formatCLP(p.gaOp)}</td><td class="r">${pct(p.gaOp)}</td></tr>
+          <tr><td>Otros Gastos</td><td class="r">-${ERP.formatCLP(p.gaOtros)}</td><td class="r">${pct(p.gaOtros)}</td></tr>
+          <tr class="sub"><td>= Resultado Operacional (EBITDA aprox.)</td><td class="r">${ERP.formatCLP(p.ebitda)}</td><td class="r">${pct(p.ebitda)}</td></tr>
+          <tr class="grp"><td colspan="3">(−) Impuestos y Financiamiento</td></tr>
+          <tr><td>Impuestos / Bancos</td><td class="r">-${ERP.formatCLP(p.impFin)}</td><td class="r">${pct(p.impFin)}</td></tr>
+          <tr class="tot"><td>= RESULTADO NETO</td><td class="r">${ERP.formatCLP(p.resultadoNeto)}</td><td class="r">${pct(p.resultadoNeto)}</td></tr>
+          </tbody></table></body></html>
+        `);
+        win.document.close();
+      });
+
+      // --- Ordenamiento, Filtros y Exportar Excel Dinámico ---
+      document.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          const k = th.dataset.sort;
+          if (sortState.key === k) sortState.dir *= -1;
+          else { sortState.key = k; sortState.dir = 1; }
+          renderKPIsAndLibro();
+        });
+      });
+
+      ["filterFISearch", "filterFITipo", "filterFICat", "filterFICentro", "filterFICuenta", "filterFIConc", "filterFIMes", "filterFIDesde", "filterFIHasta"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderKPIsAndLibro);
+        document.getElementById(id).addEventListener("change", renderKPIsAndLibro);
+      });
+      document.getElementById("btnClearFilters").addEventListener("click", () => {
+        ["filterFISearch", "filterFIMes", "filterFIDesde", "filterFIHasta"].forEach(id => { document.getElementById(id).value = ""; });
+        ["filterFITipo", "filterFICat", "filterFICentro", "filterFICuenta", "filterFIConc"].forEach(id => { document.getElementById(id).value = "ALL"; });
+        renderKPIsAndLibro();
+      });
+
+      document.getElementById("chartRangeSelect").addEventListener("change", renderAnalisis);
+      document.getElementById("pnlMonthFilter").addEventListener("change", renderAnalisis);
+      document.getElementById("btnResetPnlMonth").addEventListener("click", () => { document.getElementById("pnlMonthFilter").value = ""; renderAnalisis(); });
+
+      function formatMovCSVRow(m) {
+        const tax = getMovTaxParts(m);
+        return {
+          Fecha: getMovFecha(m), Codigo: m.codigo, Tipo: m.tipo, Categoria: m.categoria || "",
+          TipoDoc: m.tipoDoc || "", NroDoc: m.nroDoc || "", Contraparte: m.contraparte || "", RUT: m.rutContraparte || "",
+          Descripcion: m.descripcion, Neto: tax.neto, IVA: tax.iva,
+          MontoConSigno: m.tipo === "Ingreso" ? Number(m.monto) : -Number(m.monto),
+          Estado: getMovEstado(m), Conciliado: m.conciliado ? "SI" : "NO",
+          MedioPago: m.medioPago || "", Cuenta: getMovAccount(m), CentroCosto: m.centroCosto || "", RefOrigen: m.refOrigen || ""
+        };
+      }
+
+      document.getElementById("btnExportFI").addEventListener("click", () => {
+        const hoy = todayISO();
+        if (activeTab === "tributario" && window._lastTaxSummary) {
+          document.getElementById("btnExportTaxCSV").click();
+        } else if (activeTab === "tesoreria") {
+          ERP.exportCSV(`NEXUS_Cuentas_FI_${hoy}.csv`, getAccountBalancesSummary().map(a => ({
+            Cuenta: a.nombre, Banco: a.banco, Tipo: a.tipo, SaldoInicial: a.saldoIni,
+            Ingresos: a.ing, Egresos: a.egr, SaldoActual: a.saldo, SaldoConciliado: a.saldoConc
+          })));
+        } else {
+          ERP.exportCSV(`NEXUS_Finanzas_FI_${hoy}.csv`, getFilteredMovimientos().map(formatMovCSVRow));
+        }
+      });
+
+      // --- Suscripciones en Tiempo Real ---
+      ERP.subscribe("fi_movimientos", (rows) => {
+        movimientos = rows;
+        syncDynamicLists();
+        renderKPIsAndLibro();
+        if (activeTab === "analisis") renderAnalisis();
+        if (activeTab === "presupuestos") renderBudgets();
+        if (activeTab === "tesoreria") renderTesoreria();
+      });
+      ERP.subscribe("sd_cotizaciones", (rows) => {
+        facturasSD = rows;
+        renderProyeccion();
+        renderKPIsAndLibro();
+        if (activeTab === "analisis") renderAnalisis();
+        if (activeTab === "tesoreria") renderTesoreria();
+      });
+      ERP.subscribe("mm_compras", (rows) => {
+        comprasMM = rows;
+        renderProyeccion();
+        renderKPIsAndLibro();
+        if (activeTab === "tesoreria") renderTesoreria();
+      });
+      ERP.subscribe("pm_ordenes", (rows) => {
+        ordenesPM = rows;
+        if (activeTab === "analisis") renderAnalisis();
+      });
+      ERP.subscribe("mm_materiales", (rows) => {
+        materialesMM = rows;
+        if (activeTab === "tesoreria") renderTesoreria();
+      });
+      ERP.subscribe("cs_herramientas", (rows) => {
+        herramientasCS = rows;
+        if (activeTab === "tesoreria") renderTesoreria();
+      });
+      ERP.subscribe("sd_clientes", (rows) => {
+        clientesSD = rows;
+        syncDynamicLists();
+      });
+      ERP.subscribe("fi_presupuestos", (rows) => {
+        presupuestos = rows;
+        if (activeTab === "presupuestos") renderBudgets();
+      });
+      ERP.subscribe("fi_recurrentes", (rows) => {
+        recurrentes = rows;
+        if (activeTab === "presupuestos") renderRecurrentes();
+      });
+      ERP.subscribe("fi_cuentas", (rows) => {
+        cuentas = rows;
+        syncDynamicLists();
+        renderKPIsAndLibro();
+        if (activeTab === "tesoreria") renderTesoreria();
+      });
+
+      // --- Parámetros URL (FI01 / pestañas) ---
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      if (["libro", "analisis", "pendientes", "tributario", "presupuestos", "tesoreria"].includes(tabParam)) {
+        switchTab(tabParam);
+      }
+      if (params.get("action") === "new") setTimeout(() => openMovModal(), 200);
+    });
+  </script>
+</body>
+</html>

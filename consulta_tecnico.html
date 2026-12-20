@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS ERP · Consulta de Servicios Cerrados (Técnicos)</title>
+  <link rel="stylesheet" href="erp-ui.css" />
+  <style>
+    .search-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56,189,248,0.12), rgba(16,185,129,0.08));
+      border: 1px solid var(--border-bright);
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: var(--font-mono);
+      outline: none;
+      flex: 1;
+      min-width: 220px;
+    }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .svc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ok);
+      border-radius: 13px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .svc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .svc-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12px; color: var(--text-secondary); }
+    .svc-meta span { color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; display: block; }
+    .inf-chip-box {
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(16,185,129,0.08);
+      border: 1px solid rgba(16,185,129,0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .empty-msg {
+      padding: 34px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 13px;
+      font-size: 13.5px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2,6,23,0.8);
+      backdrop-filter: blur(7px); display: none; place-items: center; z-index: 85; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-box {
+      width: 100%; max-width: 760px; max-height: 90vh; overflow-y: auto;
+      background: var(--bg-card-solid); border: 1px solid var(--border-bright);
+      border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; }
+    .eq-box { padding: 11px 13px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border); font-size: 12.5px; display: flex; flex-direction: column; gap: 5px; }
+    .photos-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .photos-row img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    @media (max-width: 640px) { .svc-meta, .photos-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="erp-main">
+    <main class="erp-content">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Consulta de Servicios Cerrados</h2>
+          <p class="page-sub">Busca por <strong>N° de Servicio (OT)</strong>, <strong>Nº Requerimiento</strong> o <strong>N° de Informe</strong> para revisar antecedentes técnicos y descargar el informe de visitas ya finalizadas.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="tecnico.html" class="btn btn-primary">Ir al Portal del Técnico (Informes) &rarr;</a>
+        </div>
+      </div>
+
+      <section class="search-hero">
+        <form id="frmLookup" class="search-row">
+          <input type="search" id="inpSvcNum" class="input" placeholder="Ingresa N° de servicio (ej: OT-1001, 184502 o INF-301)..." autocomplete="off" required />
+          <button type="submit" class="btn btn-primary" style="padding:11px 20px;">Buscar Servicio Cerrado</button>
+          <button type="button" class="btn" id="btnClearLookup">Limpiar</button>
+        </form>
+        <div style="font-size:12px;color:var(--text-muted);" id="lookupMeta">
+          Por seguridad, solo se muestran servicios en estado <strong>Finalizada / Ejecutado</strong> y sin información comercial ni montos.
+        </div>
+      </section>
+
+      <section id="resultsArea">
+        <div class="empty-msg">
+          Escribe un <strong>número de servicio (OT, Nº Req o N° Informe)</strong> arriba y presiona <strong>Buscar</strong>.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DETALLE DE INFORME TÉCNICO (SIN MONTOS) -->
+  <div class="modal-backdrop" id="modalInfDetalle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="mdTitle">Informe Técnico</h3>
+        <button type="button" class="modal-close" data-close="modalInfDetalle">&times;</button>
+      </div>
+      <div id="mdBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);padding-top:12px;">
+        <button type="button" class="btn btn-info" id="btnMdPDF">Imprimir / Guardar PDF</button>
+        <button type="button" class="btn" data-close="modalInfDetalle">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="erp-core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof ERP === "undefined") {
+        alert("No se pudo cargar erp-core.js.");
+        return;
+      }
+      ERP.init("TECH_LOOKUP");
+
+      let ordenes = [];
+      let informes = [];
+      let activeModalInf = null;
+
+      const norm = (s) => String(s || "").trim().toUpperCase();
+      const isClosedOT = (o) => o && (o.estado === "Finalizada" || o.estadoPlanificacion === "Ejecutado" || o.estado === "Ejecutado");
+
+      function getInfEquipos(inf) {
+        if (Array.isArray(inf?.equipos) && inf.equipos.length) return inf.equipos;
+        return [{
+          nombre: inf?.equipo || "Equipo",
+          modelo: "",
+          serie: "",
+          estado: inf?.resultado || "Operativo",
+          diagnostico: inf?.diagnostico || "",
+          trabajos: inf?.trabajos || "",
+          observaciones: inf?.recomendaciones || "",
+          checklist: []
+        }];
+      }
+
+      function findLinkedInformes(ot) {
+        const otCode = norm(ot.codigo);
+        return informes.filter(i =>
+          (i.otId && String(i.otId) === String(ot.id)) ||
+          (otCode && norm(i.refOT) === otCode)
+        );
+      }
+
+      function runLookup() {
+        const raw = document.getElementById("inpSvcNum").value.trim();
+        const q = norm(raw);
+        const area = document.getElementById("resultsArea");
+        const meta = document.getElementById("lookupMeta");
+
+        if (!q || q.length < 2) {
+          area.innerHTML = `<div class="empty-msg">Ingresa al menos 2 caracteres del número de servicio (ej: <strong>OT-1001</strong> o <strong>184502</strong>).</div>`;
+          return;
+        }
+
+        const closedOTs = ordenes.filter(isClosedOT);
+        const matchedOTs = closedOTs.filter(o => {
+          const code = norm(o.codigo);
+          const req = norm(o.numRequerimiento);
+          const linkedInfMatch = findLinkedInformes(o).some(i => norm(i.codigo) === q || norm(i.codigo).includes(q));
+          return code === q || req === q || code.includes(q) || (req && req.includes(q)) || linkedInfMatch;
+        });
+
+        // También permitir encontrar informes directos cerrados buscados por su N° de informe
+        const matchedDirectInfs = informes.filter(i => {
+          const code = norm(i.codigo);
+          if (!(code === q || code.includes(q))) return false;
+          return !matchedOTs.some(o => findLinkedInformes(o).some(x => x.id === i.id));
+        });
+
+        // Verificar si existe el servicio pero aún está abierto (para dar mensaje claro sin exponerlo)
+        if (!matchedOTs.length && !matchedDirectInfs.length) {
+          const openMatch = ordenes.find(o => !isClosedOT(o) && (norm(o.codigo) === q || norm(o.numRequerimiento) === q));
+          meta.innerHTML = `Búsqueda: <strong class="mono">${ERP.esc(raw)}</strong> · 0 resultados cerrados`;
+          area.innerHTML = openMatch
+            ? `<div class="empty-msg" style="border-color:rgba(245,158,11,0.45);color:var(--warn);">El servicio <strong>${ERP.esc(openMatch.codigo || openMatch.numRequerimiento)}</strong> aún se encuentra <strong>en curso / abierto</strong> (${ERP.esc(openMatch.estadoPlanificacion || openMatch.estado)}). Solo puedes consultar servicios ya cerrados aquí o gestionarlo desde el <a href="tecnico.html" style="color:var(--accent);">Portal del Técnico</a>.</div>`
+            : `<div class="empty-msg">No se encontraron servicios cerrados con el número <strong>${ERP.esc(raw)}</strong>.</div>`;
+          return;
+        }
+
+        meta.innerHTML = `Mostrando <strong>${matchedOTs.length + matchedDirectInfs.length}</strong> registro(s) cerrado(s) para <strong class="mono">${ERP.esc(raw)}</strong>.`;
+
+        const otCards = matchedOTs.map(o => {
+          const infs = findLinkedInformes(o);
+          const addr = [o.direccion, o.comuna, o.region].filter(Boolean).join(", ");
+          const techs = Array.isArray(o.tecnicos) && o.tecnicos.length ? o.tecnicos.join(", ") : (o.tecnico || "-");
+          return `
+            <article class="svc-card">
+              <div class="svc-head">
+                <div>
+                  <strong class="mono" style="color:var(--accent);font-size:15px;">${ERP.esc(o.codigo)}</strong>
+                  ${o.numRequerimiento ? `<span class="badge badge-info" style="margin-left:6px;">Req ${ERP.esc(o.numRequerimiento)}</span>` : ""}
+                </div>
+                <span class="badge badge-ok">Cerrado / Ejecutado</span>
+              </div>
+              <div>
+                <strong style="font-size:15px;">${ERP.esc(o.cliente || "-")}</strong>
+                ${o.sucursalNombre ? `<div style="font-size:12px;color:var(--accent);">${ERP.esc(o.sucursalNombre)}</div>` : ""}
+              </div>
+              <div class="svc-meta">
+                <div><span>Fecha</span><strong class="mono">${ERP.esc(o.fechaAsignada || o.fecha || "-")}</strong></div>
+                <div><span>Tipo Servicio</span><strong>${ERP.esc(o.tipoServicio || o.tipo || "-")}</strong></div>
+                <div><span>Equipo</span><strong>${ERP.esc(o.equipo || "-")}</strong></div>
+                <div><span>Técnico(s)</span><strong>${ERP.esc(techs)}</strong></div>
+                ${addr ? `<div style="grid-column:1/-1;"><span>Dirección</span><strong>${ERP.esc(addr)}</strong></div>` : ""}
+              </div>
+              ${(o.infoServicio || o.descripcion) ? `<div style="font-size:12px;padding:8px 10px;border-radius:8px;background:var(--bg-input);border:1px solid var(--border);"><strong>Detalle técnico:</strong> ${ERP.esc(o.infoServicio || o.descripcion)}</div>` : ""}
+              <div class="inf-chip-box">
+                <strong style="color:var(--ok);">Informes Técnicos Asociados (${infs.length})</strong>
+                ${infs.length ? infs.map(inf => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span><strong class="mono">${ERP.esc(inf.codigo)}</strong> · ${ERP.esc(inf.fecha || "")} · ${ERP.esc(inf.resultado || "Operativo")}</span>
+                    <button type="button" class="btn btn-sm btn-info" data-open-inf="${ERP.esc(inf.id)}">Ver Informe / PDF</button>
+                  </div>
+                `).join("") : `<span style="color:var(--text-muted);">Sin informe digital adjunto para esta OT.</span>`}
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const infCards = matchedDirectInfs.map(inf => `
+          <article class="svc-card">
+            <div class="svc-head">
+              <strong class="mono" style="color:var(--accent);font-size:15px;">${ERP.esc(inf.codigo)}</strong>
+              <span class="badge badge-ok">Informe Emitido</span>
+            </div>
+            <strong style="font-size:15px;">${ERP.esc(inf.cliente || "-")}</strong>
+            <div class="svc-meta">
+              <div><span>Fecha</span><strong class="mono">${ERP.esc(inf.fecha || "-")}</strong></div>
+              <div><span>Ref. OT</span><strong class="mono">${ERP.esc(inf.refOT || "Directo")}</strong></div>
+              <div><span>Técnico</span><strong>${ERP.esc(inf.tecnico || "-")}</strong></div>
+              <div><span>Resultado</span><strong>${ERP.esc(inf.resultado || "-")}</strong></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" class="btn btn-sm btn-info" data-open-inf="${ERP.esc(inf.id)}">Ver Informe / PDF</button>
+            </div>
+          </article>
+        `).join("");
+
+        area.innerHTML = `<div class="res-grid">${otCards}${infCards}</div>`;
+      }
+
+      function openInfModal(inf) {
+        activeModalInf = inf;
+        const eqs = getInfEquipos(inf);
+        document.getElementById("mdTitle").textContent = `${inf.codigo} · ${inf.cliente}`;
+        document.getElementById("mdBody").innerHTML = `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-ok">${ERP.esc(inf.resultado || "Operativo")}</span>
+            <span class="badge badge-info">${ERP.esc(inf.tipoVisita || "Correctivo")}</span>
+            <span class="badge" style="background:rgba(148,163,184,0.16);color:var(--text-main);">OT: ${ERP.esc(inf.refOT || "Directo")}</span>
+            <span class="badge" style="background:rgba(148,163,184,0.16);color:var(--text-main);">${ERP.esc(inf.fecha || "")} (${inf.horas || 0} hrs)</span>
+          </div>
+          <div class="svc-meta">
+            <div><span>Técnico</span><strong>${ERP.esc(inf.tecnico || "-")}</strong></div>
+            <div><span>Recepcionado por</span><strong>${ERP.esc(inf.receptor || "-")}${inf.receptorRut ? " (" + ERP.esc(inf.receptorRut) + ")" : ""}</strong></div>
+          </div>
+          ${eqs.map((eq, i) => `
+            <div class="eq-box">
+              <strong>#${i + 1} · ${ERP.esc(eq.nombre || "Equipo")} ${eq.serie ? `(S/N: ${ERP.esc(eq.serie)})` : ""} — <em>${ERP.esc(eq.estado || "")}</em></strong>
+              <div><strong>Diagnóstico:</strong> ${ERP.esc(eq.diagnostico || "-")}</div>
+              <div><strong>Trabajos realizados:</strong> ${ERP.esc(eq.trabajos || "-")}</div>
+              ${eq.observaciones ? `<div style="color:var(--warn);"><strong>Observaciones:</strong> ${ERP.esc(eq.observaciones)}</div>` : ""}
+            </div>
+          `).join("")}
+          ${inf.recomendaciones ? `<div class="eq-box"><strong>Recomendaciones generales:</strong><div>${ERP.esc(inf.recomendaciones)}</div></div>` : ""}
+          ${Array.isArray(inf.fotos) && inf.fotos.length ? `<div class="photos-row">${inf.fotos.map(s => `<img src="${s}" alt="Evidencia" />`).join("")}</div>` : ""}
+          ${inf.firmaCliente ? `<div style="background:#fff;border-radius:10px;padding:10px;text-align:center;"><img src="${inf.firmaCliente}" style="max-height:90px;object-fit:contain;" /><div style="font-size:11px;color:#334155;">Firma recepción: ${ERP.esc(inf.receptor || "")}</div></div>` : ""}
+        `;
+        document.getElementById("modalInfDetalle").classList.add("open");
+      }
+
+      function printInfPDF(inf) {
+        const eqs = getInfEquipos(inf);
+        const win = window.open("", "_blank", "width=880,height=780");
+        if (!win) return ERP.toast("Permite ventanas emergentes para imprimir el PDF", "warn");
+        win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${ERP.esc(inf.codigo)}</title>
+          <style>body{font-family:'Segoe UI',Arial,sans-serif;margin:28px;color:#0f172a;font-size:12.5px;}h1{margin:0;font-size:19px;color:#0284c7;}.box{border:1px solid #cbd5e1;border-radius:8px;padding:11px 14px;margin:10px 0;background:#f8fafc;}.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}.photos img{width:100%;border-radius:6px;}@media print{.no-print{display:none;}}</style>
+          </head><body>
+          <div class="no-print" style="text-align:right;margin-bottom:10px;"><button onclick="window.print()" style="padding:8px 14px;background:#0284c7;color:#fff;border:none;border-radius:6px;cursor:pointer;">Imprimir / Guardar PDF</button></div>
+          <h1>INFORME TÉCNICO ${ERP.esc(inf.codigo)}</h1>
+          <div class="box"><strong>Cliente:</strong> ${ERP.esc(inf.cliente)} · <strong>OT:</strong> ${ERP.esc(inf.refOT || "Directo")} · <strong>Fecha:</strong> ${ERP.esc(inf.fecha || "")}<br/><strong>Técnico:</strong> ${ERP.esc(inf.tecnico || "-")} · <strong>Resultado:</strong> ${ERP.esc(inf.resultado || "-")} · <strong>Recepciona:</strong> ${ERP.esc(inf.receptor || "-")}</div>
+          ${eqs.map((eq, i) => `<div class="box"><strong>#${i + 1} ${ERP.esc(eq.nombre)}</strong> ${eq.serie ? `(S/N: ${ERP.esc(eq.serie)})` : ""} · ${ERP.esc(eq.estado)}<br/><strong>Diagnóstico:</strong> ${ERP.esc(eq.diagnostico || "-")}<br/><strong>Trabajos:</strong> ${ERP.esc(eq.trabajos || "-")}${eq.observaciones ? `<br/><strong>Obs:</strong> ${ERP.esc(eq.observaciones)}` : ""}</div>`).join("")}
+          ${inf.recomendaciones ? `<div class="box"><strong>Recomendaciones:</strong> ${ERP.esc(inf.recomendaciones)}</div>` : ""}
+          ${Array.isArray(inf.fotos) && inf.fotos.length ? `<div class="photos">${inf.fotos.map(s => `<img src="${s}"/>`).join("")}</div>` : ""}
+          ${inf.firmaCliente ? `<div style="margin-top:20px;text-align:center;"><img src="${inf.firmaCliente}" style="max-height:95px;"/><div style="font-size:11px;color:#475569;">${ERP.esc(inf.receptor || "")}</div></div>` : ""}
+          </body></html>`);
+        win.document.close();
+      }
+
+      document.getElementById("frmLookup").addEventListener("submit", (e) => { e.preventDefault(); runLookup(); });
+      document.getElementById("btnClearLookup").addEventListener("click", () => {
+        document.getElementById("inpSvcNum").value = "";
+        document.getElementById("resultsArea").innerHTML = `<div class="empty-msg">Escribe un <strong>número de servicio (OT, Nº Req o N° Informe)</strong> arriba y presiona <strong>Buscar</strong>.</div>`;
+      });
+      document.getElementById("resultsArea").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-open-inf]");
+        if (!b) return;
+        const inf = informes.find(x => String(x.id) === String(b.dataset.openInf));
+        if (inf) openInfModal(inf);
+      });
+      document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => {
+        document.getElementById(b.dataset.close).classList.remove("open");
+      }));
+      document.getElementById("btnMdPDF").addEventListener("click", () => { if (activeModalInf) printInfPDF(activeModalInf); });
+
+      ERP.subscribe("pm_ordenes", (rows) => { ordenes = rows; if (document.getElementById("inpSvcNum").value.trim()) runLookup(); });
+      ERP.subscribe("cs_informes", (rows) => { informes = rows; if (document.getElementById("inpSvcNum").value.trim()) runLookup(); });
+    });
+  </script>
+</body>
+</html>

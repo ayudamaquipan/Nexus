@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS ERP · PM Mantenimiento y Equipos Pro</title>
+  <link rel="stylesheet" href="erp-ui.css" />
+  <style>
+    /* --- Pestañas y Vistas --- */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs-left { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--border-bright);
+      color: var(--accent);
+    }
+    .tab-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.22);
+      color: var(--danger);
+    }
+    .tab-pill-warn {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--warn);
+    }
+    .tab-panel { display: none; flex-direction: column; gap: 18px; }
+    .tab-panel.active { display: flex; }
+
+    .view-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
+
+    /* --- Toolbar y Controles --- */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filters-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      min-width: 260px;
+      align-items: center;
+    }
+    .input, .select, .textarea {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    .textarea { resize: vertical; min-height: 70px; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+    .input-search { flex: 1; min-width: 210px; max-width: 320px; }
+    .filters-group .select { width: auto; max-width: 190px; }
+
+    .actions-cell { display: flex; gap: 5px; flex-wrap: nowrap; }
+    .btn-sm { padding: 5px 8px; font-size: 12px; border-radius: 8px; white-space: nowrap; }
+    .btn-ok { color: var(--ok); border-color: rgba(16, 185, 129, 0.35); }
+    .btn-warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
+    .btn-info { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+
+    th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+    th.sortable:hover { color: var(--accent); }
+
+    /* --- Tags de integración y SLA --- */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .mini-tag.ok { background: rgba(16, 185, 129, 0.12); color: var(--ok); border-color: rgba(16, 185, 129, 0.28); }
+    .mini-tag.danger { background: rgba(244, 63, 94, 0.14); color: var(--danger); border-color: rgba(244, 63, 94, 0.3); }
+    .mini-tag.warn { background: rgba(245, 158, 11, 0.14); color: var(--warn); border-color: rgba(245, 158, 11, 0.3); }
+
+    /* --- Kanban OT --- */
+    .kanban-board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(240px, 1fr));
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .kanban-col {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 300px;
+    }
+    .kanban-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kanban-head h4 { font-size: 13px; font-weight: 700; }
+    .kanban-card {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .kanban-card:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .kanban-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .kanban-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      margin-top: 2px;
+    }
+
+    /* --- Catálogo Visual y Miniaturas Equipos --- */
+    .eq-thumb-wrap { display: flex; align-items: center; gap: 11px; }
+    .eq-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .eq-thumb-empty {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: rgba(15, 23, 42, 0.6);
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.1;
+    }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .eq-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s;
+    }
+    .eq-card:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .eq-card-imgbox {
+      height: 155px;
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.8), rgba(9, 14, 26, 0.95));
+      position: relative;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .eq-card-imgbox img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s; }
+    .eq-card-imgbox:hover img { transform: scale(1.04); }
+    .eq-card-topbadges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .eq-card-body { padding: 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .eq-card-title { font-size: 14px; font-weight: 700; cursor: pointer; }
+    .eq-card-title:hover { color: var(--accent); }
+    .eq-card-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 3px; }
+    .eq-card-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* --- Dropzone WebP --- */
+    .img-uploader {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px dashed var(--border-bright);
+    }
+    .img-uploader.dragover { background: rgba(56, 189, 248, 0.12); border-color: var(--accent); }
+    .img-preview-box {
+      width: 124px;
+      height: 104px;
+      border-radius: 10px;
+      background: rgba(9, 14, 26, 0.9);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-align: center;
+    }
+    .img-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* --- Gráficos Analítica PM --- */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .bar-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .bar-item { display: flex; flex-direction: column; gap: 5px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* --- Banner Plan Preventivo --- */
+    .mp-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    /* --- Modales --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(7px);
+      display: none;
+      place-items: center;
+      z-index: 80;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .modal-header h3 { font-size: 17px; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 8px;
+      line-height: 1;
+    }
+    .modal-close:hover { background: var(--bg-hover); color: var(--text-main); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+    .manual-box {
+      grid-column: 1 / -1;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px dashed var(--border-bright);
+    }
+    .modal-footer {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .ot-summary-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .ot-summary-box strong { display: block; font-size: 14px; margin-top: 2px; }
+
+    .parts-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .part-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    /* --- Hoja de Vida / Detalle --- */
+    .detail-hero { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: start; }
+    .detail-img-frame {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(9, 14, 26, 0.9);
+      display: grid;
+      place-items: center;
+    }
+    .detail-img-frame img { width: 100%; height: 100%; object-fit: contain; }
+    .detail-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12.5px; }
+    .spec-item { padding: 9px 11px; border-radius: 10px; background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); }
+    .spec-item span { display: block; font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); }
+    .spec-item strong { display: block; margin-top: 2px; font-size: 13px; }
+
+    /* --- QR Preview --- */
+    .qr-card-preview {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      border: 2px solid #cbd5e1;
+    }
+    .qr-code-box { width: 128px; height: 128px; display: grid; place-items: center; flex-shrink: 0; }
+
+    /* --- Plantillas y Constructor de Checklists --- */
+    .chk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .chk-card {
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .chk-card:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .chk-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .chk-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .chk-preview-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.35;
+    }
+    .chk-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+    .chk-dot.crit { background: var(--danger); }
+    .chk-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .chk-section-box {
+      grid-column: 1 / -1;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-bright);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chk-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chk-template-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px dashed var(--border-bright);
+    }
+    .chk-template-bar .select { flex: 1; min-width: 200px; }
+    .chk-add-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .chk-add-row .input { flex: 1; min-width: 190px; }
+    .chk-crit-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+    }
+    .chk-crit-label input { accent-color: var(--danger); width: 14px; height: 14px; }
+    .chk-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .chk-item-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--border);
+    }
+    .chk-item-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 700;
+      min-width: 22px;
+    }
+    .chk-item-input {
+      flex: 1;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-family: var(--font-sans);
+      padding: 4px 6px;
+      border-radius: 6px;
+      outline: none;
+      min-width: 0;
+    }
+    .chk-item-input:focus {
+      background: rgba(15, 23, 42, 0.9);
+      border-color: var(--accent);
+    }
+    .chk-crit-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chk-crit-btn.active {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: var(--danger);
+    }
+    .chk-bulk-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px dashed var(--border-bright);
+    }
+
+    @media (max-width: 960px) {
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .form-grid, .manual-box, .ot-summary-box, .img-uploader, .detail-hero, .detail-specs {
+        grid-template-columns: 1fr;
+      }
+      .qr-card-preview { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="erp-main">
+    <main class="erp-content">
+      <!-- Cabecera -->
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">PM · Mantenimiento, Equipos y Plan Preventivo</h2>
+          <p class="page-sub">Órdenes de trabajo (Tabla y Kanban), parque de equipos con foto WebP y QR, planes preventivos e integración total con MM, CS y SD.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnNewOT">+ Nueva OT (PM01)</button>
+          <button type="button" class="btn btn-info" id="btnNewPlan">+ Plan Preventivo</button>
+          <button type="button" class="btn" id="btnNewEquipo">+ Registrar Equipo</button>
+          <button type="button" class="btn" id="btnNewChecklist">+ Plantilla Checklist</button>
+          <button type="button" class="btn" id="btnImportEqCSV">Importar Equipos CSV</button>
+          <button type="button" class="btn" id="btnPrintAllEqQR">QR Equipos</button>
+          <button type="button" class="btn" id="btnExportPM">Exportar Excel</button>
+        </div>
+      </div>
+
+      <!-- KPIs PM -->
+      <section class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">OT Activas / SLA</div>
+          <div class="kpi-value" id="pmKpiAbiertas" style="color:var(--warn);">0</div>
+          <div class="kpi-meta" id="pmKpiCriticas">0 críticas · 0 atrasadas</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">OT Finalizadas / Preventivo</div>
+          <div class="kpi-value" id="pmKpiCerradas" style="color:var(--ok);">0</div>
+          <div class="kpi-meta" id="pmKpiTotal">0 totales · 0% preventivas</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Parque / Planes MP</div>
+          <div class="kpi-value" id="pmKpiEquipos">0</div>
+          <div class="kpi-meta" id="pmKpiEqMant">0 en mantención · 0 MP vencidos</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Costo Acumulado OT</div>
+          <div class="kpi-value" id="pmKpiCostos">$0</div>
+          <div class="kpi-meta" id="pmKpiDesglose">Rep: $0 · MO: $0</div>
+        </div>
+      </section>
+
+      <!-- Pestañas + Selector Vista -->
+      <div class="tabs-bar">
+        <div class="tabs-left">
+          <button type="button" class="tab-btn active" data-tab="ordenes">
+            Órdenes de Trabajo
+            <span class="tab-pill tab-pill-warn" id="otBadgeCount" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="equipos">Parque de Equipos</button>
+          <button type="button" class="tab-btn" data-tab="checklists">
+            Tipos y Checklists
+            <span class="tab-pill" id="chkBadgeCount" style="display:none;background:rgba(56,189,248,0.18);color:var(--accent);">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="planes">
+            Plan Preventivo (MP)
+            <span class="tab-pill" id="mpBadgeCount" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="consumos">Consumos (PM &rarr; MM)</button>
+          <button type="button" class="tab-btn" data-tab="analitica">Indicadores PM</button>
+        </div>
+
+        <div class="view-toggle" id="otViewToggleWrap" title="Cambiar vista de OT">
+          <button type="button" class="view-btn active" data-ot-view="table">Tabla ALV</button>
+          <button type="button" class="view-btn" data-ot-view="kanban">Kanban</button>
+        </div>
+        <div class="view-toggle" id="eqViewToggleWrap" style="display:none;" title="Cambiar vista de Equipos">
+          <button type="button" class="view-btn active" data-eq-view="table">Tabla</button>
+          <button type="button" class="view-btn" data-eq-view="grid">Catálogo Fotos</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: ÓRDENES DE TRABAJO (TABLA + KANBAN) -->
+      <section class="tab-panel active card" id="tab-ordenes">
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterOTSearch" class="input input-search" placeholder="Buscar OT, equipo, cliente, técnico o zona..." />
+            <select id="filterOTTipo" class="select">
+              <option value="ALL">Todos los tipos</option>
+              <option value="Correctivo">Correctivo</option>
+              <option value="Preventivo">Preventivo</option>
+              <option value="Instalación">Instalación</option>
+              <option value="Diagnóstico">Diagnóstico</option>
+            </select>
+            <select id="filterOTEstado" class="select">
+              <option value="ALL">Todos los estados</option>
+              <option value="OPEN">Solo Abiertas</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En Proceso">En Proceso</option>
+              <option value="En Espera Repuesto">En Espera Repuesto</option>
+              <option value="Finalizada">Finalizada</option>
+            </select>
+            <select id="filterOTPrioridad" class="select">
+              <option value="ALL">Todas las prioridades</option>
+              <option value="Crítica">Crítica</option>
+              <option value="Alta">Alta</option>
+              <option value="Media">Media</option>
+              <option value="Baja">Baja</option>
+            </select>
+            <select id="filterOTTecnico" class="select">
+              <option value="ALL">Todos los técnicos</option>
+            </select>
+          </div>
+          <span class="kpi-meta" id="countOT">Mostrando 0 órdenes</span>
+        </div>
+
+        <!-- Vista Tabla ALV -->
+        <div class="table-wrap" id="otTableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="codigo">N° OT ↕</th>
+                <th class="sortable" data-sort="fecha">Fecha / SLA ↕</th>
+                <th>Equipo / Tipo</th>
+                <th>Cliente / Zona</th>
+                <th>Técnico</th>
+                <th>Prioridad</th>
+                <th>Estado / Vínculos</th>
+                <th class="sortable" data-sort="total">Costos (Rep / MO / Total) ↕</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyOT">
+              <tr><td colspan="9" style="color:var(--text-muted);">Cargando órdenes de trabajo...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Vista Kanban -->
+        <div class="kanban-board" id="otKanbanWrap" style="display:none;"></div>
+      </section>
+
+      <!-- TAB 2: PARQUE DE EQUIPOS (TABLA + CATÁLOGO WEBP) -->
+      <section class="tab-panel card" id="tab-equipos">
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterEqSearch" class="input input-search" placeholder="Buscar código, equipo, marca, serie o cliente..." />
+            <select id="filterEqCat" class="select">
+              <option value="ALL">Todas las familias</option>
+              <option value="Hornos">Hornos</option>
+              <option value="Fermentación">Cámaras / Fermentación</option>
+              <option value="Refrigeración">Refrigeración</option>
+              <option value="Amasado / Batido">Amasado / Batido</option>
+              <option value="Laminado / Corte">Laminado / Corte</option>
+              <option value="Cocina / Otros">Cocina / Otros</option>
+            </select>
+            <select id="filterEqEstado" class="select">
+              <option value="ALL">Todos los estados</option>
+              <option value="Operativo">Operativo</option>
+              <option value="En Mantención">En Mantención</option>
+              <option value="Fuera de Servicio">Fuera de Servicio</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnNewEquipoInline">+ Agregar Equipo</button>
+        </div>
+
+        <div class="table-wrap" id="eqTableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Equipo / Código</th>
+                <th>Marca / Modelo / Serie</th>
+                <th>Cliente / Zona</th>
+                <th>Energía / Garantía</th>
+                <th>Historial OT</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyEquipos">
+              <tr><td colspan="7" style="color:var(--text-muted);">No hay equipos registrados aún.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="catalog-grid" id="eqGridWrap" style="display:none;"></div>
+      </section>
+
+      <!-- TAB 2B: TIPOS DE EQUIPOS Y PLANTILLAS DE CHECKLIST -->
+      <section class="tab-panel card" id="tab-checklists">
+        <div class="mp-banner">
+          <div>
+            <h3 style="font-size:16px;">Tipos de Equipos y Plantillas de Checklist Personalizadas</h3>
+            <p class="page-sub">Crea tus propios tipos (Hornos, Amasadora, Cámara Fermentadora, Sobadora, etc.) con sus puntos de inspección. Luego podrás asignarlos o personalizarlos en cada equipo y aparecerán automáticamente en el Informe Técnico de CS.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnNewChecklistInline">+ Nueva Plantilla Checklist</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterChkSearch" class="input input-search" placeholder="Buscar plantilla, tipo de equipo o punto de revisión..." />
+            <select id="filterChkCat" class="select">
+              <option value="ALL">Todas las familias</option>
+            </select>
+          </div>
+          <span class="kpi-meta" id="countChk">0 plantillas creadas</span>
+        </div>
+
+        <div class="chk-grid" id="chkTemplatesGrid">
+          <div style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:28px;">
+            Aún no has creado plantillas de checklist. Presiona "+ Nueva Plantilla Checklist" para crear tu primera plantilla (ej: Hornos, Amasadora, Cámara Fermentadora).
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PLAN PREVENTIVO (MP) -->
+      <section class="tab-panel card" id="tab-planes">
+        <div class="mp-banner">
+          <div>
+            <h3 style="font-size:16px;">Calendario de Mantenimiento Preventivo (MP)</h3>
+            <p class="page-sub">Programa visitas periódicas por equipo. Al generar una OT preventiva, la próxima fecha se recalcula automáticamente.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnNewPlanInline">+ Nuevo Plan Preventivo</button>
+        </div>
+
+        <div class="filters-group">
+          <input type="text" id="filterPlanSearch" class="input input-search" placeholder="Buscar plan, equipo, cliente o técnico..." />
+          <select id="filterPlanEstado" class="select">
+            <option value="ALL">Todos los vencimientos</option>
+            <option value="VENCIDO">Vencidos</option>
+            <option value="PROXIMO">Próximos (&le; 15 días)</option>
+            <option value="OK">Al día</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Plan / Frecuencia</th>
+                <th>Equipo / Cliente</th>
+                <th>Técnico / Zona</th>
+                <th>Última Ejecución</th>
+                <th>Próxima Fecha</th>
+                <th>Semáforo MP</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPlanes">
+              <tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">Aún no creas planes de mantenimiento preventivo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: CONSUMOS DE REPUESTOS (PM -> MM) -->
+      <section class="tab-panel card" id="tab-consumos">
+        <div class="toolbar">
+          <div class="filters-group">
+            <input type="text" id="filterConsSearch" class="input input-search" placeholder="Buscar por OT, SKU, repuesto, equipo o cliente..." />
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <span class="kpi-meta" id="consSummaryTotal">Total consumido: $0</span>
+            <button type="button" class="btn btn-sm" id="btnExportConsumos">Exportar Consumos CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>N° OT</th>
+                <th>Equipo / Cliente</th>
+                <th>SKU / Bodega</th>
+                <th>Repuesto</th>
+                <th>Cant.</th>
+                <th>Costo Unit.</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyConsumos">
+              <tr><td colspan="8" style="color:var(--text-muted);">Aún no se han cargado repuestos en órdenes de trabajo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: INDICADORES Y CONFIABILIDAD -->
+      <section class="tab-panel" id="tab-analitica">
+        <div class="analytics-grid">
+          <div class="card">
+            <h3>Distribución de Órdenes por Tipo</h3>
+            <p class="page-sub">Equilibrio entre mantenimiento Preventivo y Correctivo.</p>
+            <div class="bar-list" id="chartTipoOT"></div>
+          </div>
+
+          <div class="card">
+            <h3>Carga y Ejecución por Técnico</h3>
+            <p class="page-sub">Órdenes registradas y finalizadas por integrante del equipo.</p>
+            <div class="bar-list" id="chartTechLoad"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Top Equipos / Activos con Mayor Costo y Frecuencia de Fallas</h3>
+          <p class="page-sub">Detecta rápidamente equipos críticos que requieren overhaul o reemplazo.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Equipo</th>
+                  <th>Cliente</th>
+                  <th>Total OTs</th>
+                  <th>Correctivas</th>
+                  <th>Repuestos</th>
+                  <th>Mano de Obra</th>
+                  <th>Costo Acumulado</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTopEquipos">
+                <tr><td colspan="7" style="color:var(--text-muted);">Sin datos suficientes todavía.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: CREAR / EDITAR OT (PM01) -->
+  <div class="modal-backdrop" id="modalOT">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalOTTitle">Nueva Orden de Trabajo (PM01)</h3>
+        <button type="button" class="modal-close" data-close="modalOT">&times;</button>
+      </div>
+      <form id="formOT" class="form-grid">
+        <input type="hidden" id="otId" />
+        <div class="form-field">
+          <label>N° Orden de Trabajo *</label>
+          <input type="text" id="otCodigo" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Tipo de Mantenimiento *</label>
+          <select id="otTipo" class="select">
+            <option value="Correctivo">Correctivo (Falla)</option>
+            <option value="Preventivo">Preventivo (Plan)</option>
+            <option value="Instalación">Instalación / Montaje</option>
+            <option value="Diagnóstico">Diagnóstico / Visita</option>
+          </select>
+        </div>
+
+        <div class="form-field full">
+          <label>Equipo / Activo *</label>
+          <select id="otEquipoSelect" class="select"></select>
+        </div>
+
+        <div id="otManualEquipoBox" class="manual-box">
+          <div class="form-field">
+            <label>Nombre del Equipo *</label>
+            <input type="text" id="otEquipoManual" class="input" placeholder="Ej: Horno Rotativo #03" />
+          </div>
+          <div class="form-field">
+            <label>Cliente / Sucursal *</label>
+            <input type="text" id="otClienteManual" class="input" list="clientesDL" placeholder="Ej: Sucursal Central" />
+          </div>
+        </div>
+
+        <div class="form-field" id="otClienteAutoWrap">
+          <label>Cliente / Sucursal *</label>
+          <input type="text" id="otCliente" class="input" list="clientesDL" placeholder="Ej: Planta Central" />
+        </div>
+        <div class="form-field">
+          <label>Zona / Ruta</label>
+          <select id="otZona" class="select">
+            <option value="Zona Centro / RM">Zona Centro / RM</option>
+            <option value="Zona Valparaíso / Costa">Zona Valparaíso / Costa</option>
+            <option value="Zona Norte">Zona Norte</option>
+            <option value="Zona Sur">Zona Sur</option>
+            <option value="Taller Central">Taller Central</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Técnico Asignado (desde CS) *</label>
+          <select id="otTechSelect" class="select"></select>
+        </div>
+        <div class="form-field" id="otTechManualWrap" style="display:none;">
+          <label>Nombre del Técnico (manual) *</label>
+          <input type="text" id="otTecnicoManual" class="input" placeholder="Nombre técnico" />
+        </div>
+
+        <div class="form-field">
+          <label>Prioridad *</label>
+          <select id="otPrioridad" class="select">
+            <option value="Media">Media</option>
+            <option value="Alta">Alta</option>
+            <option value="Crítica">Crítica</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Estado *</label>
+          <select id="otEstado" class="select">
+            <option value="Pendiente">Pendiente</option>
+            <option value="En Proceso">En Proceso</option>
+            <option value="En Espera Repuesto">En Espera Repuesto</option>
+            <option value="Finalizada">Finalizada</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Fecha Programada *</label>
+          <input type="date" id="otFecha" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Hora Visita / Mano de Obra (CLP)</label>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;">
+            <input type="time" id="otHoraVisita" class="input mono" value="09:00" />
+            <input type="number" id="otManoObra" class="input mono" min="0" step="any" value="0" placeholder="Mano obra CLP" />
+          </div>
+        </div>
+
+        <div class="form-field full">
+          <label>Descripción de Falla / Alcance Técnico</label>
+          <textarea id="otDescripcion" class="textarea" placeholder="Detalle del problema reportado, checklist o trabajos a realizar..."></textarea>
+        </div>
+
+        <div class="form-field full">
+          <label>Nota para Despacho / Acceso al Local</label>
+          <input type="text" id="otNotaDespacho" class="input" placeholder="Ej: Coordinar ingreso con jefe de panadería, llevar kit de quemador..." />
+        </div>
+
+        <datalist id="clientesDL"></datalist>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalOT">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitOT">Guardar OT</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: REPUESTOS EN OT (PM <-> MM CON DEVOLUCIÓN) -->
+  <div class="modal-backdrop" id="modalParts">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalPartsTitle">Repuestos en Orden de Trabajo</h3>
+        <button type="button" class="modal-close" data-close="modalParts">&times;</button>
+      </div>
+
+      <div class="ot-summary-box">
+        <div>
+          <span style="color:var(--text-muted);">Equipo / Cliente</span>
+          <strong id="partOtEquipo">-</strong>
+        </div>
+        <div>
+          <span style="color:var(--text-muted);">Costo Repuestos</span>
+          <strong class="mono" id="partOtCostoRep" style="color:var(--accent);">$0</strong>
+        </div>
+        <div>
+          <span style="color:var(--text-muted);">Total OT (Rep + MO)</span>
+          <strong class="mono" id="partOtTotal" style="color:var(--ok);">$0</strong>
+        </div>
+      </div>
+
+      <form id="formAddPart" class="form-grid">
+        <input type="hidden" id="partOtId" />
+        <div class="form-field full">
+          <label>Seleccionar Repuesto Disponible en Bodega (MM) *</label>
+          <select id="partMatSelect" class="select" required></select>
+        </div>
+        <div class="form-field">
+          <label>Cantidad a Consumir *</label>
+          <input type="number" id="partQty" class="input mono" min="1" value="1" required />
+        </div>
+        <div class="form-field">
+          <label>Subtotal a Cargar</label>
+          <input type="text" id="partSubtotalPreview" class="input mono" readonly value="$0" />
+        </div>
+        <div class="form-field full" style="flex-direction:row;justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary" id="btnConsumePart">Descontar de Bodega y Cargar a OT</button>
+        </div>
+      </form>
+
+      <div>
+        <div class="kpi-label" style="margin-bottom:8px;">Repuestos consumidos (puedes devolver a bodega si hubo error)</div>
+        <div id="partsUsedList" class="parts-list">
+          <div style="font-size:13px;color:var(--text-muted);">Sin repuestos asignados aún.</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalParts">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CREAR / EDITAR EQUIPO CON WEBP -->
+  <div class="modal-backdrop" id="modalEquipo">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalEqTitle">Registrar Equipo / Activo</h3>
+        <button type="button" class="modal-close" data-close="modalEquipo">&times;</button>
+      </div>
+      <form id="formEquipo" class="form-grid">
+        <input type="hidden" id="eqId" />
+
+        <div class="img-uploader" id="eqImgDropzone">
+          <div class="img-preview-box" id="eqImgPreviewBox"><span>Sin foto<br/>(WebP)</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:13px;font-weight:600;">Fotografía del Equipo / Placa (Auto-conversión WebP)</div>
+            <div style="font-size:11.5px;color:var(--text-muted);" id="eqImgStats">Arrastra o selecciona una foto del equipo o su placa de características.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <label class="btn btn-sm btn-info" style="cursor:pointer;">
+                Subir / Tomar Foto
+                <input type="file" id="eqImgInput" accept="image/*" style="display:none;" />
+              </label>
+              <button type="button" class="btn btn-sm btn-danger" id="btnClearEqImg" style="display:none;">Quitar Foto</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Código Activo *</label>
+          <input type="text" id="eqCodigo" class="input mono" placeholder="Ej: EQ-101" required />
+        </div>
+        <div class="form-field">
+          <label>Estado Operativo *</label>
+          <select id="eqEstado" class="select">
+            <option value="Operativo">Operativo</option>
+            <option value="En Mantención">En Mantención</option>
+            <option value="Fuera de Servicio">Fuera de Servicio</option>
+          </select>
+        </div>
+
+        <div class="form-field full">
+          <label>Nombre / Descripción del Equipo *</label>
+          <input type="text" id="eqNombre" class="input" placeholder="Ej: Horno Rotativo a Gas 1 Carro" required />
+        </div>
+
+        <div class="form-field">
+          <label>Tipo / Familia de Equipo *</label>
+          <input type="text" id="eqCategoria" class="input" list="familiasEqDL" placeholder="Ej: Hornos, Amasadora, Cámara Fermentadora..." required />
+          <datalist id="familiasEqDL">
+            <option value="Hornos"></option>
+            <option value="Amasadora"></option>
+            <option value="Cámara Fermentadora"></option>
+            <option value="Refrigeración"></option>
+            <option value="Sobadora / Laminadora"></option>
+            <option value="Batidora / Revolvedora"></option>
+            <option value="Cocina / Otros"></option>
+          </datalist>
+        </div>
+        <div class="form-field">
+          <label>Tipo de Energía</label>
+          <select id="eqEnergia" class="select">
+            <option value="Gas / Eléctrico">Gas / Eléctrico</option>
+            <option value="Eléctrico Trifásico">Eléctrico Trifásico (380V)</option>
+            <option value="Eléctrico Monofásico">Eléctrico Monofásico (220V)</option>
+            <option value="Gas Licuado / Natural">Gas Licuado / Natural</option>
+            <option value="Mecánico">Mecánico</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Marca / Modelo</label>
+          <input type="text" id="eqModelo" class="input" placeholder="Ej: Zucchelli Rotor 80x100" />
+        </div>
+        <div class="form-field">
+          <label>Número de Serie</label>
+          <input type="text" id="eqSerie" class="input mono" placeholder="Ej: SN-2026-8841" />
+        </div>
+
+        <div class="form-field">
+          <label>Cliente / Sucursal *</label>
+          <input type="text" id="eqCliente" class="input" list="clientesDL" placeholder="Ej: Hiper Lider San Felipe" required />
+        </div>
+        <div class="form-field">
+          <label>Zona</label>
+          <select id="eqZona" class="select">
+            <option value="Zona Centro / RM">Zona Centro / RM</option>
+            <option value="Zona Valparaíso / Costa">Zona Valparaíso / Costa</option>
+            <option value="Zona Norte">Zona Norte</option>
+            <option value="Zona Sur">Zona Sur</option>
+            <option value="Taller Central">Taller Central</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Fecha Instalación / Puesta en Marcha</label>
+          <input type="date" id="eqFechaInst" class="input mono" />
+        </div>
+        <div class="form-field">
+          <label>Garantía hasta</label>
+          <input type="date" id="eqGarantiaHasta" class="input mono" />
+        </div>
+
+        <div class="form-field full">
+          <label>Especificaciones Técnicas / Repuestos Frecuentes</label>
+          <textarea id="eqNotas" class="textarea" placeholder="Quemador, controlador, correas, sensores compatibles o notas de acceso..."></textarea>
+        </div>
+
+        <!-- Checklist Propio del Equipo -->
+        <div class="chk-section-box">
+          <div class="chk-section-head">
+            <div>
+              <strong style="font-size:13px;color:var(--accent);">Checklist Técnico Propio del Equipo</strong>
+              <div style="font-size:11.5px;color:var(--text-muted);">Estos puntos aparecerán automáticamente en el Informe Técnico del módulo CS cuando intervengan este equipo.</div>
+            </div>
+            <span class="mini-tag" id="eqChkCountTag">0 puntos</span>
+          </div>
+
+          <div class="chk-template-bar">
+            <select id="eqChkTemplateSelect" class="select"></select>
+            <button type="button" class="btn btn-sm btn-info" id="btnApplyChkTemplate">Cargar Plantilla</button>
+            <button type="button" class="btn btn-sm" id="btnClearEqChk" title="Vaciar checklist de este equipo">Limpiar</button>
+          </div>
+
+          <div class="chk-add-row">
+            <input type="text" id="eqChkNewText" class="input" placeholder="Escribir punto de revisión propio para este equipo (ej: Limpieza quemador)..." />
+            <label class="chk-crit-label" title="Marcar punto como crítico de seguridad u operación">
+              <input type="checkbox" id="eqChkNewCrit" /> Crítico
+            </label>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddEqChkItem">+ Agregar</button>
+          </div>
+
+          <div id="eqChkItemsList" class="chk-items-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalEquipo">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitEquipo">Guardar Equipo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: HOJA DE VIDA DEL EQUIPO -->
+  <div class="modal-backdrop" id="modalEqDetail">
+    <div class="modal-box" style="max-width:760px;">
+      <div class="modal-header">
+        <h3 id="eqDetailTitle">Hoja de Vida del Equipo</h3>
+        <button type="button" class="modal-close" data-close="modalEqDetail">&times;</button>
+      </div>
+      <div class="detail-hero">
+        <div class="detail-img-frame" id="eqDetailImgBox"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="eqDetailBadges"></div>
+          <div class="detail-specs" id="eqDetailSpecs"></div>
+        </div>
+      </div>
+      <div id="eqDetailNotesWrap" style="display:none;padding:12px;border-radius:10px;background:rgba(30,41,59,0.45);border:1px solid var(--border);font-size:13px;">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;display:block;margin-bottom:4px;">Especificaciones / Notas Técnicas</span>
+        <div id="eqDetailNotes" style="white-space:pre-wrap;"></div>
+      </div>
+      <div id="eqDetailChkWrap" style="display:none;padding:12px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid var(--border-bright);font-size:12.5px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:11px;color:var(--accent);text-transform:uppercase;font-weight:700;" id="eqDetailChkHeading">Checklist Técnico Configurado</span>
+          <span class="mini-tag" id="eqDetailChkTpl"></span>
+        </div>
+        <div id="eqDetailChkList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+      </div>
+      <div>
+        <div class="kpi-label" style="margin-bottom:6px;">Historial de Intervenciones (OTs del Equipo)</div>
+        <div class="table-wrap" style="margin-top:0;">
+          <table>
+            <thead><tr><th>OT</th><th>Fecha</th><th>Tipo</th><th>Técnico</th><th>Estado</th><th>Costo</th></tr></thead>
+            <tbody id="eqDetailHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-info" id="btnEqDetQR">Etiqueta QR</button>
+        <button type="button" class="btn" id="btnEqDetPlan">+ Plan Preventivo</button>
+        <button type="button" class="btn btn-ok" id="btnEqDetOT">+ Crear OT</button>
+        <button type="button" class="btn btn-primary" id="btnEqDetEdit">Editar Equipo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: CREAR / EDITAR PLAN PREVENTIVO (MP) -->
+  <div class="modal-backdrop" id="modalPlan">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-header">
+        <h3 id="modalPlanTitle">Nuevo Plan de Mantenimiento Preventivo</h3>
+        <button type="button" class="modal-close" data-close="modalPlan">&times;</button>
+      </div>
+      <form id="formPlan" class="form-grid">
+        <input type="hidden" id="planId" />
+        <div class="form-field">
+          <label>Código Plan *</label>
+          <input type="text" id="planCodigo" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Frecuencia (Días) *</label>
+          <select id="planFrecuencia" class="select">
+            <option value="30">Mensual (30 días)</option>
+            <option value="60">Bimestral (60 días)</option>
+            <option value="90" selected>Trimestral (90 días)</option>
+            <option value="180">Semestral (180 días)</option>
+            <option value="365">Anual (365 días)</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Equipo Asociado *</label>
+          <select id="planEquipoSelect" class="select" required></select>
+        </div>
+        <div class="form-field">
+          <label>Técnico Preferente</label>
+          <select id="planTechSelect" class="select"></select>
+        </div>
+        <div class="form-field">
+          <label>Próxima Ejecución *</label>
+          <input type="date" id="planProximaFecha" class="input mono" required />
+        </div>
+        <div class="form-field full">
+          <label>Título / Rutina Preventiva *</label>
+          <input type="text" id="planNombre" class="input" placeholder="Ej: Mantención Trimestral Quemador, Correas y Sellos" required />
+        </div>
+        <div class="form-field full">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <label>Checklist / Tareas del Preventivo</label>
+            <button type="button" class="btn btn-sm btn-info" id="btnLoadEqChkToPlan">Cargar Checklist del Equipo</button>
+          </div>
+          <textarea id="planChecklist" class="textarea" placeholder="- Limpieza quemador y electrodos&#10;- Revisión tensión de correas y rodamientos&#10;- Calibración temperatura PT100&#10;- Revisión tablero eléctrico y contactores"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalPlan">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitPlan">Guardar Plan MP</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: ETIQUETA QR EQUIPO -->
+  <div class="modal-backdrop" id="modalQR">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>Etiqueta QR de Activo / Equipo</h3>
+        <button type="button" class="modal-close" data-close="modalQR">&times;</button>
+      </div>
+      <div class="qr-card-preview">
+        <div class="qr-code-box" id="qrCodeContainer"></div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;">NEXUS ERP · ACTIVO PM</div>
+          <div class="mono" id="qrEqCod" style="font-size:20px;font-weight:800;color:#0284c7;margin:2px 0;"></div>
+          <div id="qrEqNom" style="font-size:13px;font-weight:700;line-height:1.3;margin-bottom:6px;"></div>
+          <div style="font-size:11px;color:#334155;" id="qrEqCli"></div>
+          <div class="mono" style="font-size:11px;color:#475569;margin-top:2px;" id="qrEqSer"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalQR">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnPrintSingleQR">Imprimir Etiqueta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: IMPORTACIÓN MASIVA EQUIPOS CSV -->
+  <div class="modal-backdrop" id="modalImportEq">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>Importación Masiva de Equipos (CSV / Excel)</h3>
+        <button type="button" class="modal-close" data-close="modalImportEq">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);">
+        Descarga la plantilla CSV, complétala en Excel con tu parque de equipos por sucursal y súbela aquí.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-info" id="btnDownloadEqTemplate">Descargar Plantilla CSV</button>
+        <label class="btn btn-primary" style="cursor:pointer;">
+          Seleccionar Archivo .CSV
+          <input type="file" id="eqCsvFileInput" accept=".csv,text/csv" style="display:none;" />
+        </label>
+      </div>
+      <div id="eqImportPreviewBox" style="display:none;font-size:12px;padding:12px;border-radius:10px;background:rgba(15,23,42,0.8);border:1px solid var(--border);"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalImportEq">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnRunEqImport" style="display:none;">Importar Equipos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: CREAR / EDITAR PLANTILLA DE TIPO DE EQUIPO Y CHECKLIST -->
+  <div class="modal-backdrop" id="modalChecklist">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="modalChkTitle">Nueva Plantilla de Checklist por Tipo de Equipo</h3>
+        <button type="button" class="modal-close" data-close="modalChecklist">&times;</button>
+      </div>
+      <form id="formChecklist" class="form-grid">
+        <input type="hidden" id="chkId" />
+        <div class="form-field">
+          <label>Código Plantilla *</label>
+          <input type="text" id="chkCodigo" class="input mono" placeholder="Ej: CHK-01" required />
+        </div>
+        <div class="form-field">
+          <label>Familia / Categoría *</label>
+          <input type="text" id="chkCategoria" class="input" list="familiasEqDL" placeholder="Ej: Hornos, Amasadora, Cámara Fermentadora..." required />
+        </div>
+        <div class="form-field full">
+          <label>Nombre del Tipo de Equipo / Plantilla *</label>
+          <input type="text" id="chkNombre" class="input" placeholder="Ej: Horno Rotativo a Gas / Amasadora Espiral / Cámara Fermentadora" required />
+        </div>
+        <div class="form-field full">
+          <label>Descripción / Alcance Técnico (Opcional)</label>
+          <input type="text" id="chkDescripcion" class="input" placeholder="Ej: Pauta estándar de mantención preventiva y correctiva para este tipo de equipo" />
+        </div>
+
+        <div class="chk-section-box">
+          <div class="chk-section-head">
+            <div>
+              <strong style="font-size:13px;color:var(--accent);">Puntos de Revisión del Checklist</strong>
+              <span class="mini-tag" id="tplChkCountTag" style="margin-left:6px;">0 puntos</span>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnToggleBulkChk">Pegar lista rápida</button>
+          </div>
+
+          <div class="chk-bulk-box" id="chkBulkBox">
+            <label style="font-size:11.5px;color:var(--text-muted);">Pega varios puntos de checklist (uno por línea) y presiona "Agregar líneas":</label>
+            <textarea id="chkBulkText" class="textarea" placeholder="Limpieza de quemador y electrodos&#10;Revisión de sellos de puerta&#10;Calibración de temperatura PT100&#10;Verificación de tablero eléctrico y amperaje"></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="btn btn-sm" id="btnCancelBulkChk">Cerrar</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnApplyBulkChk">Agregar líneas al Checklist</button>
+            </div>
+          </div>
+
+          <div class="chk-add-row">
+            <input type="text" id="chkNewItemText" class="input" placeholder="Escribe un punto de revisión y presiona Enter o + Agregar..." />
+            <label class="chk-crit-label" title="Marcar este ítem como punto crítico">
+              <input type="checkbox" id="chkNewItemCrit" /> Crítico
+            </label>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddChkItem">+ Agregar</button>
+          </div>
+
+          <div id="chkItemsList" class="chk-items-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalChecklist">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitChk">Guardar Plantilla Checklist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Librerías: QRCode + Firebase + Núcleo ERP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="erp-core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof ERP === "undefined") {
+        alert("No se pudo cargar erp-core.js. Verifica que esté guardado en la misma carpeta que pm.html.");
+        return;
+      }
+
+      ERP.init("PM");
+      await ERP.seedDemoIfEmpty();
+
+      let ordenes = [];
+      let equipos = [];
+      let planes = [];
+      let checklists = [];
+      let draftTplItems = [];
+      let draftEqItems = [];
+      let draftEqTplId = "";
+      let draftEqTplName = "";
+      let materialesMM = [];
+      let tecnicosCS = [];
+      let informesCS = [];
+      let clientesSD = [];
+      let cotizacionesSD = [];
+
+      let activeTab = "ordenes";
+      let otViewMode = localStorage.getItem("nexus_pm_otview") || "table";
+      let eqViewMode = localStorage.getItem("nexus_pm_eqview") || "table";
+      let sortState = { key: "fecha", dir: -1 };
+      let currentPartsOtId = null;
+      let currentEqImageWebP = "";
+      let currentDetailEq = null;
+      let currentQREq = null;
+      let parsedEqImportRows = [];
+      let handledEqParam = false;
+
+      // --- Helpers de Fecha y SLA ---
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+      function addDaysISO(dateStr, days) {
+        const d = dateStr ? new Date(dateStr + "T12:00:00") : new Date();
+        d.setDate(d.getDate() + (Number(days) || 30));
+        return d.toISOString().slice(0, 10);
+      }
+
+      function diffDaysFromToday(dateStr) {
+        if (!dateStr) return null;
+        const hoy = new Date(todayISO() + "T00:00:00");
+        const target = new Date(dateStr + "T00:00:00");
+        return Math.ceil((target - hoy) / (1000 * 60 * 60 * 24));
+      }
+
+      function getPlanStatus(fechaStr) {
+        const d = diffDaysFromToday(fechaStr);
+        if (d === null) return { key: "OK", cls: "badge-info", label: "Sin fecha" };
+        if (d < 0) return { key: "VENCIDO", cls: "badge-danger", label: `Vencido (${Math.abs(d)}d)` };
+        if (d === 0) return { key: "PROXIMO", cls: "badge-warn", label: "Vence HOY" };
+        if (d <= 15) return { key: "PROXIMO", cls: "badge-warn", label: `En ${d} días` };
+        return { key: "OK", cls: "badge-ok", label: `En ${d} días` };
+      }
+
+      // --- Modales ---
+      const openModal = (id) => document.getElementById(id).classList.add("open");
+      const closeModal = (id) => document.getElementById(id).classList.remove("open");
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach(bg => {
+        bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
+      });
+
+      // --- Pestañas y Toggles de Vista ---
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
+        document.getElementById("otViewToggleWrap").style.display = tabName === "ordenes" ? "inline-flex" : "none";
+        document.getElementById("eqViewToggleWrap").style.display = tabName === "equipos" ? "inline-flex" : "none";
+      }
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      function setOtViewMode(mode) {
+        otViewMode = mode;
+        localStorage.setItem("nexus_pm_otview", mode);
+        document.querySelectorAll("[data-ot-view]").forEach(b => b.classList.toggle("active", b.dataset.otView === mode));
+        document.getElementById("otTableWrap").style.display = mode === "table" ? "block" : "none";
+        document.getElementById("otKanbanWrap").style.display = mode === "kanban" ? "grid" : "none";
+      }
+      document.querySelectorAll("[data-ot-view]").forEach(b => b.addEventListener("click", () => setOtViewMode(b.dataset.otView)));
+      setOtViewMode(otViewMode);
+
+      function setEqViewMode(mode) {
+        eqViewMode = mode;
+        localStorage.setItem("nexus_pm_eqview", mode);
+        document.querySelectorAll("[data-eq-view]").forEach(b => b.classList.toggle("active", b.dataset.eqView === mode));
+        document.getElementById("eqTableWrap").style.display = mode === "table" ? "block" : "none";
+        document.getElementById("eqGridWrap").style.display = mode === "grid" ? "grid" : "none";
+      }
+      document.querySelectorAll("[data-eq-view]").forEach(b => b.addEventListener("click", () => setEqViewMode(b.dataset.eqView)));
+      setEqViewMode(eqViewMode);
+
+      // --- Badges ---
+      function badgeEstadoOT(est) {
+        if (est === "Finalizada") return `<span class="badge badge-ok">Finalizada</span>`;
+        if (est === "En Espera Repuesto") return `<span class="badge badge-danger">Espera Rep.</span>`;
+        if (est === "En Proceso") return `<span class="badge badge-info">En Proceso</span>`;
+        return `<span class="badge badge-warn">Pendiente</span>`;
+      }
+      function badgePrioridad(p) {
+        if (p === "Crítica") return `<span class="badge badge-danger">Crítica</span>`;
+        if (p === "Alta") return `<span class="badge badge-warn">Alta</span>`;
+        if (p === "Baja") return `<span class="badge badge-ok">Baja</span>`;
+        return `<span class="badge badge-info">${ERP.esc(p || "Media")}</span>`;
+      }
+      function badgeEstadoEq(est) {
+        if (est === "Fuera de Servicio") return `<span class="badge badge-danger">Fuera de Servicio</span>`;
+        if (est === "En Mantención") return `<span class="badge badge-warn">En Mantención</span>`;
+        return `<span class="badge badge-ok">Operativo</span>`;
+      }
+
+      // --- Conversión Automática a WebP (Equipos) ---
+      function convertFileToWebP(file, maxDim = 640, initialQuality = 0.74) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) return reject(new Error("Selecciona una imagen válida."));
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Error leyendo la imagen."));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Error decodificando imagen."));
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              let q = initialQuality;
+              let dataUrl = canvas.toDataURL("image/webp", q);
+              while (dataUrl.length > 205000 && q > 0.32) {
+                q -= 0.1;
+                dataUrl = canvas.toDataURL("image/webp", q);
+              }
+              const finalKB = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+              const origKB = Math.max(1, Math.round(file.size / 1024));
+              resolve({ dataUrl, finalKB, origKB, width: w, height: h });
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function updateEqImagePreview(dataUrl, infoText = "") {
+        currentEqImageWebP = dataUrl || "";
+        const box = document.getElementById("eqImgPreviewBox");
+        const clearBtn = document.getElementById("btnClearEqImg");
+        const stats = document.getElementById("eqImgStats");
+        if (currentEqImageWebP) {
+          box.innerHTML = `<img src="${currentEqImageWebP}" alt="Foto equipo WebP" />`;
+          clearBtn.style.display = "inline-flex";
+          const kb = Math.max(1, Math.round((currentEqImageWebP.length * 3) / 4 / 1024));
+          stats.innerHTML = infoText || `<span style="color:var(--ok);font-weight:600;">Imagen WebP lista</span> · Peso: <span class="mono">${kb} KB</span>`;
+        } else {
+          box.innerHTML = `<span>Sin foto<br/>(WebP)</span>`;
+          clearBtn.style.display = "none";
+          stats.textContent = "Arrastra o selecciona una foto del equipo o su placa de características.";
+        }
+      }
+
+      async function handleEqImgSelected(file) {
+        if (!file) return;
+        document.getElementById("eqImgStats").textContent = "Optimizando imagen a formato WebP...";
+        try {
+          const res = await convertFileToWebP(file);
+          updateEqImagePreview(res.dataUrl, `<span style="color:var(--ok);font-weight:600;">Convertida a WebP</span> · ${res.origKB} KB &rarr; <strong class="mono">${res.finalKB} KB</strong> (${res.width}x${res.height}px)`);
+        } catch (err) {
+          ERP.toast(err.message || "Error procesando imagen");
+          updateEqImagePreview(currentEqImageWebP);
+        }
+      }
+
+      document.getElementById("eqImgInput").addEventListener("change", (e) => { handleEqImgSelected(e.target.files?.[0]); e.target.value = ""; });
+      document.getElementById("btnClearEqImg").addEventListener("click", () => updateEqImagePreview(""));
+      const eqDrop = document.getElementById("eqImgDropzone");
+      ["dragenter", "dragover"].forEach(ev => eqDrop.addEventListener(ev, (e) => { e.preventDefault(); eqDrop.classList.add("dragover"); }));
+      ["dragleave", "drop"].forEach(ev => eqDrop.addEventListener(ev, (e) => { e.preventDefault(); eqDrop.classList.remove("dragover"); }));
+      eqDrop.addEventListener("drop", (e) => { if (e.dataTransfer?.files?.[0]) handleEqImgSelected(e.dataTransfer.files[0]); });
+
+      // --- Sincronización de Datalists y Filtros Externos (CS / SD) ---
+      function syncExternalLists() {
+        // Clientes SD + clientes ya escritos en equipos/OT
+        const cliSet = new Set([
+          ...clientesSD.map(c => c.nombre),
+          ...equipos.map(e => e.cliente),
+          ...ordenes.map(o => o.cliente)
+        ].filter(Boolean));
+        document.getElementById("clientesDL").innerHTML = [...cliSet].sort()
+          .map(n => `<option value="${ERP.esc(n)}"></option>`).join("");
+
+        // Familias / Tipos de equipos dinámicos (para filtros y datalists)
+        const baseFams = ["Hornos", "Amasadora", "Cámara Fermentadora", "Refrigeración", "Sobadora / Laminadora", "Batidora / Revolvedora", "Cocina / Otros"];
+        const allFams = [...new Set([
+          ...baseFams,
+          ...checklists.map(c => c.categoria),
+          ...equipos.map(e => e.categoria)
+        ].filter(Boolean))].sort();
+
+        const famDL = document.getElementById("familiasEqDL");
+        if (famDL) famDL.innerHTML = allFams.map(f => `<option value="${ERP.esc(f)}"></option>`).join("");
+
+        const fEqCat = document.getElementById("filterEqCat");
+        if (fEqCat) {
+          const prevEqCat = fEqCat.value;
+          fEqCat.innerHTML = `<option value="ALL">Todas las familias</option>` +
+            allFams.map(f => `<option value="${ERP.esc(f)}">${ERP.esc(f)}</option>`).join("");
+          if ([...fEqCat.options].some(o => o.value === prevEqCat)) fEqCat.value = prevEqCat;
+        }
+
+        const fChkCat = document.getElementById("filterChkCat");
+        if (fChkCat) {
+          const prevChkCat = fChkCat.value;
+          const chkFams = [...new Set(checklists.map(c => c.categoria).filter(Boolean))].sort();
+          fChkCat.innerHTML = `<option value="ALL">Todas las familias</option>` +
+            chkFams.map(f => `<option value="${ERP.esc(f)}">${ERP.esc(f)}</option>`).join("");
+          if ([...fChkCat.options].some(o => o.value === prevChkCat)) fChkCat.value = prevChkCat;
+        }
+
+        // Filtro técnicos en OT
+        const selTech = document.getElementById("filterOTTecnico");
+        const prev = selTech.value;
+        const techNames = [...new Set([
+          ...tecnicosCS.map(t => t.nombre),
+          ...ordenes.map(o => o.tecnico)
+        ].filter(Boolean))].sort();
+        selTech.innerHTML = `<option value="ALL">Todos los técnicos</option>` +
+          techNames.map(n => `<option value="${ERP.esc(n)}">${ERP.esc(n)}</option>`).join("");
+        if ([...selTech.options].some(o => o.value === prev)) selTech.value = prev;
+      }
+
+      // --- KPIs Globales ---
+      function updateKPIs() {
+        const abiertas = ordenes.filter(o => o.estado !== "Finalizada");
+        const criticas = abiertas.filter(o => o.prioridad === "Crítica").length;
+        const atrasadas = abiertas.filter(o => {
+          const d = diffDaysFromToday(o.fecha || (o.createdAt || "").slice(0, 10));
+          return d !== null && d < 0;
+        }).length;
+        const cerradas = ordenes.filter(o => o.estado === "Finalizada").length;
+        const preventivas = ordenes.filter(o => o.tipo === "Preventivo").length;
+        const pctPrev = ordenes.length ? Math.round((preventivas / ordenes.length) * 100) : 0;
+
+        const sumRep = ordenes.reduce((a, o) => a + Number(o.costoRepuestos || 0), 0);
+        const sumMO = ordenes.reduce((a, o) => a + Number(o.manoObra || 0), 0);
+
+        const enMant = equipos.filter(e => e.estado !== "Operativo").length;
+        const mpAlert = planes.filter(p => {
+          const k = getPlanStatus(p.proximaFecha).key;
+          return k === "VENCIDO" || k === "PROXIMO";
+        }).length;
+        const mpVenc = planes.filter(p => getPlanStatus(p.proximaFecha).key === "VENCIDO").length;
+
+        document.getElementById("pmKpiAbiertas").textContent = abiertas.length;
+        document.getElementById("pmKpiCriticas").textContent = `${criticas} críticas · ${atrasadas} atrasadas`;
+        document.getElementById("pmKpiCerradas").textContent = cerradas;
+        document.getElementById("pmKpiTotal").textContent = `${ordenes.length} totales · ${pctPrev}% preventivas`;
+        document.getElementById("pmKpiEquipos").textContent = equipos.length;
+        document.getElementById("pmKpiEqMant").textContent = `${enMant} en mantención · ${mpVenc} MP vencidos`;
+        document.getElementById("pmKpiCostos").textContent = ERP.formatCLP(sumRep + sumMO);
+        document.getElementById("pmKpiDesglose").textContent = `Rep: ${ERP.formatCLP(sumRep)} · MO: ${ERP.formatCLP(sumMO)}`;
+
+        const otPill = document.getElementById("otBadgeCount");
+        otPill.textContent = abiertas.length;
+        otPill.style.display = abiertas.length > 0 ? "inline-block" : "none";
+
+        const mpPill = document.getElementById("mpBadgeCount");
+        mpPill.textContent = mpAlert;
+        mpPill.style.display = mpAlert > 0 ? "inline-block" : "none";
+
+        const chkPill = document.getElementById("chkBadgeCount");
+        chkPill.textContent = checklists.length;
+        chkPill.style.display = checklists.length > 0 ? "inline-block" : "none";
+      }
+
+      // --- RENDER 1: ÓRDENES DE TRABAJO (TABLA + KANBAN) ---
+      function getFilteredOrdenes() {
+        const q = document.getElementById("filterOTSearch").value.trim().toLowerCase();
+        const fTipo = document.getElementById("filterOTTipo").value;
+        const fEst = document.getElementById("filterOTEstado").value;
+        const fPrio = document.getElementById("filterOTPrioridad").value;
+        const fTech = document.getElementById("filterOTTecnico").value;
+
+        let list = ordenes.filter(o => {
+          const textMatch = !q ||
+            (o.codigo || "").toLowerCase().includes(q) ||
+            (o.equipo || "").toLowerCase().includes(q) ||
+            (o.cliente || "").toLowerCase().includes(q) ||
+            (o.tecnico || "").toLowerCase().includes(q) ||
+            (o.zona || "").toLowerCase().includes(q) ||
+            (o.descripcion || "").toLowerCase().includes(q);
+          const tipoMatch = fTipo === "ALL" || (o.tipo || "Correctivo") === fTipo;
+          const estMatch = fEst === "ALL" ? true : fEst === "OPEN" ? o.estado !== "Finalizada" : o.estado === fEst;
+          const prioMatch = fPrio === "ALL" || (o.prioridad || "Media") === fPrio;
+          const techMatch = fTech === "ALL" || (o.tecnico || "") === fTech;
+          return textMatch && tipoMatch && estMatch && prioMatch && techMatch;
+        });
+
+        list.sort((a, b) => {
+          const k = sortState.key;
+          let va, vb;
+          if (k === "total") {
+            va = Number(a.costoRepuestos || 0) + Number(a.manoObra || 0);
+            vb = Number(b.costoRepuestos || 0) + Number(b.manoObra || 0);
+          } else if (k === "fecha") {
+            va = a.fecha || (a.createdAt || "").slice(0, 10);
+            vb = b.fecha || (b.createdAt || "").slice(0, 10);
+          } else {
+            va = String(a[k] || "").toLowerCase();
+            vb = String(b[k] || "").toLowerCase();
+          }
+          return va < vb ? -1 * sortState.dir : va > vb ? 1 * sortState.dir : 0;
+        });
+        return list;
+      }
+
+      function renderOrdenes() {
+        const filtered = getFilteredOrdenes();
+        document.getElementById("countOT").textContent = `Mostrando ${filtered.length} de ${ordenes.length} órdenes`;
+
+        const infByOT = new Set(informesCS.map(i => (i.refOT || "").toUpperCase()));
+        const cotByOT = new Map();
+        cotizacionesSD.forEach(c => {
+          if (c.refOT) cotByOT.set(String(c.refOT).toUpperCase(), c);
+        });
+
+        // 1) Tabla ALV
+        const tbody = document.getElementById("tbodyOT");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text-muted);text-align:center;padding:26px;">No hay órdenes de trabajo para los filtros seleccionados.</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map(o => {
+            const rep = Number(o.costoRepuestos || 0);
+            const mo = Number(o.manoObra || 0);
+            const tot = rep + mo;
+            const cantRep = Array.isArray(o.repuestosUsados) ? o.repuestosUsados.length : 0;
+            const fechaOT = o.fecha || (o.createdAt || "").slice(0, 10);
+            const diff = diffDaysFromToday(fechaOT);
+            const isLate = o.estado !== "Finalizada" && diff !== null && diff < 0;
+
+            const hasInf = infByOT.has(String(o.codigo || "").toUpperCase());
+            const cotDoc = cotByOT.get(String(o.codigo || "").toUpperCase());
+
+            return `
+              <tr>
+                <td class="mono" style="color:var(--accent);font-weight:700;">
+                  ${ERP.esc(o.codigo)}
+                  ${o.planCodigo ? `<div style="font-size:10px;color:var(--ok);">MP: ${ERP.esc(o.planCodigo)}</div>` : ""}
+                </td>
+                <td class="mono" style="font-size:12px;">
+                  <div>${ERP.esc(fechaOT)} ${o.horaVisita ? `<span style="color:var(--text-muted);">${ERP.esc(o.horaVisita)}</span>` : ""}</div>
+                  ${isLate ? `<span class="mini-tag danger">Atraso ${Math.abs(diff)}d</span>` : ""}
+                </td>
+                <td>
+                  <strong>${ERP.esc(o.equipo)}</strong>
+                  <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(o.tipo || "Correctivo")}</div>
+                </td>
+                <td>
+                  <div>${ERP.esc(o.cliente)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(o.zona || "Sin zona")}</div>
+                </td>
+                <td>${ERP.esc(o.tecnico || "Sin asignar")}</td>
+                <td>${badgePrioridad(o.prioridad)}</td>
+                <td>
+                  ${badgeEstadoOT(o.estado)}
+                  <div class="tag-row">
+                    ${hasInf ? `<span class="mini-tag ok" title="Informe Técnico emitido en CS">CS OK</span>` : ""}
+                    ${cotDoc ? `<span class="mini-tag" title="${ERP.esc(cotDoc.codigo)} (${ERP.esc(cotDoc.estado)})">${ERP.esc(cotDoc.codigo)}</span>` : ""}
+                  </div>
+                </td>
+                <td class="mono" style="font-size:12px;">
+                  <div><strong>${ERP.formatCLP(tot)}</strong></div>
+                  <div style="font-size:11px;color:var(--text-muted);">R: ${ERP.formatCLP(rep)}${cantRep ? ` (${cantRep})` : ""} · MO: ${ERP.formatCLP(mo)}</div>
+                </td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-sm btn-info" data-ot-act="parts" data-id="${o.id}" title="Cargar/Devolver repuestos MM">Rep.</button>
+                    <button type="button" class="btn btn-sm" data-ot-act="pdf" data-id="${o.id}" title="Imprimir OT PDF">PDF</button>
+                    <a class="btn btn-sm btn-ok" href="sd.html?fromOT=${encodeURIComponent(o.codigo)}" title="Cotizar en SD">SD</a>
+                    ${o.estado !== "Finalizada" ? `<button type="button" class="btn btn-sm btn-ok" data-ot-act="close" data-id="${o.id}" title="Finalizar OT rápidamente">&#10003;</button>` : ""}
+                    <button type="button" class="btn btn-sm" data-ot-act="edit" data-id="${o.id}">Editar</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-ot-act="del" data-id="${o.id}">&times;</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        // 2) Tablero Kanban
+        const cols = [
+          { key: "Pendiente", title: "Pendiente", cls: "badge-warn" },
+          { key: "En Proceso", title: "En Proceso", cls: "badge-info" },
+          { key: "En Espera Repuesto", title: "Espera Repuesto", cls: "badge-danger" },
+          { key: "Finalizada", title: "Finalizada", cls: "badge-ok" }
+        ];
+        const nextMap = {
+          "Pendiente": "En Proceso",
+          "En Proceso": "Finalizada",
+          "En Espera Repuesto": "En Proceso"
+        };
+
+        document.getElementById("otKanbanWrap").innerHTML = cols.map(col => {
+          const items = filtered.filter(o => (o.estado || "Pendiente") === col.key);
+          return `
+            <div class="kanban-col">
+              <div class="kanban-head">
+                <h4>${col.title}</h4>
+                <span class="badge ${col.cls}">${items.length}</span>
+              </div>
+              ${items.length ? items.map(o => {
+                const tot = Number(o.costoRepuestos || 0) + Number(o.manoObra || 0);
+                const nextEst = nextMap[col.key];
+                return `
+                  <article class="kanban-card">
+                    <div class="kanban-card-top">
+                      <span class="mono" style="color:var(--accent);font-weight:700;font-size:12.5px;">${ERP.esc(o.codigo)}</span>
+                      ${badgePrioridad(o.prioridad)}
+                    </div>
+                    <strong style="font-size:13px;line-height:1.3;">${ERP.esc(o.equipo)}</strong>
+                    <div style="font-size:12px;color:var(--text-muted);">${ERP.esc(o.cliente)} · ${ERP.esc(o.tipo || "Correctivo")}</div>
+                    <div style="font-size:11.5px;display:flex;justify-content:space-between;color:var(--text-muted);">
+                      <span>${ERP.esc(o.tecnico || "Sin asignar")}</span>
+                      <span class="mono">${ERP.esc(o.fecha || "")}</span>
+                    </div>
+                    <div class="kanban-card-foot">
+                      <strong class="mono" style="font-size:12px;">${ERP.formatCLP(tot)}</strong>
+                      <div style="display:flex;gap:4px;">
+                        <button type="button" class="btn btn-sm btn-info" data-ot-act="parts" data-id="${o.id}">Rep.</button>
+                        <button type="button" class="btn btn-sm" data-ot-act="edit" data-id="${o.id}">Editar</button>
+                        ${nextEst ? `<button type="button" class="btn btn-sm btn-ok" data-ot-act="advance" data-next="${nextEst}" data-id="${o.id}" title="Mover a ${nextEst}">&rarr;</button>` : ""}
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("") : `<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:18px 6px;">Sin órdenes</div>`}
+            </div>
+          `;
+        }).join("");
+
+        updateKPIs();
+        renderConsumos();
+        renderAnalitica();
+        if (currentPartsOtId && document.getElementById("modalParts").classList.contains("open")) {
+          refreshPartsModalView(currentPartsOtId);
+        }
+      }
+
+      // --- RENDER 2: PARQUE DE EQUIPOS (TABLA + CATÁLOGO WEBP) ---
+      function countOTsForEquipo(eq) {
+        return ordenes.filter(o =>
+          (o.equipoId && String(o.equipoId) === String(eq.id)) ||
+          (o.equipo || "").toLowerCase().includes((eq.nombre || "").toLowerCase()) && (o.cliente || "").toLowerCase() === (eq.cliente || "").toLowerCase()
+        );
+      }
+
+      function renderEquipos() {
+        const q = document.getElementById("filterEqSearch").value.trim().toLowerCase();
+        const fCat = document.getElementById("filterEqCat").value;
+        const fEst = document.getElementById("filterEqEstado").value;
+
+        const filtered = equipos.filter(eq => {
+          const textMatch = !q ||
+            (eq.codigo || "").toLowerCase().includes(q) ||
+            (eq.nombre || "").toLowerCase().includes(q) ||
+            (eq.modelo || "").toLowerCase().includes(q) ||
+            (eq.serie || "").toLowerCase().includes(q) ||
+            (eq.cliente || "").toLowerCase().includes(q) ||
+            (eq.zona || "").toLowerCase().includes(q);
+          const catMatch = fCat === "ALL" || (eq.categoria || "Hornos") === fCat;
+          const estMatch = fEst === "ALL" || eq.estado === fEst;
+          return textMatch && catMatch && estMatch;
+        });
+
+        const tbody = document.getElementById("tbodyEquipos");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">No se encontraron equipos. Usa "+ Registrar Equipo" o "Importar Equipos CSV".</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map(eq => {
+            const eqOTs = countOTsForEquipo(eq);
+            const costoHist = eqOTs.reduce((a, o) => a + Number(o.costoRepuestos || 0) + Number(o.manoObra || 0), 0);
+            const garDias = diffDaysFromToday(eq.garantiaHasta);
+            const garTxt = eq.garantiaHasta
+              ? (garDias >= 0 ? `<span style="color:var(--ok);">Gar. hasta ${ERP.esc(eq.garantiaHasta)}</span>` : `<span style="color:var(--text-muted);">Gar. vencida</span>`)
+              : "Sin garantía";
+            const thumb = eq.imagen
+              ? `<img src="${eq.imagen}" class="eq-thumb" data-eq-act="detail" data-id="${eq.id}" alt="${ERP.esc(eq.codigo)}" />`
+              : `<div class="eq-thumb-empty" data-eq-act="detail" data-id="${eq.id}">SIN<br/>FOTO</div>`;
+
+            return `
+              <tr>
+                <td>
+                  <div class="eq-thumb-wrap">
+                    ${thumb}
+                    <div>
+                      <span class="mono" style="color:var(--accent);font-weight:700;cursor:pointer;" data-eq-act="detail" data-id="${eq.id}">${ERP.esc(eq.codigo)}</span>
+                      <div style="cursor:pointer;" data-eq-act="detail" data-id="${eq.id}"><strong>${ERP.esc(eq.nombre)}</strong></div>
+                      <div style="font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px;">
+                        <span>${ERP.esc(eq.categoria || "Equipos")}</span>
+                        ${Array.isArray(eq.checklist) && eq.checklist.length
+                          ? `<span class="mini-tag ok" title="Checklist propio configurado para Informes CS">✔ ${eq.checklist.length} pts</span>`
+                          : `<span class="mini-tag warn" title="Sin checklist configurado">Sin checklist</span>`
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div>${ERP.esc(eq.modelo || "-")}</div>
+                  <div class="mono" style="font-size:11px;color:var(--text-muted);">S/N: ${ERP.esc(eq.serie || "-")}</div>
+                </td>
+                <td>
+                  <strong>${ERP.esc(eq.cliente)}</strong>
+                  <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(eq.zona || "-")}</div>
+                </td>
+                <td style="font-size:12px;">
+                  <div>${ERP.esc(eq.energia || "-")}</div>
+                  <div style="font-size:11px;">${garTxt}</div>
+                </td>
+                <td class="mono" style="font-size:12px;">
+                  <div><strong>${eqOTs.length} OT</strong></div>
+                  <div style="font-size:11px;color:var(--text-muted);">${ERP.formatCLP(costoHist)}</div>
+                </td>
+                <td>${badgeEstadoEq(eq.estado)}</td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-sm btn-primary" data-eq-act="newot" data-id="${eq.id}">+ OT</button>
+                    <button type="button" class="btn btn-sm btn-info" data-eq-act="qr" data-id="${eq.id}">QR</button>
+                    <button type="button" class="btn btn-sm" data-eq-act="edit" data-id="${eq.id}">Editar</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-eq-act="del" data-id="${eq.id}">&times;</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        // Vista Catálogo Fotos
+        const grid = document.getElementById("eqGridWrap");
+        if (!filtered.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--text-muted);">No hay equipos para mostrar en catálogo.</div>`;
+        } else {
+          grid.innerHTML = filtered.map(eq => {
+            const eqOTs = countOTsForEquipo(eq);
+            return `
+              <article class="eq-card">
+                <div class="eq-card-imgbox" data-eq-act="detail" data-id="${eq.id}">
+                  ${eq.imagen
+                    ? `<img src="${eq.imagen}" alt="${ERP.esc(eq.nombre)}" />`
+                    : `<div style="color:var(--text-muted);font-size:12px;text-align:center;">Sin foto WebP<br/><span style="font-size:10px;">Clic en Editar para subir</span></div>`
+                  }
+                  <div class="eq-card-topbadges">
+                    <span class="nav-code">${ERP.esc(eq.codigo)}</span>
+                    ${badgeEstadoEq(eq.estado)}
+                  </div>
+                </div>
+                <div class="eq-card-body">
+                  <div class="eq-card-title" data-eq-act="detail" data-id="${eq.id}">${ERP.esc(eq.nombre)}</div>
+                  <div class="eq-card-meta">
+                    <span><strong>Cliente:</strong> ${ERP.esc(eq.cliente)}</span>
+                    <span><strong>Modelo:</strong> ${ERP.esc(eq.modelo || "-")} · S/N <span class="mono">${ERP.esc(eq.serie || "-")}</span></span>
+                    <span><strong>Zona:</strong> ${ERP.esc(eq.zona || "-")} · ${eqOTs.length} OT históricas</span>
+                    <span><strong>Checklist CS:</strong> ${Array.isArray(eq.checklist) && eq.checklist.length ? `<span style="color:var(--ok);font-weight:600;">${eq.checklist.length} puntos configurados</span>` : `<span style="color:var(--warn);">Sin checklist</span>`}</span>
+                  </div>
+                </div>
+                <div class="eq-card-foot">
+                  <button type="button" class="btn btn-sm btn-primary" data-eq-act="newot" data-id="${eq.id}">+ Crear OT</button>
+                  <div style="display:flex;gap:5px;">
+                    <button type="button" class="btn btn-sm btn-info" data-eq-act="qr" data-id="${eq.id}">QR</button>
+                    <button type="button" class="btn btn-sm" data-eq-act="edit" data-id="${eq.id}">Editar</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("");
+        }
+
+        updateKPIs();
+      }
+
+      // --- RENDER 3: PLANES PREVENTIVOS (MP) ---
+      function renderPlanes() {
+        const q = document.getElementById("filterPlanSearch").value.trim().toLowerCase();
+        const fEst = document.getElementById("filterPlanEstado").value;
+
+        const filtered = planes.filter(p => {
+          const textMatch = !q ||
+            (p.codigo || "").toLowerCase().includes(q) ||
+            (p.nombre || "").toLowerCase().includes(q) ||
+            (p.equipoNombre || "").toLowerCase().includes(q) ||
+            (p.cliente || "").toLowerCase().includes(q) ||
+            (p.tecnico || "").toLowerCase().includes(q);
+          const st = getPlanStatus(p.proximaFecha).key;
+          const estMatch = fEst === "ALL" || st === fEst;
+          return textMatch && estMatch;
+        }).sort((a, b) => String(a.proximaFecha || "9999").localeCompare(String(b.proximaFecha || "9999")));
+
+        const tbody = document.getElementById("tbodyPlanes");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">No hay planes preventivos con estos filtros. Usa "+ Nuevo Plan Preventivo".</td></tr>`;
+          updateKPIs();
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(p => {
+          const st = getPlanStatus(p.proximaFecha);
+          return `
+            <tr>
+              <td>
+                <span class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(p.codigo)}</span>
+                <div><strong>${ERP.esc(p.nombre)}</strong></div>
+                <div style="font-size:11px;color:var(--text-muted);">Cada ${Number(p.frecuenciaDias || 90)} días</div>
+              </td>
+              <td>
+                <strong>${ERP.esc(p.equipoNombre)}</strong>
+                <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(p.cliente)}</div>
+              </td>
+              <td>
+                <div>${ERP.esc(p.tecnico || "Sin asignar")}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(p.zona || "-")}</div>
+              </td>
+              <td class="mono" style="color:var(--text-muted);">${ERP.esc(p.ultimaFecha || "Nunca")}</td>
+              <td class="mono"><strong>${ERP.esc(p.proximaFecha || "-")}</strong></td>
+              <td><span class="badge ${st.cls}">${ERP.esc(st.label)}</span></td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="btn btn-sm btn-primary" data-plan-act="genot" data-id="${p.id}">Generar OT</button>
+                  <button type="button" class="btn btn-sm" data-plan-act="edit" data-id="${p.id}">Editar</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-plan-act="del" data-id="${p.id}">&times;</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        updateKPIs();
+      }
+
+      // --- RENDER 4: CONSUMOS DE REPUESTOS ---
+      function getConsumosRows() {
+        const q = document.getElementById("filterConsSearch").value.trim().toLowerCase();
+        const rows = [];
+        ordenes.forEach(o => {
+          if (Array.isArray(o.repuestosUsados)) {
+            o.repuestosUsados.forEach(r => {
+              rows.push({
+                fecha: r.fecha || o.fecha || (o.createdAt || "").slice(0, 10),
+                otCodigo: o.codigo,
+                equipoCliente: `${o.equipo} · ${o.cliente}`,
+                sku: r.codigo,
+                bodega: r.bodega || "Bodega Central",
+                nombre: r.nombre,
+                cantidad: Number(r.cantidad || 0),
+                costoUnit: Number(r.costoUnit || 0),
+                subtotal: Number(r.subtotal || 0)
+              });
+            });
+          }
+        });
+        return rows.filter(r => !q ||
+          r.otCodigo.toLowerCase().includes(q) ||
+          r.equipoCliente.toLowerCase().includes(q) ||
+          r.sku.toLowerCase().includes(q) ||
+          r.nombre.toLowerCase().includes(q)
+        );
+      }
+
+      function renderConsumos() {
+        const rows = getConsumosRows();
+        const sum = rows.reduce((a, r) => a + r.subtotal, 0);
+        document.getElementById("consSummaryTotal").textContent = `Total consumido: ${ERP.formatCLP(sum)} (${rows.length} ítems)`;
+
+        const tbody = document.getElementById("tbodyConsumos");
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;padding:24px;">No hay consumos de repuestos registrados con este filtro.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td class="mono" style="color:var(--text-muted);">${ERP.esc(r.fecha)}</td>
+            <td class="mono" style="color:var(--accent);font-weight:600;">${ERP.esc(r.otCodigo)}</td>
+            <td>${ERP.esc(r.equipoCliente)}</td>
+            <td>
+              <span class="mono">${ERP.esc(r.sku)}</span>
+              <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(r.bodega)}</div>
+            </td>
+            <td><strong>${ERP.esc(r.nombre)}</strong></td>
+            <td class="mono">${r.cantidad}</td>
+            <td class="mono">${ERP.formatCLP(r.costoUnit)}</td>
+            <td class="mono"><strong>${ERP.formatCLP(r.subtotal)}</strong></td>
+          </tr>
+        `).join("");
+      }
+
+      // --- RENDER 5: ANALÍTICA PM ---
+      function renderAnalitica() {
+        // 1) Por Tipo OT
+        const tiposMap = { "Preventivo": 0, "Correctivo": 0, "Instalación": 0, "Diagnóstico": 0 };
+        ordenes.forEach(o => {
+          const t = o.tipo || "Correctivo";
+          tiposMap[t] = (tiposMap[t] || 0) + 1;
+        });
+        const totalOT = Math.max(1, ordenes.length);
+        const colorTipo = { "Preventivo": "var(--ok)", "Correctivo": "var(--danger)", "Instalación": "var(--accent)", "Diagnóstico": "var(--warn)" };
+
+        document.getElementById("chartTipoOT").innerHTML = Object.entries(tiposMap).map(([t, cnt]) => {
+          const pct = ordenes.length ? Math.round((cnt / totalOT) * 100) : 0;
+          return `
+            <div class="bar-item">
+              <div class="bar-head"><span>${ERP.esc(t)}</span><span class="mono"><strong>${cnt}</strong> (${pct}%)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${colorTipo[t] || 'var(--accent)'};"></div></div>
+            </div>
+          `;
+        }).join("");
+
+        // 2) Carga por Técnico
+        const techMap = {};
+        ordenes.forEach(o => {
+          const name = (o.tecnico || "Sin asignar").trim();
+          if (!techMap[name]) techMap[name] = { total: 0, cerradas: 0 };
+          techMap[name].total += 1;
+          if (o.estado === "Finalizada") techMap[name].cerradas += 1;
+        });
+        const techEntries = Object.entries(techMap).sort((a, b) => b[1].total - a[1].total).slice(0, 7);
+        const maxT = Math.max(1, ...techEntries.map(x => x[1].total));
+        document.getElementById("chartTechLoad").innerHTML = techEntries.length
+          ? techEntries.map(([name, st]) => {
+              const pct = Math.round((st.total / maxT) * 100);
+              return `
+                <div class="bar-item">
+                  <div class="bar-head"><span>${ERP.esc(name)}</span><span class="mono"><strong>${st.total} OT</strong> <span style="color:var(--ok);">(${st.cerradas} cerradas)</span></span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--accent);"></div></div>
+                </div>
+              `;
+            }).join("")
+          : `<div style="font-size:13px;color:var(--text-muted);">Sin órdenes registradas aún.</div>`;
+
+        // 3) Top Equipos Críticos
+        const eqStats = {};
+        ordenes.forEach(o => {
+          const key = `${o.equipo || "Sin equipo"}||${o.cliente || "-"}`;
+          if (!eqStats[key]) eqStats[key] = { equipo: o.equipo || "Sin equipo", cliente: o.cliente || "-", total: 0, corr: 0, rep: 0, mo: 0 };
+          eqStats[key].total += 1;
+          if ((o.tipo || "Correctivo") === "Correctivo") eqStats[key].corr += 1;
+          eqStats[key].rep += Number(o.costoRepuestos || 0);
+          eqStats[key].mo += Number(o.manoObra || 0);
+        });
+        const top = Object.values(eqStats).sort((a, b) => (b.rep + b.mo) - (a.rep + a.mo) || b.total - a.total).slice(0, 10);
+        const tbTop = document.getElementById("tbodyTopEquipos");
+        tbTop.innerHTML = top.length
+          ? top.map(x => `
+              <tr>
+                <td><strong>${ERP.esc(x.equipo)}</strong></td>
+                <td>${ERP.esc(x.cliente)}</td>
+                <td class="mono"><strong>${x.total}</strong></td>
+                <td class="mono" style="color:${x.corr >= 2 ? 'var(--danger)' : 'var(--text-main)'};">${x.corr}</td>
+                <td class="mono">${ERP.formatCLP(x.rep)}</td>
+                <td class="mono">${ERP.formatCLP(x.mo)}</td>
+                <td class="mono"><strong style="color:var(--accent);">${ERP.formatCLP(x.rep + x.mo)}</strong></td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:20px;">Sin datos suficientes todavía.</td></tr>`;
+      }
+
+      // --- MODAL 1: CREAR / EDITAR OT (PM01) ---
+      function toggleOTEquipoFields() {
+        const val = document.getElementById("otEquipoSelect").value;
+        const isManual = val === "__MANUAL__";
+        document.getElementById("otManualEquipoBox").style.display = isManual ? "grid" : "none";
+        document.getElementById("otClienteAutoWrap").style.display = isManual ? "none" : "flex";
+        document.getElementById("otEquipoManual").required = isManual;
+        document.getElementById("otClienteManual").required = isManual;
+        document.getElementById("otCliente").required = !isManual;
+        if (!isManual) {
+          const eq = equipos.find(e => String(e.id) === String(val));
+          if (eq) {
+            document.getElementById("otCliente").value = eq.cliente || "";
+            if (eq.zona) document.getElementById("otZona").value = eq.zona;
+          }
+        }
+      }
+
+      function toggleOTTechManual() {
+        const isManual = document.getElementById("otTechSelect").value === "__MANUAL__";
+        document.getElementById("otTechManualWrap").style.display = isManual ? "flex" : "none";
+        document.getElementById("otTecnicoManual").required = isManual;
+      }
+
+      function openOTModal(ot = null, preselectedEqId = null) {
+        const selEq = document.getElementById("otEquipoSelect");
+        const eqOpts = equipos.map(eq =>
+          `<option value="${ERP.esc(eq.id)}">${ERP.esc(eq.codigo)} · ${ERP.esc(eq.nombre)} (${ERP.esc(eq.cliente)})</option>`
+        );
+        eqOpts.push(`<option value="__MANUAL__">+ Ingresar equipo manualmente</option>`);
+        selEq.innerHTML = eqOpts.join("");
+
+        const selTech = document.getElementById("otTechSelect");
+        const techOpts = tecnicosCS.map(t =>
+          `<option value="${ERP.esc(t.id)}">${ERP.esc(t.nombre)} · ${ERP.esc(t.zona || "")} (${ERP.esc(t.estado || "Disponible")})</option>`
+        );
+        techOpts.push(`<option value="__MANUAL__">+ Escribir nombre manualmente</option>`);
+        selTech.innerHTML = techOpts.join("");
+
+        document.getElementById("modalOTTitle").textContent = ot ? `Editar ${ot.codigo}` : "Nueva Orden de Trabajo (PM01)";
+        document.getElementById("otId").value = ot ? ot.id : "";
+        document.getElementById("otCodigo").value = ot ? ot.codigo : `OT-${1001 + ordenes.length}`;
+        document.getElementById("otTipo").value = ot ? (ot.tipo || "Correctivo") : "Correctivo";
+        document.getElementById("otZona").value = ot ? (ot.zona || "Zona Centro / RM") : "Zona Centro / RM";
+        document.getElementById("otPrioridad").value = ot ? (ot.prioridad || "Media") : "Media";
+        document.getElementById("otEstado").value = ot ? (ot.estado || "Pendiente") : "Pendiente";
+        document.getElementById("otFecha").value = ot ? (ot.fecha || todayISO()) : todayISO();
+        document.getElementById("otHoraVisita").value = ot ? (ot.horaVisita || "09:00") : "09:00";
+        document.getElementById("otManoObra").value = ot ? Number(ot.manoObra || 0) : 0;
+        document.getElementById("otDescripcion").value = ot ? (ot.descripcion || "") : "";
+        document.getElementById("otNotaDespacho").value = ot ? (ot.notaDespacho || "") : "";
+
+        if (preselectedEqId) {
+          selEq.value = preselectedEqId;
+        } else if (ot && ot.equipoId && equipos.some(e => String(e.id) === String(ot.equipoId))) {
+          selEq.value = ot.equipoId;
+          document.getElementById("otCliente").value = ot.cliente || "";
+        } else if (ot) {
+          selEq.value = "__MANUAL__";
+          document.getElementById("otEquipoManual").value = ot.equipo || "";
+          document.getElementById("otClienteManual").value = ot.cliente || "";
+        } else {
+          selEq.value = equipos.length ? equipos[0].id : "__MANUAL__";
+          document.getElementById("otEquipoManual").value = "";
+          document.getElementById("otClienteManual").value = "";
+        }
+
+        // Técnico
+        const matchedTech = ot ? tecnicosCS.find(t =>
+          (ot.tecnicoId && String(t.id) === String(ot.tecnicoId)) ||
+          (t.nombre || "").toLowerCase() === (ot.tecnico || "").toLowerCase()
+        ) : null;
+        if (matchedTech) {
+          selTech.value = matchedTech.id;
+        } else if (ot && ot.tecnico) {
+          selTech.value = "__MANUAL__";
+          document.getElementById("otTecnicoManual").value = ot.tecnico;
+        } else {
+          selTech.value = tecnicosCS.length ? tecnicosCS[0].id : "__MANUAL__";
+          document.getElementById("otTecnicoManual").value = "";
+        }
+
+        toggleOTEquipoFields();
+        toggleOTTechManual();
+        openModal("modalOT");
+      }
+
+      document.getElementById("btnNewOT").addEventListener("click", () => openOTModal());
+      document.getElementById("otEquipoSelect").addEventListener("change", toggleOTEquipoFields);
+      document.getElementById("otTechSelect").addEventListener("change", () => {
+        toggleOTTechManual();
+        const t = tecnicosCS.find(x => String(x.id) === String(document.getElementById("otTechSelect").value));
+        if (t && t.zona) document.getElementById("otZona").value = t.zona;
+      });
+
+      document.getElementById("formOT").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitOT");
+        const id = document.getElementById("otId").value;
+
+        const eqVal = document.getElementById("otEquipoSelect").value;
+        let equipoId = "", equipoNombre = "", clienteNombre = "";
+        if (eqVal === "__MANUAL__") {
+          equipoNombre = document.getElementById("otEquipoManual").value.trim();
+          clienteNombre = document.getElementById("otClienteManual").value.trim();
+        } else {
+          const eq = equipos.find(x => String(x.id) === String(eqVal));
+          equipoId = eq ? eq.id : "";
+          equipoNombre = eq ? `${eq.nombre}${eq.modelo ? " (" + eq.modelo + ")" : ""}` : "";
+          clienteNombre = document.getElementById("otCliente").value.trim() || (eq ? eq.cliente : "");
+        }
+
+        const techVal = document.getElementById("otTechSelect").value;
+        let tecnicoId = "", tecnicoNombre = "";
+        if (techVal === "__MANUAL__") {
+          tecnicoNombre = document.getElementById("otTecnicoManual").value.trim();
+        } else {
+          const t = tecnicosCS.find(x => String(x.id) === String(techVal));
+          tecnicoId = t ? t.id : "";
+          tecnicoNombre = t ? t.nombre : "";
+        }
+
+        const payload = {
+          codigo: document.getElementById("otCodigo").value.trim().toUpperCase(),
+          tipo: document.getElementById("otTipo").value,
+          equipoId,
+          equipo: equipoNombre,
+          cliente: clienteNombre,
+          zona: document.getElementById("otZona").value,
+          tecnicoId,
+          tecnico: tecnicoNombre,
+          prioridad: document.getElementById("otPrioridad").value,
+          estado: document.getElementById("otEstado").value,
+          fecha: document.getElementById("otFecha").value || todayISO(),
+          horaVisita: document.getElementById("otHoraVisita").value || "09:00",
+          manoObra: Number(document.getElementById("otManoObra").value) || 0,
+          descripcion: document.getElementById("otDescripcion").value.trim(),
+          notaDespacho: document.getElementById("otNotaDespacho").value.trim()
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("pm_ordenes", id, payload);
+            ERP.toast(`${payload.codigo} actualizada (${payload.estado})`);
+          } else {
+            payload.costoRepuestos = 0;
+            payload.repuestosUsados = [];
+            await ERP.add("pm_ordenes", payload, `OT creada ${payload.codigo} · ${payload.equipo} (${payload.cliente})`);
+            ERP.toast(`Orden ${payload.codigo} creada`);
+          }
+          if (equipoId) {
+            await ERP.update("pm_equipos", equipoId, { estado: payload.estado === "Finalizada" ? "Operativo" : "En Mantención" });
+          }
+          closeModal("modalOT");
+        } catch (err) {
+          console.error(err);
+          alert("Error al guardar la Orden de Trabajo:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Imprimir OT Profesional en PDF ---
+      function printOTPDF(ot) {
+        const rep = Number(ot.costoRepuestos || 0);
+        const mo = Number(ot.manoObra || 0);
+        const parts = Array.isArray(ot.repuestosUsados) ? ot.repuestosUsados : [];
+        const win = window.open("", "_blank", "width=880,height=760");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para imprimir la OT");
+
+        win.document.write(`
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Orden de Trabajo ${ERP.esc(ot.codigo)} · NEXUS ERP</title>
+            <style>
+              body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 30px; font-size: 13px; line-height: 1.45; }
+              .top { display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 18px; }
+              .top h1 { margin: 0; font-size: 20px; }
+              .top h2 { margin: 0; color: #0284c7; font-size: 19px; text-align: right; }
+              .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+              .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+              .box h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #0284c7; }
+              table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+              th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 6px; text-align: left; }
+              th { background: #f1f5f9; font-size: 10.5px; text-transform: uppercase; }
+              .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 52px; text-align: center; }
+              .sig-line { border-top: 1px solid #334155; padding-top: 8px; }
+              .no-print { text-align: right; margin-bottom: 14px; }
+              .btn { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+              @media print { .no-print { display: none; } body { margin: 14px; } }
+            </style>
+          </head>
+          <body>
+            <div class="no-print"><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+            <div class="top">
+              <div><h1>ORDEN DE TRABAJO (PM)</h1><div style="color:#475569;">NEXUS ERP · Mantenimiento Técnico</div></div>
+              <div style="text-align:right;"><h2>${ERP.esc(ot.codigo)}</h2><div>Fecha: <strong>${ERP.esc(ot.fecha || "")} ${ERP.esc(ot.horaVisita || "")}</strong> · Estado: <strong>${ERP.esc(ot.estado)}</strong></div></div>
+            </div>
+            <div class="grid">
+              <div><strong>Cliente / Sucursal:</strong> ${ERP.esc(ot.cliente)}</div>
+              <div><strong>Tipo / Prioridad:</strong> ${ERP.esc(ot.tipo || "Correctivo")} · ${ERP.esc(ot.prioridad || "Media")}</div>
+              <div><strong>Equipo / Activo:</strong> ${ERP.esc(ot.equipo)}</div>
+              <div><strong>Zona / Ruta:</strong> ${ERP.esc(ot.zona || "-")}</div>
+              <div><strong>Técnico Asignado:</strong> ${ERP.esc(ot.tecnico || "Sin asignar")}</div>
+              <div><strong>Nota Despacho:</strong> ${ERP.esc(ot.notaDespacho || "-")}</div>
+            </div>
+            <div class="box">
+              <h3>Alcance / Falla Reportada / Checklist</h3>
+              <div style="white-space:pre-wrap;">${ERP.esc(ot.descripcion || "Sin descripción detallada.")}</div>
+            </div>
+            <div class="box">
+              <h3>Repuestos Asignados desde Bodega (MM)</h3>
+              ${parts.length ? `
+                <table>
+                  <thead><tr><th>SKU</th><th>Repuesto</th><th>Cant.</th><th style="text-align:right;">Unit.</th><th style="text-align:right;">Subtotal</th></tr></thead>
+                  <tbody>
+                    ${parts.map(p => `<tr><td>${ERP.esc(p.codigo)}</td><td>${ERP.esc(p.nombre)}</td><td>${p.cantidad}</td><td style="text-align:right;">${ERP.formatCLP(p.costoUnit)}</td><td style="text-align:right;">${ERP.formatCLP(p.subtotal)}</td></tr>`).join("")}
+                  </tbody>
+                </table>
+              ` : `<div style="color:#64748b;">Sin repuestos cargados todavía.</div>`}
+              <div style="text-align:right;margin-top:10px;font-size:13px;">
+                Repuestos: <strong>${ERP.formatCLP(rep)}</strong> · Mano de Obra: <strong>${ERP.formatCLP(mo)}</strong> · Total OT: <strong style="color:#0284c7;font-size:15px;">${ERP.formatCLP(rep + mo)}</strong>
+              </div>
+            </div>
+            <div class="box">
+              <h3>Observaciones en Terreno</h3>
+              <div style="height:68px;"></div>
+            </div>
+            <div class="sigs">
+              <div class="sig-line"><strong>Firma Técnico Ejecutor</strong><br/><span style="font-size:11px;color:#475569;">${ERP.esc(ot.tecnico || "")}</span></div>
+              <div class="sig-line"><strong>Recepción Conforme Cliente</strong><br/><span style="font-size:11px;color:#475569;">${ERP.esc(ot.cliente)}</span></div>
+            </div>
+          </body>
+          </html>
+        `);
+        win.document.close();
+      }
+
+      // --- Delegación Acciones OT (Tabla y Kanban) ---
+      async function handleOTAction(e) {
+        const btn = e.target.closest("button[data-ot-act]");
+        if (!btn) return;
+        const act = btn.dataset.otAct;
+        const ot = ordenes.find(o => String(o.id) === String(btn.dataset.id));
+        if (!ot) return;
+
+        if (act === "edit") openOTModal(ot);
+        else if (act === "parts") openPartsModal(ot.id);
+        else if (act === "pdf") printOTPDF(ot);
+        else if (act === "close" || act === "advance") {
+          const nuevoEstado = act === "close" ? "Finalizada" : btn.dataset.next;
+          if (act === "close" && !confirm(`¿Marcar ${ot.codigo} como Finalizada?`)) return;
+          try {
+            await ERP.update("pm_ordenes", ot.id, { estado: nuevoEstado });
+            if (ot.equipoId) {
+              await ERP.update("pm_equipos", ot.equipoId, { estado: nuevoEstado === "Finalizada" ? "Operativo" : "En Mantención" });
+            }
+            await ERP.add("erp_audit", { modulo: "PM", refId: ot.codigo, mensaje: `${ot.codigo} cambió a estado "${nuevoEstado}"` });
+            ERP.toast(`${ot.codigo} → ${nuevoEstado}`);
+          } catch (err) {
+            alert("Error al actualizar estado:\n" + (err.message || err));
+          }
+        } else if (act === "del") {
+          if (confirm(`¿Eliminar la orden ${ot.codigo}?`)) {
+            await ERP.remove("pm_ordenes", ot.id);
+            ERP.toast(`Orden ${ot.codigo} eliminada`);
+          }
+        }
+      }
+      document.getElementById("tbodyOT").addEventListener("click", handleOTAction);
+      document.getElementById("otKanbanWrap").addEventListener("click", handleOTAction);
+
+      // --- MODAL 2: REPUESTOS EN OT (CONSUMO + DEVOLUCIÓN A MM) ---
+      function updatePartPreview() {
+        const mat = materialesMM.find(m => String(m.id) === String(document.getElementById("partMatSelect").value));
+        const qty = Number(document.getElementById("partQty").value) || 0;
+        document.getElementById("partSubtotalPreview").value = ERP.formatCLP(mat ? Number(mat.costo || 0) * qty : 0);
+      }
+
+      function refreshPartsModalView(otId) {
+        const ot = ordenes.find(o => String(o.id) === String(otId));
+        if (!ot) return;
+
+        document.getElementById("modalPartsTitle").textContent = `Repuestos · ${ot.codigo}`;
+        document.getElementById("partOtId").value = ot.id;
+        document.getElementById("partOtEquipo").textContent = `${ot.equipo} (${ot.cliente})`;
+
+        const rep = Number(ot.costoRepuestos || 0);
+        const mo = Number(ot.manoObra || 0);
+        document.getElementById("partOtCostoRep").textContent = ERP.formatCLP(rep);
+        document.getElementById("partOtTotal").textContent = ERP.formatCLP(rep + mo);
+
+        const sel = document.getElementById("partMatSelect");
+        const disponibles = materialesMM.filter(m => Number(m.stock || 0) > 0);
+        sel.innerHTML = disponibles.length
+          ? disponibles.map(m => `<option value="${ERP.esc(m.id)}">${ERP.esc(m.codigo)} · ${ERP.esc(m.nombre)} [${ERP.esc(m.bodega || "Bodega Central")} · Disp: ${m.stock} · ${ERP.formatCLP(m.costo)}]</option>`).join("")
+          : `<option value="">Sin stock disponible en Bodega (MM)</option>`;
+
+        const used = Array.isArray(ot.repuestosUsados) ? ot.repuestosUsados : [];
+        document.getElementById("partsUsedList").innerHTML = used.length
+          ? used.map((u, idx) => `
+              <div class="part-row">
+                <div>
+                  <span class="mono" style="color:var(--accent);font-weight:600;">${ERP.esc(u.codigo)}</span> ·
+                  <strong>${ERP.esc(u.nombre)}</strong>
+                  <div style="font-size:11px;color:var(--text-muted);">${u.cantidad} u. x ${ERP.formatCLP(u.costoUnit)} · ${ERP.esc(u.bodega || "Bodega Central")} · ${ERP.esc(u.fecha || "")}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong class="mono">${ERP.formatCLP(u.subtotal)}</strong>
+                  <button type="button" class="btn btn-sm btn-warn" data-return-part="${idx}" title="Devolver a Bodega MM">Devolver</button>
+                </div>
+              </div>
+            `).join("")
+          : `<div style="font-size:13px;color:var(--text-muted);">Sin repuestos cargados en esta OT todavía.</div>`;
+
+        updatePartPreview();
+      }
+
+      function openPartsModal(otId) {
+        currentPartsOtId = otId;
+        document.getElementById("partQty").value = 1;
+        refreshPartsModalView(otId);
+        openModal("modalParts");
+      }
+
+      document.getElementById("partMatSelect").addEventListener("change", updatePartPreview);
+      document.getElementById("partQty").addEventListener("input", updatePartPreview);
+
+      document.getElementById("formAddPart").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnConsumePart");
+        const ot = ordenes.find(o => String(o.id) === String(document.getElementById("partOtId").value));
+        const mat = materialesMM.find(m => String(m.id) === String(document.getElementById("partMatSelect").value));
+        const qty = Number(document.getElementById("partQty").value) || 0;
+
+        if (!ot) return ERP.toast("OT no encontrada");
+        if (!mat) return ERP.toast("Sin stock disponible en MM");
+        if (qty <= 0 || qty > Number(mat.stock)) return ERP.toast(`Stock insuficiente (Disp: ${mat.stock})`);
+
+        const stockAnt = Number(mat.stock);
+        const stockFin = stockAnt - qty;
+        const subtotal = qty * Number(mat.costo || 0);
+        const usedArr = Array.isArray(ot.repuestosUsados) ? [...ot.repuestosUsados] : [];
+        usedArr.unshift({
+          materialId: mat.id,
+          codigo: mat.codigo,
+          nombre: mat.nombre,
+          bodega: mat.bodega || "Bodega Central",
+          cantidad: qty,
+          costoUnit: Number(mat.costo || 0),
+          subtotal,
+          fecha: todayISO()
+        });
+
+        try {
+          btn.disabled = true;
+          await ERP.update("mm_materiales", mat.id, { stock: stockFin });
+          await ERP.add("mm_kardex", {
+            tipo: "Salida",
+            codigo: mat.codigo,
+            material: mat.nombre,
+            cantidad: qty,
+            stockAnterior: stockAnt,
+            stockResultante: stockFin,
+            responsable: ot.tecnico || "Mantenimiento PM",
+            motivo: `Consumo en ${ot.codigo} · ${ot.equipo}`
+          });
+          await ERP.update("pm_ordenes", ot.id, {
+            costoRepuestos: Number(ot.costoRepuestos || 0) + subtotal,
+            repuestosUsados: usedArr
+          });
+          await ERP.add("erp_audit", {
+            modulo: "PM",
+            refId: ot.codigo,
+            mensaje: `Consumo ${qty}x ${mat.codigo} desde ${mat.bodega || "MM"} (${ERP.formatCLP(subtotal)})`
+          });
+          ERP.toast(`Cargado a ${ot.codigo} · Stock restante: ${stockFin}`);
+          document.getElementById("partQty").value = 1;
+        } catch (err) {
+          alert("Error al consumir repuesto:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Devolver repuesto desde OT hacia Bodega MM
+      document.getElementById("partsUsedList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-return-part]");
+        if (!btn) return;
+        const idx = Number(btn.dataset.returnPart);
+        const ot = ordenes.find(o => String(o.id) === String(currentPartsOtId));
+        if (!ot || !Array.isArray(ot.repuestosUsados) || !ot.repuestosUsados[idx]) return;
+
+        const item = ot.repuestosUsados[idx];
+        if (!confirm(`¿Devolver ${item.cantidad}x ${item.nombre} (${item.codigo}) a Bodega MM y descontarlo de ${ot.codigo}?`)) return;
+
+        try {
+          const mat = materialesMM.find(m => String(m.id) === String(item.materialId)) ||
+            materialesMM.find(m => m.codigo === item.codigo);
+
+          if (mat) {
+            const stockAnt = Number(mat.stock || 0);
+            const stockFin = stockAnt + Number(item.cantidad || 0);
+            await ERP.update("mm_materiales", mat.id, { stock: stockFin });
+            await ERP.add("mm_kardex", {
+              tipo: "Entrada",
+              codigo: item.codigo,
+              material: item.nombre,
+              cantidad: Number(item.cantidad || 0),
+              stockAnterior: stockAnt,
+              stockResultante: stockFin,
+              responsable: ot.tecnico || "Mantenimiento PM",
+              motivo: `Devolución desde ${ot.codigo} · ${ot.equipo}`
+            });
+          }
+
+          const nextUsed = ot.repuestosUsados.filter((_, i) => i !== idx);
+          const nextCost = nextUsed.reduce((a, r) => a + Number(r.subtotal || 0), 0);
+          await ERP.update("pm_ordenes", ot.id, { costoRepuestos: nextCost, repuestosUsados: nextUsed });
+          await ERP.add("erp_audit", {
+            modulo: "PM",
+            refId: ot.codigo,
+            mensaje: `Devolución ${item.cantidad}x ${item.codigo} hacia Bodega MM`
+          });
+          ERP.toast(`Repuesto devuelto a Bodega MM`);
+        } catch (err) {
+          alert("Error al devolver repuesto:\n" + (err.message || err));
+        }
+      });
+
+      // --- MOTOR REUTILIZABLE DE CHECKLISTS PERSONALIZADOS ---
+      function normalizeChecklistItems(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(item => {
+          if (typeof item === "string") return { texto: item.trim(), critico: false };
+          return { texto: String(item?.texto || "").trim(), critico: Boolean(item?.critico) };
+        }).filter(i => i.texto);
+      }
+
+      function renderChecklistBuilder(containerId, countTagId, itemsArr, prefix) {
+        const box = document.getElementById(containerId);
+        const tag = document.getElementById(countTagId);
+        const critCnt = itemsArr.filter(i => i.critico).length;
+        if (tag) tag.textContent = `${itemsArr.length} ${itemsArr.length === 1 ? "punto" : "puntos"}${critCnt ? " · " + critCnt + " crít." : ""}`;
+
+        if (!itemsArr.length) {
+          box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;border:1px dashed var(--border);border-radius:9px;">Sin puntos agregados todavía. Escribe un punto arriba o carga una plantilla.</div>`;
+          return;
+        }
+
+        box.innerHTML = itemsArr.map((it, idx) => `
+          <div class="chk-item-row" data-${prefix}-idx="${idx}">
+            <span class="chk-item-num">${String(idx + 1).padStart(2, "0")}</span>
+            <input type="text" class="chk-item-input" data-${prefix}-text="${idx}" value="${ERP.esc(it.texto)}" />
+            <button type="button" class="chk-crit-btn ${it.critico ? 'active' : ''}" data-${prefix}-act="crit" data-idx="${idx}" title="Alternar prioridad crítica">${it.critico ? "CRÍTICO" : "Normal"}</button>
+            <button type="button" class="btn btn-sm" data-${prefix}-act="up" data-idx="${idx}" title="Subir" ${idx === 0 ? "disabled" : ""}>&#8593;</button>
+            <button type="button" class="btn btn-sm" data-${prefix}-act="down" data-idx="${idx}" title="Bajar" ${idx === itemsArr.length - 1 ? "disabled" : ""}>&#8595;</button>
+            <button type="button" class="btn btn-sm btn-danger" data-${prefix}-act="del" data-idx="${idx}" title="Quitar punto">&times;</button>
+          </div>
+        `).join("");
+      }
+
+      function bindChecklistBuilderEvents(containerId, countTagId, getArr, prefix) {
+        const box = document.getElementById(containerId);
+        box.addEventListener("input", (e) => {
+          const inp = e.target.closest(`[data-${prefix}-text]`);
+          if (!inp) return;
+          const arr = getArr();
+          const idx = Number(inp.getAttribute(`data-${prefix}-text`));
+          if (arr[idx]) arr[idx].texto = inp.value;
+        });
+        box.addEventListener("click", (e) => {
+          const btn = e.target.closest(`[data-${prefix}-act]`);
+          if (!btn) return;
+          const arr = getArr();
+          const idx = Number(btn.dataset.idx);
+          const act = btn.getAttribute(`data-${prefix}-act`);
+          if (act === "crit" && arr[idx]) {
+            arr[idx].critico = !arr[idx].critico;
+          } else if (act === "up" && idx > 0) {
+            [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+          } else if (act === "down" && idx < arr.length - 1) {
+            [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+          } else if (act === "del") {
+            arr.splice(idx, 1);
+          }
+          renderChecklistBuilder(containerId, countTagId, arr, prefix);
+        });
+      }
+
+      bindChecklistBuilderEvents("chkItemsList", "tplChkCountTag", () => draftTplItems, "tpl");
+      bindChecklistBuilderEvents("eqChkItemsList", "eqChkCountTag", () => draftEqItems, "eqc");
+
+      // --- RENDER 2B: PLANTILLAS DE CHECKLIST POR TIPO DE EQUIPO ---
+      function renderChecklists() {
+        const q = document.getElementById("filterChkSearch").value.trim().toLowerCase();
+        const fCat = document.getElementById("filterChkCat").value;
+
+        const filtered = checklists.filter(c => {
+          const items = normalizeChecklistItems(c.items);
+          const itemMatch = items.some(i => i.texto.toLowerCase().includes(q));
+          const textMatch = !q ||
+            (c.codigo || "").toLowerCase().includes(q) ||
+            (c.nombre || "").toLowerCase().includes(q) ||
+            (c.categoria || "").toLowerCase().includes(q) ||
+            (c.descripcion || "").toLowerCase().includes(q) ||
+            itemMatch;
+          const catMatch = fCat === "ALL" || (c.categoria || "") === fCat;
+          return textMatch && catMatch;
+        });
+
+        document.getElementById("countChk").textContent = `${filtered.length} de ${checklists.length} plantillas`;
+        const grid = document.getElementById("chkTemplatesGrid");
+
+        if (!filtered.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:28px;">No hay plantillas de checklist para estos filtros. Presiona "+ Nueva Plantilla Checklist" para crear una (ej: Hornos, Amasadora, Cámara Fermentadora).</div>`;
+          updateKPIs();
+          return;
+        }
+
+        grid.innerHTML = filtered.map(c => {
+          const items = normalizeChecklistItems(c.items);
+          const critCnt = items.filter(i => i.critico).length;
+          const linkedCount = equipos.filter(e =>
+            (e.checklistTemplateId && String(e.checklistTemplateId) === String(c.id)) ||
+            ((e.checklistTemplateName || "").toLowerCase() === (c.nombre || "").toLowerCase())
+          ).length;
+
+          return `
+            <article class="chk-card">
+              <div class="chk-card-head">
+                <div style="min-width:0;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
+                    <span class="nav-code">${ERP.esc(c.codigo)}</span>
+                    <span class="mini-tag">${ERP.esc(c.categoria || "General")}</span>
+                    ${linkedCount ? `<span class="mini-tag ok">${linkedCount} eq. asociados</span>` : ""}
+                  </div>
+                  <strong style="font-size:15px;">${ERP.esc(c.nombre)}</strong>
+                  ${c.descripcion ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${ERP.esc(c.descripcion)}</div>` : ""}
+                </div>
+                <span class="badge badge-info">${items.length} pts</span>
+              </div>
+
+              <div class="chk-preview-list">
+                ${items.length
+                  ? items.slice(0, 6).map(it => `
+                      <div class="chk-preview-item">
+                        <span class="chk-dot ${it.critico ? 'crit' : ''}"></span>
+                        <span>${ERP.esc(it.texto)}${it.critico ? ` <strong style="color:var(--danger);font-size:10px;">[CRÍTICO]</strong>` : ""}</span>
+                      </div>
+                    `).join("") + (items.length > 6 ? `<div style="font-size:11px;color:var(--accent);padding-left:13px;">+${items.length - 6} puntos más...</div>` : "")
+                  : `<div style="font-size:12px;color:var(--warn);">Sin puntos de revisión definidos</div>`
+                }
+                ${critCnt ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Incluye <strong style="color:var(--danger);">${critCnt}</strong> punto(s) crítico(s).</div>` : ""}
+              </div>
+
+              <div class="chk-card-foot">
+                <button type="button" class="btn btn-sm btn-primary" data-chk-act="new-eq" data-id="${c.id}" title="Registrar un equipo nuevo usando este checklist">+ Crear Equipo</button>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  ${linkedCount ? `<button type="button" class="btn btn-sm btn-ok" data-chk-act="sync" data-id="${c.id}" title="Actualizar checklist de los equipos vinculados">Sincronizar</button>` : ""}
+                  <button type="button" class="btn btn-sm" data-chk-act="dup" data-id="${c.id}">Duplicar</button>
+                  <button type="button" class="btn btn-sm btn-info" data-chk-act="edit" data-id="${c.id}">Editar</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-chk-act="del" data-id="${c.id}">&times;</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        updateKPIs();
+      }
+
+      // --- MODAL 8: CREAR / EDITAR PLANTILLA DE CHECKLIST ---
+      function openChecklistModal(tpl = null, isDuplicate = false) {
+        document.getElementById("modalChkTitle").textContent = (tpl && !isDuplicate)
+          ? `Editar Plantilla ${tpl.codigo}`
+          : "Nueva Plantilla de Checklist por Tipo de Equipo";
+        document.getElementById("chkId").value = (tpl && !isDuplicate) ? tpl.id : "";
+        document.getElementById("chkCodigo").value = (tpl && !isDuplicate)
+          ? tpl.codigo
+          : `CHK-${String(checklists.length + 1).padStart(2, "0")}`;
+        document.getElementById("chkCategoria").value = tpl ? (tpl.categoria || "") : "";
+        document.getElementById("chkNombre").value = tpl
+          ? (isDuplicate ? `${tpl.nombre} (Copia)` : tpl.nombre)
+          : "";
+        document.getElementById("chkDescripcion").value = tpl ? (tpl.descripcion || "") : "";
+
+        draftTplItems = tpl ? normalizeChecklistItems(tpl.items) : [];
+        document.getElementById("chkNewItemText").value = "";
+        document.getElementById("chkNewItemCrit").checked = false;
+        document.getElementById("chkBulkBox").style.display = "none";
+        document.getElementById("chkBulkText").value = "";
+        renderChecklistBuilder("chkItemsList", "tplChkCountTag", draftTplItems, "tpl");
+        openModal("modalChecklist");
+      }
+
+      function addDraftTplItem() {
+        const inp = document.getElementById("chkNewItemText");
+        const crit = document.getElementById("chkNewItemCrit");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        draftTplItems.push({ texto: txt, critico: crit.checked });
+        inp.value = "";
+        crit.checked = false;
+        renderChecklistBuilder("chkItemsList", "tplChkCountTag", draftTplItems, "tpl");
+        inp.focus();
+      }
+
+      document.getElementById("btnNewChecklist").addEventListener("click", () => openChecklistModal());
+      document.getElementById("btnNewChecklistInline").addEventListener("click", () => openChecklistModal());
+      document.getElementById("btnAddChkItem").addEventListener("click", addDraftTplItem);
+      document.getElementById("chkNewItemText").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addDraftTplItem(); }
+      });
+
+      document.getElementById("btnToggleBulkChk").addEventListener("click", () => {
+        const box = document.getElementById("chkBulkBox");
+        box.style.display = box.style.display === "flex" ? "none" : "flex";
+      });
+      document.getElementById("btnCancelBulkChk").addEventListener("click", () => {
+        document.getElementById("chkBulkBox").style.display = "none";
+      });
+      document.getElementById("btnApplyBulkChk").addEventListener("click", () => {
+        const raw = document.getElementById("chkBulkText").value;
+        const lines = raw.split(/\r?\n/).map(l => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+        if (!lines.length) return ERP.toast("Escribe al menos una línea");
+        lines.forEach(txt => draftTplItems.push({ texto: txt, critico: false }));
+        document.getElementById("chkBulkText").value = "";
+        document.getElementById("chkBulkBox").style.display = "none";
+        renderChecklistBuilder("chkItemsList", "tplChkCountTag", draftTplItems, "tpl");
+        ERP.toast(`${lines.length} punto(s) agregados al checklist`);
+      });
+
+      document.getElementById("formChecklist").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitChk");
+        const id = document.getElementById("chkId").value;
+
+        // Si dejó texto escrito en el input sin presionar "+ Agregar", incluirlo automáticamente
+        const pendingTxt = document.getElementById("chkNewItemText").value.trim();
+        if (pendingTxt) {
+          draftTplItems.push({ texto: pendingTxt, critico: document.getElementById("chkNewItemCrit").checked });
+          document.getElementById("chkNewItemText").value = "";
+        }
+
+        const cleanItems = normalizeChecklistItems(draftTplItems);
+        if (!cleanItems.length) {
+          return ERP.toast("Agrega al menos 1 punto de revisión al checklist");
+        }
+
+        const payload = {
+          codigo: document.getElementById("chkCodigo").value.trim().toUpperCase(),
+          categoria: document.getElementById("chkCategoria").value.trim() || "General",
+          nombre: document.getElementById("chkNombre").value.trim(),
+          descripcion: document.getElementById("chkDescripcion").value.trim(),
+          items: cleanItems
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("pm_checklists", id, payload);
+            ERP.toast(`Plantilla ${payload.nombre} actualizada (${cleanItems.length} pts)`);
+          } else {
+            await ERP.add("pm_checklists", payload, `Plantilla Checklist creada: ${payload.nombre} (${cleanItems.length} puntos)`);
+            ERP.toast(`Plantilla ${payload.nombre} guardada`);
+          }
+          closeModal("modalChecklist");
+          switchTab("checklists");
+        } catch (err) {
+          alert("Error al guardar plantilla de checklist:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("chkTemplatesGrid").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-chk-act]");
+        if (!btn) return;
+        const tpl = checklists.find(c => String(c.id) === String(btn.dataset.id));
+        if (!tpl) return;
+
+        const act = btn.dataset.chkAct;
+        if (act === "edit") openChecklistModal(tpl, false);
+        else if (act === "dup") openChecklistModal(tpl, true);
+        else if (act === "new-eq") {
+          openEquipoModal(null, tpl);
+        } else if (act === "sync") {
+          const targets = equipos.filter(eq =>
+            (eq.checklistTemplateId && String(eq.checklistTemplateId) === String(tpl.id)) ||
+            ((eq.checklistTemplateName || "").toLowerCase() === (tpl.nombre || "").toLowerCase())
+          );
+          if (!targets.length) return ERP.toast("No hay equipos vinculados a esta plantilla");
+          if (!confirm(`¿Actualizar el checklist de ${targets.length} equipo(s) vinculados con los ${normalizeChecklistItems(tpl.items).length} puntos actuales de "${tpl.nombre}"?`)) return;
+          try {
+            const cleanItems = normalizeChecklistItems(tpl.items);
+            for (const eq of targets) {
+              await ERP.update("pm_equipos", eq.id, {
+                checklistTemplateId: tpl.id,
+                checklistTemplateName: tpl.nombre,
+                checklist: cleanItems
+              });
+            }
+            ERP.toast(`${targets.length} equipo(s) sincronizados con "${tpl.nombre}"`);
+          } catch (err) {
+            alert("Error al sincronizar equipos:\n" + (err.message || err));
+          }
+        } else if (act === "del") {
+          if (confirm(`¿Eliminar la plantilla "${tpl.nombre}"? Los equipos que ya la copiaron conservarán su propio checklist.`)) {
+            await ERP.remove("pm_checklists", tpl.id);
+            ERP.toast(`Plantilla ${tpl.codigo} eliminada`);
+          }
+        }
+      });
+
+      function populateEqChecklistTemplatePicker(selectedId = "") {
+        const sel = document.getElementById("eqChkTemplateSelect");
+        if (!sel) return;
+        if (!checklists.length) {
+          sel.innerHTML = `<option value="">-- Aún no hay plantillas (crea una en "Tipos y Checklists") --</option>`;
+          return;
+        }
+        sel.innerHTML = `<option value="">-- Cargar desde Plantilla de Tipo de Equipo --</option>` +
+          checklists.map(c => {
+            const cnt = normalizeChecklistItems(c.items).length;
+            return `<option value="${ERP.esc(c.id)}">${ERP.esc(c.nombre)} [${ERP.esc(c.categoria || "General")} · ${cnt} pts]</option>`;
+          }).join("");
+        if (selectedId && checklists.some(c => String(c.id) === String(selectedId))) {
+          sel.value = selectedId;
+        }
+      }
+
+      function addDraftEqChkItem() {
+        const inp = document.getElementById("eqChkNewText");
+        const crit = document.getElementById("eqChkNewCrit");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        draftEqItems.push({ texto: txt, critico: crit.checked });
+        inp.value = "";
+        crit.checked = false;
+        renderChecklistBuilder("eqChkItemsList", "eqChkCountTag", draftEqItems, "eqc");
+        inp.focus();
+      }
+
+      document.getElementById("btnAddEqChkItem").addEventListener("click", addDraftEqChkItem);
+      document.getElementById("eqChkNewText").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addDraftEqChkItem(); }
+      });
+
+      document.getElementById("btnApplyChkTemplate").addEventListener("click", () => {
+        const tplId = document.getElementById("eqChkTemplateSelect").value;
+        if (!tplId) return ERP.toast("Selecciona primero una plantilla de checklist");
+        const tpl = checklists.find(c => String(c.id) === String(tplId));
+        if (!tpl) return;
+        if (draftEqItems.length && !confirm(`¿Reemplazar los ${draftEqItems.length} puntos actuales por la plantilla "${tpl.nombre}"?`)) return;
+        draftEqTplId = tpl.id;
+        draftEqTplName = tpl.nombre;
+        draftEqItems = normalizeChecklistItems(tpl.items);
+        if (!document.getElementById("eqCategoria").value.trim() && tpl.categoria) {
+          document.getElementById("eqCategoria").value = tpl.categoria;
+        }
+        renderChecklistBuilder("eqChkItemsList", "eqChkCountTag", draftEqItems, "eqc");
+        ERP.toast(`Plantilla "${tpl.nombre}" cargada (${draftEqItems.length} pts)`);
+      });
+
+      document.getElementById("btnClearEqChk").addEventListener("click", () => {
+        draftEqItems = [];
+        draftEqTplId = "";
+        draftEqTplName = "";
+        document.getElementById("eqChkTemplateSelect").value = "";
+        renderChecklistBuilder("eqChkItemsList", "eqChkCountTag", draftEqItems, "eqc");
+      });
+
+      // --- MODAL 3: CREAR / EDITAR EQUIPO ---
+      function openEquipoModal(eq = null, prefillTpl = null) {
+        document.getElementById("modalEqTitle").textContent = eq ? `Editar ${eq.codigo}` : "Registrar Equipo / Activo";
+        document.getElementById("eqId").value = eq ? eq.id : "";
+        document.getElementById("eqCodigo").value = eq ? eq.codigo : `EQ-${101 + equipos.length}`;
+        document.getElementById("eqEstado").value = eq ? (eq.estado || "Operativo") : "Operativo";
+        document.getElementById("eqNombre").value = eq ? eq.nombre : (prefillTpl ? prefillTpl.nombre : "");
+        document.getElementById("eqCategoria").value = eq ? (eq.categoria || "Hornos") : (prefillTpl ? (prefillTpl.categoria || "Hornos") : "Hornos");
+        document.getElementById("eqEnergia").value = eq ? (eq.energia || "Gas / Eléctrico") : "Gas / Eléctrico";
+        document.getElementById("eqModelo").value = eq ? (eq.modelo || "") : "";
+        document.getElementById("eqSerie").value = eq ? (eq.serie || "") : "";
+        document.getElementById("eqCliente").value = eq ? (eq.cliente || "") : "";
+        document.getElementById("eqZona").value = eq ? (eq.zona || "Zona Centro / RM") : "Zona Centro / RM";
+        document.getElementById("eqFechaInst").value = eq ? (eq.fechaInst || "") : "";
+        document.getElementById("eqGarantiaHasta").value = eq ? (eq.garantiaHasta || "") : "";
+        document.getElementById("eqNotas").value = eq ? (eq.notas || "") : "";
+
+        if (eq) {
+          draftEqTplId = eq.checklistTemplateId || "";
+          draftEqTplName = eq.checklistTemplateName || "";
+          draftEqItems = normalizeChecklistItems(eq.checklist);
+        } else if (prefillTpl) {
+          draftEqTplId = prefillTpl.id || "";
+          draftEqTplName = prefillTpl.nombre || "";
+          draftEqItems = normalizeChecklistItems(prefillTpl.items);
+        } else {
+          draftEqTplId = "";
+          draftEqTplName = "";
+          draftEqItems = [];
+        }
+
+        populateEqChecklistTemplatePicker(draftEqTplId);
+        document.getElementById("eqChkNewText").value = "";
+        document.getElementById("eqChkNewCrit").checked = false;
+        renderChecklistBuilder("eqChkItemsList", "eqChkCountTag", draftEqItems, "eqc");
+        updateEqImagePreview(eq?.imagen || "");
+        openModal("modalEquipo");
+      }
+
+      document.getElementById("btnNewEquipo").addEventListener("click", () => openEquipoModal());
+      document.getElementById("btnNewEquipoInline").addEventListener("click", () => openEquipoModal());
+
+      document.getElementById("formEquipo").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitEquipo");
+        const id = document.getElementById("eqId").value;
+        const pendingEqChk = document.getElementById("eqChkNewText").value.trim();
+        if (pendingEqChk) {
+          draftEqItems.push({ texto: pendingEqChk, critico: document.getElementById("eqChkNewCrit").checked });
+          document.getElementById("eqChkNewText").value = "";
+        }
+        const cleanEqChecklist = normalizeChecklistItems(draftEqItems);
+
+        const payload = {
+          codigo: document.getElementById("eqCodigo").value.trim().toUpperCase(),
+          estado: document.getElementById("eqEstado").value,
+          nombre: document.getElementById("eqNombre").value.trim(),
+          categoria: document.getElementById("eqCategoria").value.trim() || "General",
+          energia: document.getElementById("eqEnergia").value,
+          modelo: document.getElementById("eqModelo").value.trim(),
+          serie: document.getElementById("eqSerie").value.trim().toUpperCase(),
+          cliente: document.getElementById("eqCliente").value.trim(),
+          zona: document.getElementById("eqZona").value,
+          fechaInst: document.getElementById("eqFechaInst").value,
+          garantiaHasta: document.getElementById("eqGarantiaHasta").value,
+          notas: document.getElementById("eqNotas").value.trim(),
+          checklistTemplateId: draftEqTplId,
+          checklistTemplateName: draftEqTplName,
+          checklist: cleanEqChecklist,
+          imagen: currentEqImageWebP
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("pm_equipos", id, payload);
+            ERP.toast(`Equipo ${payload.codigo} actualizado`);
+          } else {
+            await ERP.add("pm_equipos", payload, `Nuevo equipo registrado: ${payload.codigo} · ${payload.nombre}`);
+            ERP.toast(`Equipo ${payload.codigo} registrado`);
+          }
+          closeModal("modalEquipo");
+        } catch (err) {
+          alert("Error al guardar equipo:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- MODAL 4: HOJA DE VIDA DEL EQUIPO ---
+      function openEqDetailModal(eq) {
+        currentDetailEq = eq;
+        const hist = countOTsForEquipo(eq);
+        const totalCost = hist.reduce((a, o) => a + Number(o.costoRepuestos || 0) + Number(o.manoObra || 0), 0);
+
+        document.getElementById("eqDetailTitle").textContent = `${eq.codigo} · ${eq.nombre}`;
+        document.getElementById("eqDetailImgBox").innerHTML = eq.imagen
+          ? `<img src="${eq.imagen}" alt="${ERP.esc(eq.nombre)}" />`
+          : `<div style="color:var(--text-muted);font-size:12px;text-align:center;padding:12px;">Sin foto WebP</div>`;
+
+        document.getElementById("eqDetailBadges").innerHTML = `
+          ${badgeEstadoEq(eq.estado)}
+          <span class="badge badge-info">${ERP.esc(eq.categoria || "Equipos")}</span>
+          <span class="mini-tag">${ERP.esc(eq.energia || "Energía N/A")}</span>
+        `;
+
+        document.getElementById("eqDetailSpecs").innerHTML = `
+          <div class="spec-item"><span>Cliente / Zona</span><strong>${ERP.esc(eq.cliente)} · ${ERP.esc(eq.zona || "-")}</strong></div>
+          <div class="spec-item"><span>Marca / Modelo</span><strong>${ERP.esc(eq.modelo || "-")}</strong></div>
+          <div class="spec-item"><span>N° de Serie</span><strong class="mono">${ERP.esc(eq.serie || "-")}</strong></div>
+          <div class="spec-item"><span>Instalación / Garantía</span><strong class="mono">${ERP.esc(eq.fechaInst || "-")} / ${ERP.esc(eq.garantiaHasta || "N/A")}</strong></div>
+          <div class="spec-item"><span>Intervenciones Históricas</span><strong class="mono">${hist.length} Órdenes de Trabajo</strong></div>
+          <div class="spec-item"><span>Costo Mantenimiento Acum.</span><strong class="mono" style="color:var(--accent);">${ERP.formatCLP(totalCost)}</strong></div>
+        `;
+
+        const notesWrap = document.getElementById("eqDetailNotesWrap");
+        if (eq.notas) { notesWrap.style.display = "block"; document.getElementById("eqDetailNotes").textContent = eq.notas; }
+        else notesWrap.style.display = "none";
+
+        const eqChkItems = normalizeChecklistItems(eq.checklist);
+        const chkWrap = document.getElementById("eqDetailChkWrap");
+        if (eqChkItems.length) {
+          chkWrap.style.display = "block";
+          document.getElementById("eqDetailChkHeading").textContent = `Checklist Técnico Configurado (${eqChkItems.length} puntos)`;
+          const tplTag = document.getElementById("eqDetailChkTpl");
+          tplTag.textContent = eq.checklistTemplateName ? `Base: ${eq.checklistTemplateName}` : "Personalizado";
+          document.getElementById("eqDetailChkList").innerHTML = eqChkItems.map((it, i) => `
+            <div style="display:flex;align-items:flex-start;gap:6px;">
+              <span class="mono" style="color:var(--accent);font-size:11px;">${i + 1}.</span>
+              <span>${ERP.esc(it.texto)}${it.critico ? ` <strong style="color:var(--danger);font-size:10px;">[CRÍTICO]</strong>` : ""}</span>
+            </div>
+          `).join("");
+        } else {
+          chkWrap.style.display = "none";
+        }
+
+        document.getElementById("eqDetailHistoryBody").innerHTML = hist.length
+          ? hist.slice(0, 8).map(o => `
+              <tr>
+                <td class="mono" style="color:var(--accent);font-weight:600;">${ERP.esc(o.codigo)}</td>
+                <td class="mono" style="font-size:11.5px;">${ERP.esc(o.fecha || (o.createdAt || "").slice(0, 10))}</td>
+                <td>${ERP.esc(o.tipo || "Correctivo")}</td>
+                <td>${ERP.esc(o.tecnico || "-")}</td>
+                <td>${badgeEstadoOT(o.estado)}</td>
+                <td class="mono">${ERP.formatCLP(Number(o.costoRepuestos || 0) + Number(o.manoObra || 0))}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Este equipo no registra OTs todavía.</td></tr>`;
+
+        openModal("modalEqDetail");
+      }
+
+      document.getElementById("btnEqDetEdit").addEventListener("click", () => { if (currentDetailEq) { closeModal("modalEqDetail"); openEquipoModal(currentDetailEq); } });
+      document.getElementById("btnEqDetOT").addEventListener("click", () => { if (currentDetailEq) { closeModal("modalEqDetail"); openOTModal(null, currentDetailEq.id); } });
+      document.getElementById("btnEqDetPlan").addEventListener("click", () => { if (currentDetailEq) { closeModal("modalEqDetail"); openPlanModal(null, currentDetailEq.id); } });
+      document.getElementById("btnEqDetQR").addEventListener("click", () => { if (currentDetailEq) { closeModal("modalEqDetail"); openQRModal(currentDetailEq); } });
+
+      async function handleEquipoClick(e) {
+        const el = e.target.closest("[data-eq-act]");
+        if (!el) return;
+        const eq = equipos.find(x => String(x.id) === String(el.dataset.id));
+        if (!eq) return;
+
+        const act = el.dataset.eqAct;
+        if (act === "detail") openEqDetailModal(eq);
+        else if (act === "newot") openOTModal(null, eq.id);
+        else if (act === "qr") openQRModal(eq);
+        else if (act === "edit") openEquipoModal(eq);
+        else if (act === "del") {
+          if (confirm(`¿Eliminar el equipo ${eq.codigo} (${eq.nombre})?`)) {
+            await ERP.remove("pm_equipos", eq.id);
+            ERP.toast(`Equipo ${eq.codigo} eliminado`);
+          }
+        }
+      }
+      document.getElementById("tbodyEquipos").addEventListener("click", handleEquipoClick);
+      document.getElementById("eqGridWrap").addEventListener("click", handleEquipoClick);
+
+      // --- MODAL 5: PLAN PREVENTIVO (MP) ---
+      function openPlanModal(plan = null, preEqId = null) {
+        if (!equipos.length) return ERP.toast("Primero registra al menos un equipo en Parque de Equipos");
+
+        const selEq = document.getElementById("planEquipoSelect");
+        selEq.innerHTML = equipos.map(eq =>
+          `<option value="${ERP.esc(eq.id)}">${ERP.esc(eq.codigo)} · ${ERP.esc(eq.nombre)} (${ERP.esc(eq.cliente)})</option>`
+        ).join("");
+
+        const selTech = document.getElementById("planTechSelect");
+        selTech.innerHTML = `<option value="">-- Sin técnico fijo --</option>` +
+          tecnicosCS.map(t => `<option value="${ERP.esc(t.id)}">${ERP.esc(t.nombre)} (${ERP.esc(t.zona || "")})</option>`).join("");
+
+        document.getElementById("modalPlanTitle").textContent = plan ? `Editar Plan ${plan.codigo}` : "Nuevo Plan de Mantenimiento Preventivo";
+        document.getElementById("planId").value = plan ? plan.id : "";
+        document.getElementById("planCodigo").value = plan ? plan.codigo : `MP-${String(planes.length + 1).padStart(3, "0")}`;
+        document.getElementById("planFrecuencia").value = plan ? String(plan.frecuenciaDias || 90) : "90";
+        document.getElementById("planProximaFecha").value = plan ? (plan.proximaFecha || addDaysISO(todayISO(), 30)) : addDaysISO(todayISO(), 30);
+        document.getElementById("planNombre").value = plan ? (plan.nombre || "") : "Mantención Preventiva General";
+        document.getElementById("planChecklist").value = plan ? (plan.checklist || "") : "- Limpieza general y revisión de seguridad\n- Verificación de parámetros y temperatura\n- Revisión eléctrica/gas y componentes de desgaste";
+
+        if (preEqId) selEq.value = preEqId;
+        else if (plan && plan.equipoId) selEq.value = plan.equipoId;
+
+        if (plan && plan.tecnicoId) selTech.value = plan.tecnicoId;
+        openModal("modalPlan");
+      }
+
+      document.getElementById("btnNewPlan").addEventListener("click", () => openPlanModal());
+      document.getElementById("btnNewPlanInline").addEventListener("click", () => openPlanModal());
+      document.getElementById("btnLoadEqChkToPlan").addEventListener("click", () => {
+        const eq = equipos.find(x => String(x.id) === String(document.getElementById("planEquipoSelect").value));
+        if (!eq) return;
+        const items = normalizeChecklistItems(eq.checklist);
+        if (!items.length) return ERP.toast("Este equipo aún no tiene un checklist configurado");
+        document.getElementById("planChecklist").value = items
+          .map(it => `- ${it.texto}${it.critico ? " [CRÍTICO]" : ""}`).join("\n");
+        ERP.toast(`Checklist de ${eq.codigo} cargado (${items.length} pts)`);
+      });
+
+      document.getElementById("formPlan").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitPlan");
+        const id = document.getElementById("planId").value;
+        const eq = equipos.find(x => String(x.id) === String(document.getElementById("planEquipoSelect").value));
+        const tec = tecnicosCS.find(x => String(x.id) === String(document.getElementById("planTechSelect").value));
+        if (!eq) return;
+
+        const payload = {
+          codigo: document.getElementById("planCodigo").value.trim().toUpperCase(),
+          frecuenciaDias: Number(document.getElementById("planFrecuencia").value) || 90,
+          equipoId: eq.id,
+          equipoCodigo: eq.codigo,
+          equipoNombre: `${eq.nombre}${eq.modelo ? " (" + eq.modelo + ")" : ""}`,
+          cliente: eq.cliente,
+          zona: eq.zona || (tec ? tec.zona : "Zona Centro / RM"),
+          tecnicoId: tec ? tec.id : "",
+          tecnico: tec ? tec.nombre : "",
+          proximaFecha: document.getElementById("planProximaFecha").value,
+          nombre: document.getElementById("planNombre").value.trim(),
+          checklist: document.getElementById("planChecklist").value.trim()
+        };
+
+        try {
+          btn.disabled = true;
+          if (id) {
+            await ERP.update("pm_planes", id, payload);
+            ERP.toast(`Plan ${payload.codigo} actualizado`);
+          } else {
+            payload.ultimaFecha = "";
+            await ERP.add("pm_planes", payload, `Plan Preventivo ${payload.codigo} creado para ${eq.codigo}`);
+            ERP.toast(`Plan Preventivo ${payload.codigo} programado`);
+          }
+          closeModal("modalPlan");
+          switchTab("planes");
+        } catch (err) {
+          alert("Error al guardar plan preventivo:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("tbodyPlanes").addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-plan-act]");
+        if (!btn) return;
+        const plan = planes.find(p => String(p.id) === String(btn.dataset.id));
+        if (!plan) return;
+
+        const act = btn.dataset.planAct;
+        if (act === "edit") openPlanModal(plan);
+        else if (act === "del") {
+          if (confirm(`¿Eliminar el plan preventivo ${plan.codigo}?`)) {
+            await ERP.remove("pm_planes", plan.id);
+            ERP.toast(`Plan ${plan.codigo} eliminado`);
+          }
+        } else if (act === "genot") {
+          const nextDue = addDaysISO(todayISO(), plan.frecuenciaDias || 90);
+          if (!confirm(`¿Generar OT Preventiva ahora para ${plan.equipoNombre} (${plan.cliente})?\nLa próxima ejecución del plan ${plan.codigo} quedará programada para el ${nextDue}.`)) return;
+
+          try {
+            const otCod = `OT-${1001 + ordenes.length}`;
+            await ERP.add("pm_ordenes", {
+              codigo: otCod,
+              tipo: "Preventivo",
+              planCodigo: plan.codigo,
+              equipoId: plan.equipoId || "",
+              equipo: plan.equipoNombre,
+              cliente: plan.cliente,
+              zona: plan.zona || "Zona Centro / RM",
+              tecnicoId: plan.tecnicoId || "",
+              tecnico: plan.tecnico || "Sin asignar",
+              prioridad: "Media",
+              estado: "Pendiente",
+              fecha: todayISO(),
+              horaVisita: "09:00",
+              manoObra: 0,
+              costoRepuestos: 0,
+              repuestosUsados: [],
+              descripcion: `[${plan.codigo}] ${plan.nombre}\n${plan.checklist || ""}`.trim(),
+              notaDespacho: `Generada automáticamente desde Plan Preventivo ${plan.codigo}`
+            }, `OT Preventiva ${otCod} generada desde ${plan.codigo}`);
+
+            await ERP.update("pm_planes", plan.id, {
+              ultimaFecha: todayISO(),
+              proximaFecha: nextDue
+            });
+            ERP.toast(`OT ${otCod} creada · Próximo MP: ${nextDue}`);
+            switchTab("ordenes");
+          } catch (err) {
+            alert("Error al generar OT preventiva:\n" + (err.message || err));
+          }
+        }
+      });
+
+      // --- MODAL 6: QR INDIVIDUAL Y MASIVO DE EQUIPOS ---
+      function getEqQRPayload(eq) {
+        if (window.location.protocol.startsWith("http")) {
+          return `${window.location.href.split("?")[0]}?eq=${encodeURIComponent(eq.codigo)}`;
+        }
+        return `NEXUS-PM|${eq.codigo}|${eq.cliente}|${eq.serie || ""}`;
+      }
+
+      function openQRModal(eq) {
+        currentQREq = eq;
+        document.getElementById("qrEqCod").textContent = eq.codigo;
+        document.getElementById("qrEqNom").textContent = eq.nombre;
+        document.getElementById("qrEqCli").textContent = `${eq.cliente} · ${eq.zona || ""}`;
+        document.getElementById("qrEqSer").textContent = `${eq.modelo || ""} ${eq.serie ? "· S/N " + eq.serie : ""}`;
+
+        const box = document.getElementById("qrCodeContainer");
+        box.innerHTML = "";
+        if (typeof QRCode !== "undefined") {
+          new QRCode(box, { text: getEqQRPayload(eq), width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          box.innerHTML = `<div style="border:2px solid #0f172a;padding:12px;font-weight:700;" class="mono">${ERP.esc(eq.codigo)}</div>`;
+        }
+        openModal("modalQR");
+      }
+
+      function printEqQRLabelsWindow(items) {
+        if (!items.length) return ERP.toast("No hay equipos registrados para generar etiquetas QR");
+        const win = window.open("", "_blank", "width=920,height=740");
+        if (!win) return ERP.toast("Permite las ventanas emergentes para imprimir etiquetas QR");
+
+        const cardsHTML = items.map((eq, idx) => `
+          <div class="label">
+            <div class="qr" id="eqr_${idx}"></div>
+            <div class="info">
+              <div class="tag">NEXUS ERP · SERVICIO TÉCNICO PM</div>
+              <div class="sku">${ERP.esc(eq.codigo)}</div>
+              <div class="name">${ERP.esc(eq.nombre)}</div>
+              <div class="meta">${ERP.esc(eq.cliente)}</div>
+              <div class="meta">${ERP.esc(eq.modelo || "")} ${eq.serie ? "· S/N " + ERP.esc(eq.serie) : ""}</div>
+            </div>
+          </div>
+        `).join("");
+
+        win.document.write(`
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Etiquetas QR Equipos · NEXUS ERP</title>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+            <style>
+              body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; color: #0f172a; }
+              .no-print { margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+              .btn { background: #0284c7; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+              .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+              .label { border: 1.5px solid #334155; border-radius: 8px; padding: 10px; display: flex; gap: 12px; align-items: center; page-break-inside: avoid; }
+              .qr { width: 88px; height: 88px; flex-shrink: 0; }
+              .tag { font-size: 9px; font-weight: 700; color: #64748b; }
+              .sku { font-family: monospace; font-size: 16px; font-weight: 800; color: #0284c7; }
+              .name { font-size: 12px; font-weight: 700; line-height: 1.25; margin: 2px 0 4px; }
+              .meta { font-size: 10px; color: #475569; }
+              @media print { .no-print { display: none; } body { margin: 8px; } }
+            </style>
+          </head>
+          <body>
+            <div class="no-print"><strong>Etiquetas QR de Equipos (${items.length} activos)</strong><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+            <div class="sheet">${cardsHTML}</div>
+            <script>
+              const list = ${JSON.stringify(items.map(eq => getEqQRPayload(eq)))};
+              window.onload = () => {
+                if (typeof QRCode !== "undefined") {
+                  list.forEach((txt, i) => new QRCode(document.getElementById("eqr_" + i), { text: txt, width: 88, height: 88, correctLevel: QRCode.CorrectLevel.M }));
+                }
+              };
+            <\/script>
+          </body>
+          </html>
+        `);
+        win.document.close();
+      }
+
+      document.getElementById("btnPrintSingleQR").addEventListener("click", () => { if (currentQREq) printEqQRLabelsWindow([currentQREq]); });
+      document.getElementById("btnPrintAllEqQR").addEventListener("click", () => printEqQRLabelsWindow(equipos));
+
+      // --- MODAL 7: IMPORTACIÓN MASIVA EQUIPOS CSV ---
+      document.getElementById("btnImportEqCSV").addEventListener("click", () => {
+        parsedEqImportRows = [];
+        document.getElementById("eqImportPreviewBox").style.display = "none";
+        document.getElementById("btnRunEqImport").style.display = "none";
+        openModal("modalImportEq");
+      });
+
+      document.getElementById("btnDownloadEqTemplate").addEventListener("click", () => {
+        ERP.exportCSV("Plantilla_Equipos_PM_NEXUS.csv", [{
+          Codigo: "EQ-201",
+          Nombre: "Horno Rotativo 1 Carro",
+          Categoria: "Hornos",
+          Modelo: "Zucchelli Rotor 80x100",
+          Serie: "SN-2026-901",
+          Cliente: "Hiper Lider San Felipe",
+          Zona: "Zona Valparaíso / Costa",
+          Energia: "Gas / Eléctrico",
+          Estado: "Operativo",
+          FechaInstalacion: "2026-01-15",
+          GarantiaHasta: "2027-01-15"
+        }]);
+      });
+
+      document.getElementById("eqCsvFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const text = String(ev.target.result || "").replace(/^\uFEFF/, "");
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) return ERP.toast("Archivo CSV sin filas válidas");
+          const sep = lines[0].includes(";") ? ";" : ",";
+          const splitRow = (line) => line.split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
+          const headers = splitRow(lines[0]).map(h => h.toLowerCase());
+
+          parsedEqImportRows = lines.slice(1).map((line, i) => {
+            const cols = splitRow(line);
+            const get = (...names) => {
+              const idx = headers.findIndex(h => names.includes(h));
+              return idx >= 0 ? (cols[idx] || "") : "";
+            };
+            return {
+              codigo: (get("codigo", "código", "activo") || `EQ-${200 + equipos.length + i}`).toUpperCase(),
+              nombre: get("nombre", "equipo", "descripcion"),
+              categoria: get("categoria", "categoría", "familia") || "Hornos",
+              modelo: get("modelo", "marca", "marcamodelo"),
+              serie: get("serie", "nroserie", "sn").toUpperCase(),
+              cliente: get("cliente", "sucursal", "local") || "Sin cliente",
+              zona: get("zona", "ruta") || "Zona Centro / RM",
+              energia: get("energia", "energía") || "Gas / Eléctrico",
+              estado: get("estado") || "Operativo",
+              fechaInst: get("fechainstalacion", "instalacion"),
+              garantiaHasta: get("garantiahasta", "garantia"),
+              notas: get("notas", "observaciones"),
+              imagen: ""
+            };
+          }).filter(r => r.nombre);
+
+          const box = document.getElementById("eqImportPreviewBox");
+          box.style.display = "block";
+          box.innerHTML = `<strong style="color:var(--ok);">${parsedEqImportRows.length} equipos listos para importar.</strong><br/>` +
+            parsedEqImportRows.slice(0, 4).map(r => `• <span class="mono">${ERP.esc(r.codigo)}</span> · ${ERP.esc(r.nombre)} (${ERP.esc(r.cliente)})`).join("<br/>") +
+            (parsedEqImportRows.length > 4 ? `<br/><em>...y ${parsedEqImportRows.length - 4} más</em>` : "");
+          document.getElementById("btnRunEqImport").style.display = parsedEqImportRows.length ? "inline-flex" : "none";
+        };
+        reader.readAsText(file, "UTF-8");
+        e.target.value = "";
+      });
+
+      document.getElementById("btnRunEqImport").addEventListener("click", async () => {
+        if (!parsedEqImportRows.length) return;
+        const btn = document.getElementById("btnRunEqImport");
+        try {
+          btn.disabled = true;
+          for (const row of parsedEqImportRows) await ERP.add("pm_equipos", row);
+          await ERP.add("erp_audit", { modulo: "PM", refId: "CSV-EQ", mensaje: `Importación masiva de ${parsedEqImportRows.length} equipos` });
+          ERP.toast(`${parsedEqImportRows.length} equipos importados`);
+          closeModal("modalImportEq");
+          switchTab("equipos");
+        } catch (err) {
+          alert("Error en importación:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Ordenamiento, Filtros y Exportaciones ---
+      document.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          const key = th.dataset.sort;
+          if (sortState.key === key) sortState.dir *= -1;
+          else { sortState.key = key; sortState.dir = 1; }
+          renderOrdenes();
+        });
+      });
+
+      ["filterOTSearch", "filterOTTipo", "filterOTEstado", "filterOTPrioridad", "filterOTTecnico"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderOrdenes);
+        document.getElementById(id).addEventListener("change", renderOrdenes);
+      });
+      ["filterEqSearch", "filterEqCat", "filterEqEstado"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderEquipos);
+        document.getElementById(id).addEventListener("change", renderEquipos);
+      });
+      ["filterChkSearch", "filterChkCat"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderChecklists);
+        document.getElementById(id).addEventListener("change", renderChecklists);
+      });
+      ["filterPlanSearch", "filterPlanEstado"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderPlanes);
+        document.getElementById(id).addEventListener("change", renderPlanes);
+      });
+      document.getElementById("filterConsSearch").addEventListener("input", renderConsumos);
+
+      document.getElementById("btnExportConsumos").addEventListener("click", () => {
+        ERP.exportCSV(`NEXUS_Consumos_PM_${todayISO()}.csv`, getConsumosRows());
+      });
+
+      document.getElementById("btnExportPM").addEventListener("click", () => {
+        const hoy = todayISO();
+        if (activeTab === "checklists") {
+          const rows = [];
+          checklists.forEach(c => {
+            normalizeChecklistItems(c.items).forEach((it, idx) => {
+              rows.push({
+                Codigo: c.codigo, Familia: c.categoria || "", Plantilla: c.nombre,
+                NroPunto: idx + 1, PuntoRevision: it.texto, Critico: it.critico ? "SI" : "NO"
+              });
+            });
+          });
+          ERP.exportCSV(`NEXUS_Plantillas_Checklist_PM_${hoy}.csv`, rows);
+        } else if (activeTab === "equipos") {
+          ERP.exportCSV(`NEXUS_Equipos_PM_${hoy}.csv`, equipos.map(eq => ({
+            Codigo: eq.codigo, Nombre: eq.nombre, Categoria: eq.categoria || "", Modelo: eq.modelo || "",
+            Serie: eq.serie || "", Cliente: eq.cliente, Zona: eq.zona || "", Energia: eq.energia || "",
+            Instalacion: eq.fechaInst || "", GarantiaHasta: eq.garantiaHasta || "", Estado: eq.estado,
+            PlantillaChecklist: eq.checklistTemplateName || "", PuntosChecklist: normalizeChecklistItems(eq.checklist).length
+          })));
+        } else if (activeTab === "planes") {
+          ERP.exportCSV(`NEXUS_PlanesMP_PM_${hoy}.csv`, planes.map(p => ({
+            Plan: p.codigo, Rutina: p.nombre, FrecuenciaDias: p.frecuenciaDias, Equipo: p.equipoNombre,
+            Cliente: p.cliente, Zona: p.zona, Tecnico: p.tecnico, UltimaFecha: p.ultimaFecha, ProximaFecha: p.proximaFecha
+          })));
+        } else if (activeTab === "consumos") {
+          ERP.exportCSV(`NEXUS_Consumos_PM_${hoy}.csv`, getConsumosRows());
+        } else {
+          ERP.exportCSV(`NEXUS_Ordenes_PM_${hoy}.csv`, ordenes.map(o => ({
+            OT: o.codigo, Fecha: o.fecha || (o.createdAt || "").slice(0, 10), Hora: o.horaVisita || "",
+            Tipo: o.tipo || "Correctivo", Equipo: o.equipo, Cliente: o.cliente, Zona: o.zona || "",
+            Tecnico: o.tecnico, Prioridad: o.prioridad || "Media", Estado: o.estado,
+            CostoRepuestos: Number(o.costoRepuestos || 0), ManoObra: Number(o.manoObra || 0),
+            Total: Number(o.costoRepuestos || 0) + Number(o.manoObra || 0)
+          })));
+        }
+      });
+
+      // --- Suscripciones en Tiempo Real ---
+      const params = new URLSearchParams(window.location.search);
+      const eqParam = params.get("eq");
+
+      ERP.subscribe("pm_ordenes", (rows) => {
+        ordenes = rows;
+        syncExternalLists();
+        renderOrdenes();
+        renderEquipos();
+      });
+      ERP.subscribe("pm_equipos", (rows) => {
+        equipos = rows;
+        syncExternalLists();
+        renderEquipos();
+        renderChecklists();
+        if (eqParam && !handledEqParam) {
+          const found = equipos.find(e => String(e.codigo).toUpperCase() === eqParam.toUpperCase());
+          if (found) { handledEqParam = true; switchTab("equipos"); openEqDetailModal(found); }
+        }
+      });
+      ERP.subscribe("pm_checklists", (rows) => {
+        checklists = rows;
+        syncExternalLists();
+        renderChecklists();
+      });
+      ERP.subscribe("pm_planes", (rows) => {
+        planes = rows;
+        renderPlanes();
+      });
+      ERP.subscribe("mm_materiales", (rows) => {
+        materialesMM = rows;
+        if (currentPartsOtId && document.getElementById("modalParts").classList.contains("open")) {
+          refreshPartsModalView(currentPartsOtId);
+        }
+      });
+      ERP.subscribe("cs_tecnicos", (rows) => { tecnicosCS = rows; syncExternalLists(); });
+      ERP.subscribe("cs_informes", (rows) => { informesCS = rows; renderOrdenes(); });
+      ERP.subscribe("sd_clientes", (rows) => { clientesSD = rows; syncExternalLists(); });
+      ERP.subscribe("sd_cotizaciones", (rows) => { cotizacionesSD = rows; renderOrdenes(); });
+
+      // Comandos por URL
+      if (params.get("action") === "new") setTimeout(() => openOTModal(), 250);
+      if (params.get("tab") === "equipos") switchTab("equipos");
+      if (params.get("tab") === "checklists") switchTab("checklists");
+      if (params.get("tab") === "planes") switchTab("planes");
+      if (params.get("action") === "new-checklist") setTimeout(() => openChecklistModal(), 250);
+    });
+  </script>
+</body>
+</html>
