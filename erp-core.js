@@ -1,5 +1,5 @@
 /**
- * NEXUS ERP - Núcleo Compartido Pro v5 (Seguridad, Firebase Auth + 7 Roles)
+ * NEXUS ERP - Núcleo Compartido Pro v6 (Seguridad Producción, Firebase Auth + 7 Roles)
  * Roles soportados:
  *  - admin         : Acceso total (todos los módulos, usuarios y aprobaciones)
  *  - comercial     : SD (Clientes + Cotizaciones) y FI. Ve todas las cotizaciones;
@@ -771,20 +771,6 @@ const ERP = (() => {
         return profile;
       }
     }
-    // Bootstrap automático: si aún no hay NINGÚN usuario en erp_usuarios, el primero es Administrador
-    const anySnap = await db.collection("erp_usuarios").limit(1).get().catch(() => null);
-    if (anySnap && anySnap.empty) {
-      const adminProfile = {
-        uid,
-        email,
-        nombre: fbUser.displayName || email.split("@")[0] || "Administrador",
-        rol: "admin",
-        activo: true,
-        createdAt: new Date().toISOString()
-      };
-      await uRef.set(adminProfile);
-      return adminProfile;
-    }
     return null;
   }
 
@@ -817,28 +803,6 @@ const ERP = (() => {
               <input type="password" id="nxLoginPass" class="nx-auth-inp" placeholder="••••••••" autocomplete="current-password" required />
             </div>
             <button type="submit" id="nxLoginBtn" class="nx-auth-btn">Iniciar Sesión</button>
-          </form>
-
-          <div id="nxBootstrapWrap" style="display:none;border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;flex-direction:column;gap:8px;">
-            <div style="font-size:11.5px;color:#94a3b8;text-align:center;">¿Primera vez configurando el sistema?</div>
-            <button type="button" id="nxToggleBootstrapBtn" class="nx-auth-btn-sec">Crear cuenta de Administrador inicial</button>
-          </div>
-
-          <form id="nxBootstrapForm" style="display:none;flex-direction:column;gap:10px;border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;">
-            <strong style="font-size:13px;color:#38bdf8;">Registrar Primer Administrador</strong>
-            <div class="nx-auth-field">
-              <label>Nombre completo</label>
-              <input type="text" id="nxBootName" class="nx-auth-inp" placeholder="Ej: Cristian Pimentel" required />
-            </div>
-            <div class="nx-auth-field">
-              <label>Correo Administrador</label>
-              <input type="email" id="nxBootEmail" class="nx-auth-inp" placeholder="admin@empresa.cl" required />
-            </div>
-            <div class="nx-auth-field">
-              <label>Contraseña (mín. 6 caracteres)</label>
-              <input type="password" id="nxBootPass" class="nx-auth-inp" minlength="6" placeholder="Mínimo 6 caracteres" required />
-            </div>
-            <button type="submit" id="nxBootSubmit" class="nx-auth-btn">Crear Administrador y Entrar</button>
           </form>
 
           <div id="nxLocalRolePicker" style="display:none;flex-direction:column;gap:8px;border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;">
@@ -954,11 +918,6 @@ const ERP = (() => {
       oEl.textContent = ok; oEl.classList.toggle("show", Boolean(ok));
     };
 
-    document.getElementById("nxToggleBootstrapBtn").addEventListener("click", () => {
-      const bf = document.getElementById("nxBootstrapForm");
-      bf.style.display = bf.style.display === "none" ? "flex" : "none";
-    });
-
     document.getElementById("nxLoginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       setAuthMsg();
@@ -978,39 +937,6 @@ const ERP = (() => {
         setAuthMsg(msg);
       } finally {
         btn.disabled = false; btn.textContent = "Iniciar Sesión";
-      }
-    });
-
-    document.getElementById("nxBootstrapForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      setAuthMsg();
-      if (mode !== "CLOUD" || !auth) return setAuthMsg("Firebase Auth no disponible.");
-      const nombre = document.getElementById("nxBootName").value.trim();
-      const email = document.getElementById("nxBootEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("nxBootPass").value;
-      const btn = document.getElementById("nxBootSubmit");
-      try {
-        btn.disabled = true; btn.textContent = "Creando Administrador...";
-        const anySnap = await db.collection("erp_usuarios").limit(1).get().catch(() => null);
-        if (anySnap && !anySnap.empty) {
-          throw new Error("Ya existe un Administrador registrado. Inicia sesión con tu cuenta.");
-        }
-        const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        await db.collection("erp_usuarios").doc(cred.user.uid).set({
-          uid: cred.user.uid,
-          email,
-          nombre,
-          rol: "admin",
-          activo: true,
-          createdAt: new Date().toISOString()
-        });
-        setAuthMsg("", "Administrador creado. Ingresando...");
-      } catch (err) {
-        setAuthMsg(err.code === "auth/operation-not-allowed"
-          ? "Debes habilitar 'Correo electrónico / Contraseña' en Firebase Console → Authentication → Sign-in method."
-          : (err.message || "No se pudo crear el Administrador."));
-      } finally {
-        btn.disabled = false; btn.textContent = "Crear Administrador y Entrar";
       }
     });
 
@@ -1490,14 +1416,6 @@ const ERP = (() => {
         overlay.classList.remove("hidden");
         document.getElementById("nxLoginCard").style.display = "flex";
         document.getElementById("nxDeniedCard").style.display = "none";
-        // Mostrar botón de bootstrap inicial solo si no hay usuarios o si las reglas permiten verificar
-        try {
-          const snap = await db.collection("erp_usuarios").limit(1).get();
-          document.getElementById("nxBootstrapWrap").style.display = snap.empty ? "flex" : "none";
-        } catch {
-          // Si Firestore bloquea lectura sin auth, mostramos opción discreta por si es el primer arranque
-          document.getElementById("nxBootstrapWrap").style.display = "flex";
-        }
         return;
       }
 
