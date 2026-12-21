@@ -1,5 +1,5 @@
 /**
- * NEXUS ERP - Núcleo Compartido Pro v7 (Navegación fluida sin parpadeo de login + 7 Roles)
+ * NEXUS ERP - Núcleo Compartido Pro v8 (Navegación fluida sin parpadeo de login + 7 Roles)
  * Roles soportados:
  *  - admin         : Acceso total (todos los módulos, usuarios y aprobaciones)
  *  - comercial     : SD (Clientes + Cotizaciones) y FI. Ve todas las cotizaciones;
@@ -404,7 +404,7 @@ const ERP = (() => {
       if (col === "cs_informes" && (op === "add" || op === "update")) return true;
       if (col === "pm_ordenes" && op === "update") return true;
       if (col === "cs_tecnicos" && op === "update") return true;
-      if (col === "pm_equipos" && op === "update") return true;
+      if (col === "pm_equipos" && (op === "add" || op === "update")) return true;
       if (["mm_materiales", "mm_kardex"].includes(col) && (op === "update" || op === "add")) return true;
       throw new Error("El rol Técnico solo puede registrar informes y avances de sus servicios.");
     }
