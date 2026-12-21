@@ -1,5 +1,5 @@
 /**
- * NEXUS ERP - Núcleo Compartido Pro v6 (Seguridad Producción, Firebase Auth + 7 Roles)
+ * NEXUS ERP - Núcleo Compartido Pro v7 (Navegación fluida sin parpadeo de login + 7 Roles)
  * Roles soportados:
  *  - admin         : Acceso total (todos los módulos, usuarios y aprobaciones)
  *  - comercial     : SD (Clientes + Cotizaciones) y FI. Ve todas las cotizaciones;
@@ -45,6 +45,21 @@ const ERP = (() => {
   const PREFIX = "nexus_erp_v1_";
   const THEME_KEY = "nexus_erp_theme";
   const LOCAL_SESSION_KEY = "nexus_erp_local_user_v4";
+  const CLOUD_CACHE_KEY = "nexus_last_cloud_user_v4";
+
+  function readCachedCloudUser() {
+    try {
+      const u = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || "null");
+      if (u && u.uid && u.rol && ROLES[u.rol] && u.activo !== false) return u;
+    } catch {}
+    return null;
+  }
+  function saveCachedCloudUser(u) {
+    try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify({ ...u, cachedAt: Date.now() })); } catch {}
+  }
+  function clearCachedCloudUser() {
+    try { localStorage.removeItem(CLOUD_CACHE_KEY); } catch {}
+  }
 
   // Aplicar tema guardado apenas se carga el script
   try {
@@ -780,8 +795,13 @@ const ERP = (() => {
 
     const overlayHTML = `
       <!-- Pantalla de Login / Acceso Restringido -->
-      <div id="nxAuthOverlay" class="nx-auth-overlay">
-        <div class="nx-auth-card" id="nxLoginCard">
+      <div id="nxAuthOverlay" class="nx-auth-overlay hidden">
+        <div class="nx-auth-card" id="nxCheckingCard" style="display:none;text-align:center;align-items:center;padding:32px 26px;">
+          <div class="nx-auth-logo">NX</div>
+          <div style="font-size:14px;font-weight:700;color:#f8fafc;">Verificando sesión...</div>
+          <div style="font-size:12px;color:#94a3b8;">Conectando con ${esc(ERP_CONFIG.appName)}</div>
+        </div>
+        <div class="nx-auth-card" id="nxLoginCard" style="display:none;">
           <div class="nx-auth-brand">
             <div class="nx-auth-logo">NX</div>
             <div>
@@ -1253,7 +1273,7 @@ const ERP = (() => {
   function startAdminRequestsWatcher() {
     if (!hasRole("admin")) return;
     if (mode === "CLOUD" && db) {
-      if (adminReqBadgeUnsub) try { adminReqBadgeUnsub(); } catch {}
+      if (adminReqBadgeUnsub) return;
       adminReqBadgeUnsub = db.collection("erp_solicitudes_edicion")
         .where("estado", "==", "Pendiente")
         .onSnapshot(
@@ -1266,14 +1286,15 @@ const ERP = (() => {
     }
   }
 
-  function applyRoleNavigationAndTopbar() {
-    if (!currentUser) return;
-    const roleDef = ROLES[currentUser.rol] || ROLES.tecnico;
+  function applyRoleNavigationAndTopbar(userOverride = null) {
+    const u = userOverride || currentUser;
+    if (!u) return;
+    const roleDef = ROLES[u.rol] || ROLES.tecnico;
 
     // Filtrar links del sidebar según rol
     document.querySelectorAll("#erpSidebar .nav-link[data-mod]").forEach(a => {
       const mod = a.dataset.mod;
-      a.style.display = canAccessModule(mod) ? "" : "none";
+      a.style.display = canAccessModule(mod, u) ? "" : "none";
     });
     // Ocultar secciones vacías en sidebar
     document.querySelectorAll("#erpSidebar .nav-section").forEach(sec => {
@@ -1287,30 +1308,43 @@ const ERP = (() => {
     });
     // Filtrar atajos del footer según rol
     document.querySelectorAll("#erpSidebar .sidebar-kbd[data-mod]").forEach(k => {
-      k.style.display = canAccessModule(k.dataset.mod) ? "" : "none";
+      k.style.display = canAccessModule(k.dataset.mod, u) ? "" : "none";
     });
 
     // Actualizar pill de usuario + botón Admin + botón Salir en Topbar
     const uPill = document.getElementById("nxUserPill");
     if (uPill) {
-      uPill.innerHTML = `<span class="nx-role-dot" style="background:${roleDef.color};"></span><span>${esc(currentUser.nombre || currentUser.email)} · <strong>${esc(roleDef.label)}</strong></span>`;
+      uPill.innerHTML = `<span class="nx-role-dot" style="background:${roleDef.color};"></span><span>${esc(u.nombre || u.email)} · <strong>${esc(roleDef.label)}</strong></span>`;
       uPill.style.display = "inline-flex";
     }
     const adminBtn = document.getElementById("nxAdminUsersBtn");
-    if (adminBtn) adminBtn.style.display = hasRole("admin") ? "inline-flex" : "none";
+    if (adminBtn) adminBtn.style.display = u.rol === "admin" ? "inline-flex" : "none";
     const outBtn = document.getElementById("nxLogoutBtn");
     if (outBtn) outBtn.style.display = "inline-flex";
   }
 
-  function showAccessDenied(user) {
+  function showOverlayView(view) {
     const overlay = document.getElementById("nxAuthOverlay");
-    const loginCard = document.getElementById("nxLoginCard");
-    const deniedCard = document.getElementById("nxDeniedCard");
-    const roleDef = ROLES[user.rol] || { label: user.rol, home: "tecnico.html" };
-
+    const chk = document.getElementById("nxCheckingCard");
+    const login = document.getElementById("nxLoginCard");
+    const denied = document.getElementById("nxDeniedCard");
+    if (!overlay) return;
+    if (view === "none") {
+      overlay.classList.add("hidden");
+      if (chk) chk.style.display = "none";
+      if (login) login.style.display = "none";
+      if (denied) denied.style.display = "none";
+      return;
+    }
     overlay.classList.remove("hidden");
-    loginCard.style.display = "none";
-    deniedCard.style.display = "flex";
+    if (chk) chk.style.display = view === "checking" ? "flex" : "none";
+    if (login) login.style.display = view === "login" ? "flex" : "none";
+    if (denied) denied.style.display = view === "denied" ? "flex" : "none";
+  }
+
+  function showAccessDenied(user) {
+    const roleDef = ROLES[user.rol] || { label: user.rol, home: "tecnico.html" };
+    showOverlayView("denied");
     document.getElementById("nxDeniedMsg").innerHTML =
       `Hola <strong>${esc(user.nombre || user.email)}</strong>. Tu rol <strong>${esc(roleDef.label)}</strong> no tiene acceso al módulo <strong>${esc(MODULE_LABELS[activeModuleGlobal] || activeModuleGlobal)}</strong>.`;
 
@@ -1328,40 +1362,42 @@ const ERP = (() => {
     document.getElementById("nxDeniedLogoutBtn").addEventListener("click", logout);
   }
 
-  function applyAuthenticatedUser(user) {
+  function applyAuthenticatedUser(user, silentRefresh = false) {
+    const prevUid = currentUser?.uid;
+    const prevRol = currentUser?.rol;
     currentUser = user;
-    const overlay = document.getElementById("nxAuthOverlay");
-    const loginCard = document.getElementById("nxLoginCard");
-    const deniedCard = document.getElementById("nxDeniedCard");
 
     if (user.activo === false) {
-      overlay.classList.remove("hidden");
-      loginCard.style.display = "none";
-      deniedCard.style.display = "flex";
+      clearCachedCloudUser();
+      detachAllCloudSubscriptions();
+      showOverlayView("denied");
       document.getElementById("nxDeniedMsg").textContent = "Tu cuenta ha sido desactivada por el Administrador.";
       document.getElementById("nxDeniedLinks").innerHTML = `<button type="button" id="nxDeniedLogoutBtn" class="nx-btn-sec-lk">Cerrar sesión</button>`;
       document.getElementById("nxDeniedLogoutBtn").addEventListener("click", logout);
       return;
     }
 
-    applyRoleNavigationAndTopbar();
+    applyRoleNavigationAndTopbar(user);
 
     if (!canAccessModule(activeModuleGlobal, user)) {
+      detachAllCloudSubscriptions();
       showAccessDenied(user);
       return;
     }
 
-    overlay.classList.add("hidden");
-    loginCard.style.display = "flex";
-    deniedCard.style.display = "none";
-
+    showOverlayView("none");
     flushPendingSubscriptions();
     if (user.rol === "admin") startAdminRequestsWatcher();
-    notifyAuthReady(user);
+
+    // Evitar disparar dos veces onAuthReady si la verificación en segundo plano confirma el mismo usuario y rol
+    if (!silentRefresh || !authResolved || prevUid !== user.uid || prevRol !== user.rol) {
+      notifyAuthReady(user);
+    }
   }
 
   async function logout() {
     detachAllCloudSubscriptions();
+    clearCachedCloudUser();
     currentUser = null;
     if (mode === "CLOUD" && auth) {
       try { await auth.signOut(); } catch {}
@@ -1374,7 +1410,6 @@ const ERP = (() => {
   async function startAuthFlow() {
     installSecurityOverlays();
     const modeTag = document.getElementById("nxAuthModeTag");
-    const overlay = document.getElementById("nxAuthOverlay");
 
     if (mode !== "CLOUD") {
       modeTag.textContent = "Modo Local";
@@ -1387,57 +1422,79 @@ const ERP = (() => {
         document.getElementById("nxLoginForm").style.display = "none";
         document.getElementById("nxResetPassBtn").style.display = "none";
         document.getElementById("nxLocalRolePicker").style.display = "flex";
-        overlay.classList.remove("hidden");
+        showOverlayView("login");
       }
       return;
     }
 
+    // Transición instantánea sin parpadeo: si ya hay sesión cacheada válida para este módulo,
+    // pintamos el menú/usuario al instante y verificamos en segundo plano con Firebase Auth.
+    const cachedUser = readCachedCloudUser();
+    if (cachedUser && canAccessModule(activeModuleGlobal, cachedUser)) {
+      applyRoleNavigationAndTopbar(cachedUser);
+      showOverlayView("none");
+    } else if (cachedUser && !canAccessModule(activeModuleGlobal, cachedUser)) {
+      applyRoleNavigationAndTopbar(cachedUser);
+      showAccessDenied(cachedUser);
+    } else {
+      showOverlayView("checking");
+    }
+
     const okAuth = await ensureFirebaseAuthSDK();
     if (!okAuth || !auth) {
-      // Sin señal (ej: tecnico.html offline): usar último perfil cacheado si es Portal del Técnico
-      const cached = (() => {
-        try { return JSON.parse(localStorage.getItem("nexus_last_cloud_user_v4") || "null"); } catch { return null; }
-      })();
-      if (activeModuleGlobal === "APP" && cached && canAccessModule("APP", cached)) {
-        applyAuthenticatedUser(cached);
+      if (activeModuleGlobal === "APP" && cachedUser && canAccessModule("APP", cachedUser)) {
+        applyAuthenticatedUser(cachedUser);
         return;
       }
       modeTag.textContent = "Sin conexión a Auth";
+      showOverlayView("login");
       document.getElementById("nxAuthErr").textContent = "No se pudo cargar Firebase Auth. Verifica tu conexión a internet.";
       document.getElementById("nxAuthErr").classList.add("show");
       return;
     }
 
+    try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {}); } catch {}
     modeTag.textContent = "Firebase Auth";
+
     auth.onAuthStateChanged(async (fbUser) => {
       if (!fbUser) {
+        clearCachedCloudUser();
         detachAllCloudSubscriptions();
         currentUser = null;
-        overlay.classList.remove("hidden");
-        document.getElementById("nxLoginCard").style.display = "flex";
-        document.getElementById("nxDeniedCard").style.display = "none";
+        showOverlayView("login");
         return;
       }
 
+      // Si coincide con el perfil cacheado, activar suscripciones de inmediato sin esperar otro viaje a Firestore
+      const localMatch = readCachedCloudUser();
+      const usedFastPath = Boolean(localMatch && localMatch.uid === fbUser.uid);
+      if (usedFastPath) {
+        applyAuthenticatedUser(localMatch, false);
+      }
+
+      // Verificar siempre perfil actualizado en Firestore (detecta cambios de rol o desactivación)
       try {
         const profile = await loadOrBootstrapUserProfile(fbUser);
         if (!profile) {
-          overlay.classList.remove("hidden");
-          document.getElementById("nxLoginCard").style.display = "none";
-          document.getElementById("nxDeniedCard").style.display = "flex";
+          clearCachedCloudUser();
+          detachAllCloudSubscriptions();
+          currentUser = null;
+          showOverlayView("denied");
           document.getElementById("nxDeniedMsg").textContent =
             `Tu cuenta (${fbUser.email}) inició sesión en Firebase, pero aún no tiene un rol asignado en NEXUS ERP. Pídele al Administrador que te registre en "Usuarios y Permisos".`;
           document.getElementById("nxDeniedLinks").innerHTML = `<button type="button" id="nxDeniedLogoutBtn" class="nx-btn-sec-lk">Cerrar sesión</button>`;
           document.getElementById("nxDeniedLogoutBtn").addEventListener("click", logout);
           return;
         }
-        try { localStorage.setItem("nexus_last_cloud_user_v4", JSON.stringify(profile)); } catch {}
-        applyAuthenticatedUser(profile);
+        saveCachedCloudUser(profile);
+        applyAuthenticatedUser(profile, usedFastPath);
       } catch (err) {
         console.error("Error cargando perfil de usuario:", err);
-        overlay.classList.remove("hidden");
-        document.getElementById("nxAuthErr").textContent = "Error verificando perfil en Firestore: " + (err.message || err);
-        document.getElementById("nxAuthErr").classList.add("show");
+        if (!usedFastPath) {
+          showOverlayView("login");
+          document.getElementById("nxAuthErr").textContent = "Error verificando perfil en Firestore: " + (err.message || err);
+          document.getElementById("nxAuthErr").classList.add("show");
+        }
       }
     });
   }
