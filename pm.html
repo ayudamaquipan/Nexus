@@ -639,6 +639,76 @@
       }
       .qr-card-preview { flex-direction: column; text-align: center; }
     }
+
+    /* --- Contratos de Mantención Multi-Sucursal --- */
+    .ctr-suc-toolbar {
+      grid-column: 1 / -1;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid var(--border-bright);
+    }
+    .ctr-suc-list {
+      grid-column: 1 / -1;
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 290px; overflow-y: auto;
+      padding: 6px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border);
+    }
+    .ctr-suc-card {
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(30, 41, 59, 0.55); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 7px;
+      transition: border-color 0.15s;
+    }
+    .ctr-suc-card.checked {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.06);
+    }
+    .ctr-suc-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .ctr-suc-left {
+      display: flex; align-items: flex-start; gap: 9px; flex: 1; min-width: 220px; cursor: pointer;
+    }
+    .ctr-suc-left input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--ok); margin-top: 2px; flex-shrink: 0; }
+    .ctr-suc-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ctr-eq-chips { display: flex; flex-wrap: wrap; gap: 5px; padding-left: 25px; }
+    .ctr-auto-box {
+      grid-column: 1 / -1;
+      padding: 11px 13px; border-radius: 11px;
+      background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35);
+      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;
+    }
+    .ctr-badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(167, 139, 250, 0.18); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.42);
+    }
+    .suc-eq-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 9px; background: rgba(30, 41, 59, 0.55); border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .uf-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; border-radius: 11px;
+      background: rgba(167, 139, 250, 0.09); border: 1px solid rgba(167, 139, 250, 0.35);
+      font-size: 12.5px;
+    }
+    .uf-inline-inp {
+      width: 108px; padding: 5px 8px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(167, 139, 250, 0.45);
+      color: var(--text-main); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700;
+      outline: none;
+    }
+    .uf-inline-inp:focus { border-color: var(--accent); }
+    .uf-conv-hint {
+      font-size: 11.5px; color: var(--ok); font-family: var(--font-mono); margin-top: 3px; font-weight: 600;
+    }
+    .bulk-ctr-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
+    .bulk-ctr-table th, .bulk-ctr-table td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
+    .bulk-ctr-table th { background: rgba(56, 189, 248, 0.1); font-size: 10px; text-transform: uppercase; }
   </style>
 </head>
 <body>
@@ -652,7 +722,8 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="btnNewOT">+ Nueva OT (PM01)</button>
-          <button type="button" class="btn btn-info" id="btnNewPlan">+ Plan Preventivo</button>
+          <button type="button" class="btn btn-ok" id="btnNewContrato">+ Plan por Contrato</button>
+          <button type="button" class="btn btn-info" id="btnNewPlan">+ Plan Individual</button>
           <button type="button" class="btn" id="btnNewEquipo">+ Registrar Equipo</button>
           <button type="button" class="btn" id="btnNewChecklist">+ Plantilla Checklist</button>
           <button type="button" class="btn" id="btnImportEqCSV">Importar Equipos CSV</button>
@@ -852,16 +923,41 @@
       <section class="tab-panel card" id="tab-planes">
         <div class="mp-banner">
           <div>
-            <h3 style="font-size:16px;">Calendario de Mantenimiento Preventivo (MP)</h3>
-            <p class="page-sub">Programa visitas periódicas por equipo. Al generar una OT preventiva, la próxima fecha se recalcula automáticamente.</p>
+            <h3 style="font-size:16px;">Contratos y Planes de Mantenimiento Preventivo (MP)</h3>
+            <p class="page-sub">Crea o importa masivamente <strong>Contratos multi-sucursal en UF o CLP</strong>. El portal convierte automáticamente la <strong>UF a pesos chilenos</strong> y genera los servicios preventivos cada 45 días hasta cancelar el contrato.</p>
           </div>
-          <button type="button" class="btn btn-primary" id="btnNewPlanInline">+ Nuevo Plan Preventivo</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ok" id="btnSyncContratosNow" title="Generar ahora los servicios pendientes dentro de la ventana de 45 días">↻ Sincronizar Contratos</button>
+            <button type="button" class="btn btn-info" id="btnImportContrato">Carga Masiva Contrato</button>
+            <button type="button" class="btn btn-primary" id="btnNewContratoInline">+ Plan por Contrato</button>
+            <button type="button" class="btn" id="btnNewPlanInline">+ Plan por Local / Equipo</button>
+          </div>
+        </div>
+
+        <!-- Barra Valor UF del Día (Conversión automática UF -> CLP) -->
+        <div class="uf-strip">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="ctr-badge">CONVERSOR UF &rarr; CLP</span>
+            <span id="ufStatusLabel">Cargando valor UF del día...</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <label for="ufManualInput" style="font-size:11.5px;color:var(--text-muted);font-weight:600;">1 UF = $</label>
+            <input type="number" id="ufManualInput" class="uf-inline-inp" min="1000" step="any" value="39800" title="Valor UF en CLP usado por el portal (editable)" />
+            <button type="button" class="btn btn-sm btn-info" id="btnRefreshUF" title="Consultar valor oficial UF del día">↻ UF Hoy</button>
+          </div>
         </div>
 
         <div class="filters-group">
-          <input type="text" id="filterPlanSearch" class="input input-search" placeholder="Buscar plan, equipo, cliente o técnico..." />
+          <input type="text" id="filterPlanSearch" class="input input-search" placeholder="Buscar contrato, plan, sucursal, equipo, cliente o técnico..." />
+          <select id="filterPlanModalidad" class="select">
+            <option value="ALL">Contratos y Planes</option>
+            <option value="contrato">Solo Contratos (Sucursales)</option>
+            <option value="equipo">Solo Planes por Equipo</option>
+          </select>
           <select id="filterPlanEstado" class="select">
-            <option value="ALL">Todos los vencimientos</option>
+            <option value="ALL">Todos los estados</option>
+            <option value="ACTIVO">Contratos Activos</option>
+            <option value="CANCELADO">Contratos Cancelados</option>
             <option value="VENCIDO">Vencidos</option>
             <option value="PROXIMO">Próximos (&le; 15 días)</option>
             <option value="OK">Al día</option>
@@ -1209,8 +1305,15 @@
         </div>
 
         <div class="form-field">
-          <label>Cliente / Sucursal *</label>
-          <input type="text" id="eqCliente" class="input" list="clientesDL" placeholder="Ej: Hiper Lider San Felipe" required />
+          <label>Cliente / Empresa *</label>
+          <input type="text" id="eqCliente" class="input" list="clientesDL" placeholder="Ej: Walmart Chile / Panadería Central" required />
+          <input type="hidden" id="eqClienteId" />
+        </div>
+        <div class="form-field">
+          <label>Sucursal / Local (opcional)</label>
+          <select id="eqSucursalSelect" class="select">
+            <option value="">-- Casa Matriz / General --</option>
+          </select>
         </div>
         <div class="form-field">
           <label>Zona</label>
@@ -1315,11 +1418,296 @@
     </div>
   </div>
 
+  <!-- MODAL 5B: CREAR / EDITAR PLAN DE MANTENIMIENTO POR CONTRATO (MULTI-SUCURSAL) -->
+  <div class="modal-backdrop" id="modalContrato">
+    <div class="modal-box" style="max-width:880px;">
+      <div class="modal-header">
+        <h3 id="modalCtrTitle">Nuevo Plan de Mantenimiento por Contrato</h3>
+        <button type="button" class="modal-close" data-close="modalContrato">&times;</button>
+      </div>
+      <form id="formContrato" class="form-grid">
+        <input type="hidden" id="ctrId" />
+        <div class="form-field">
+          <label>Código Contrato *</label>
+          <input type="text" id="ctrCodigo" class="input mono" placeholder="Ej: CTR-001" required />
+        </div>
+        <div class="form-field">
+          <label>Estado del Contrato *</label>
+          <select id="ctrEstado" class="select">
+            <option value="Activo">Activo (generación automática activa)</option>
+            <option value="Pausado">Pausado (detenido temporalmente)</option>
+            <option value="Cancelado">Cancelado (no genera más servicios)</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Nombre del Contrato / Plan *</label>
+          <input type="text" id="ctrNombre" class="input" placeholder="Ej: Contrato Mantención Preventiva Retail" required />
+        </div>
+        <div class="form-field">
+          <label>Moneda y Monto Mensual Contrato (Neto)</label>
+          <div style="display:grid;grid-template-columns:86px 1fr;gap:7px;">
+            <select id="ctrMoneda" class="select mono" title="Moneda del contrato">
+              <option value="UF" selected>UF</option>
+              <option value="CLP">CLP</option>
+            </select>
+            <input type="number" id="ctrMontoMensual" class="input mono" min="0" step="any" value="0" placeholder="Ej: 45.5 UF o 1850000" />
+          </div>
+          <div id="ctrUfConvHint" class="uf-conv-hint"></div>
+        </div>
+
+        <div class="form-field">
+          <label>Cliente / Empresa *</label>
+          <select id="ctrClienteSelect" class="select" required></select>
+        </div>
+        <div class="form-field full" id="ctrManualCliWrap" style="display:none;">
+          <label>Nombre del Cliente / Empresa (Nuevo o Manual) *</label>
+          <input type="text" id="ctrClienteManual" class="input" placeholder="Ej: Walmart Chile / Supermercados Regionales" />
+        </div>
+        <div class="form-field">
+          <label>Tipo de Servicio en Planificación (PL)</label>
+          <select id="ctrTipoServicio" class="select">
+            <option value="Retail Mantencion">Retail Mantención</option>
+            <option value="Preventivo">Mantención Preventiva</option>
+            <option value="Proyección Mantención">Proyección Mantención</option>
+            <option value="Canal Tradicional">Canal Tradicional</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Mes de Inicio del Contrato *</label>
+          <input type="month" id="ctrMesInicio" class="input mono" required />
+        </div>
+        <div class="form-field">
+          <label>Día sugerido del mes (1–28)</label>
+          <input type="number" id="ctrDiaMes" class="input mono" min="1" max="28" value="1" required />
+        </div>
+
+        <div class="form-field">
+          <label>Frecuencia del Plan *</label>
+          <select id="ctrFrecuencia" class="select">
+            <option value="mensual">Mensual (cada 1 mes / 30 días)</option>
+            <option value="45dias">Cada 45 días</option>
+            <option value="bimensual" selected>Bimensual (cada 2 meses / 60 días)</option>
+            <option value="trimestral">Trimestral (cada 3 meses / 90 días)</option>
+            <option value="cuatrimestral">Cuatrimestral (cada 4 meses / 120 días)</option>
+            <option value="semestral">Semestral (cada 6 meses / 180 días)</option>
+            <option value="anual">Anual (cada 12 meses / 365 días)</option>
+            <option value="custom">Personalizado (indicar días)</option>
+          </select>
+        </div>
+        <div class="form-field" id="ctrCustomDiasWrap" style="display:none;">
+          <label>Cada cuántos días *</label>
+          <input type="number" id="ctrCustomDias" class="input mono" min="7" max="730" value="45" />
+        </div>
+        <div class="form-field" id="ctrTechDefaultWrap">
+          <label>Técnico Preferente por Defecto (Opcional)</label>
+          <select id="ctrTechDefault" class="select"></select>
+        </div>
+
+        <div class="ctr-auto-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+              <input type="checkbox" id="ctrAutoGenerar" checked style="width:16px;height:16px;accent-color:var(--ok);" />
+              Crear servicios automáticamente en el portal hasta que se cancele el contrato
+            </label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:11.5px;color:var(--text-muted);">Ventana anticipación (días):</span>
+              <input type="number" id="ctrVentanaDias" class="input mono" style="width:74px;padding:5px 8px;" min="7" max="180" value="45" />
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);" id="ctrNextPreviewTxt">
+            Los servicios se crearán automáticamente en PM y Planificación (PL) con hasta 45 días de anticipación sin duplicarse.
+          </div>
+        </div>
+
+        <!-- Selección de Sucursales y Equipos por Local -->
+        <div class="ctr-suc-toolbar">
+          <div>
+            <strong style="font-size:13px;color:var(--accent);">Sucursales / Locales Incluidos en el Contrato</strong>
+            <div style="font-size:11px;color:var(--text-muted);" id="ctrSucSummary">0 sucursales seleccionadas · 0 equipos vinculados</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="search" id="ctrSucSearch" class="input" style="width:190px;padding:5px 9px;font-size:12px;" placeholder="Filtrar sucursal..." />
+            <button type="button" class="btn btn-sm btn-ok" id="btnCtrSucAll">Todas</button>
+            <button type="button" class="btn btn-sm" id="btnCtrSucNone">Ninguna</button>
+          </div>
+        </div>
+
+        <!-- Agregar locales/sucursales directo al contrato (sin exigir equipos) -->
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.06);border:1px dashed rgba(16,185,129,0.4);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:700;color:var(--ok);">+ Agregar local / sucursal al contrato (no requiere equipos cargados)</span>
+            <button type="button" class="btn btn-sm" id="btnToggleBulkSuc">Pegar varios locales</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1.25fr 0.9fr 1fr 90px auto;gap:7px;align-items:center;">
+            <input type="text" id="ctrNewSucNombre" class="input" placeholder="Nombre local * (ej: Lider San Felipe)" />
+            <input type="text" id="ctrNewSucComuna" class="input" placeholder="Comuna" />
+            <input type="text" id="ctrNewSucDir" class="input" placeholder="Dirección (opc.)" />
+            <input type="number" id="ctrNewSucUF" class="input mono" min="0" step="any" placeholder="UF/mes" title="Monto mensual en UF de este local (opcional)" />
+            <button type="button" class="btn btn-sm btn-ok" id="btnAddCtrSuc">+ Local</button>
+          </div>
+          <div id="ctrBulkSucWrap" style="display:none;flex-direction:column;gap:6px;">
+            <textarea id="ctrBulkSucText" class="textarea" style="min-height:76px;font-size:12px;" placeholder="Pega un local por línea (opcionalmente separado por coma: Local, Comuna, Dirección)&#10;SISA Colina, Colina, Av. Concepción 120&#10;SISA Padre Hurtado, Padre Hurtado&#10;Hiper Lider Quilpué, Quilpué"></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:6px;">
+              <button type="button" class="btn btn-sm" id="btnCloseBulkSuc">Cerrar</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnApplyBulkSuc">Agregar locales al contrato</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctr-suc-list" id="ctrSucList">
+          <div style="text-align:center;color:var(--text-muted);padding:18px;font-size:12.5px;">Selecciona un cliente o agrega locales arriba. No necesitas cargar equipos ahora.</div>
+        </div>
+
+        <div class="form-field full">
+          <label>Alcance / Checklist General del Contrato</label>
+          <textarea id="ctrChecklist" class="textarea" placeholder="- Mantención preventiva según pauta por equipo&#10;- Revisión de seguridad gas/eléctrica y parámetros&#10;- Si el local no tiene equipos cargados, el técnico los relevará en el portal técnicos"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="modalContrato">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitContrato">Guardar Contrato y Sincronizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5C: GESTIONAR / AGREGAR EQUIPOS DE UNA SUCURSAL DEL CONTRATO -->
+  <div class="modal-backdrop" id="modalSucEquipos" style="z-index:95;">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="sucEqModalTitle">Equipos de la Sucursal</h3>
+        <button type="button" class="modal-close" data-close="modalSucEquipos">&times;</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted);" id="sucEqModalSub">
+        Agrega los equipos de este local. Si aún no los tienes, deja el local vacío y el técnico podrá agregarlos directamente al completar su informe en <strong>tecnico.html</strong>.
+      </div>
+
+      <form id="formQuickSucEq" style="display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;padding:12px;border-radius:11px;background:rgba(56,189,248,0.08);border:1px dashed var(--border-bright);">
+        <input type="text" id="qEqNombre" class="input" placeholder="Nombre equipo * (ej: Horno Rotativo)" required />
+        <input type="text" id="qEqCategoria" class="input" list="eqCategoriasDL" placeholder="Categoría (ej: Hornos)" value="Hornos" />
+        <input type="text" id="qEqModelo" class="input" placeholder="Marca / Modelo" />
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="qEqSerie" class="input mono" placeholder="N° Serie" />
+          <button type="submit" class="btn btn-sm btn-primary" id="btnAddQuickSucEq">+ Agregar</button>
+        </div>
+      </form>
+
+      <div id="sucEqListContainer" style="display:flex;flex-direction:column;gap:7px;max-height:300px;overflow-y:auto;"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close="modalSucEquipos">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5D: CARGA MASIVA DE CONTRATO CON TODAS SUS SUCURSALES EN UF -->
+  <div class="modal-backdrop" id="modalImportContrato">
+    <div class="modal-box" style="max-width:920px;">
+      <div class="modal-header">
+        <h3>Carga Masiva de Contrato y Sucursales (Excel / Sheets / CSV en UF)</h3>
+        <button type="button" class="modal-close" data-close="modalImportContrato">&times;</button>
+      </div>
+
+      <div class="uf-strip" style="padding:8px 12px;">
+        <span id="impCtrUfBanner">Conversión automática activa: <strong>1 UF = $39.800 CLP</strong></span>
+        <span style="font-size:11.5px;color:var(--text-muted);">Puedes definir el monto en <strong>UF por local</strong> en el Excel o un <strong>monto global en UF</strong> arriba.</span>
+      </div>
+
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);">
+        <div class="form-field">
+          <label>Código Contrato *</label>
+          <input type="text" id="impCtrCodigo" class="input mono" placeholder="Ej: CTR-001" />
+        </div>
+        <div class="form-field">
+          <label>Cliente / Empresa *</label>
+          <select id="impCtrClienteSel" class="select"></select>
+        </div>
+        <div class="form-field" id="impCtrCliManualWrap" style="display:none;">
+          <label>Nombre Cliente (Nuevo) *</label>
+          <input type="text" id="impCtrClienteManual" class="input" placeholder="Ej: Walmart Chile" />
+        </div>
+        <div class="form-field">
+          <label>Nombre del Contrato *</label>
+          <input type="text" id="impCtrNombre" class="input" placeholder="Ej: Contrato Preventivo Nacional" />
+        </div>
+
+        <div class="form-field">
+          <label>Mes Inicio / Día (1–28)</label>
+          <div style="display:grid;grid-template-columns:1fr 64px;gap:6px;">
+            <input type="month" id="impCtrMesInicio" class="input mono" />
+            <input type="number" id="impCtrDiaMes" class="input mono" min="1" max="28" value="1" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Frecuencia del Contrato</label>
+          <select id="impCtrFrecuencia" class="select">
+            <option value="mensual">Mensual (1 mes)</option>
+            <option value="45dias">Cada 45 días</option>
+            <option value="bimensual" selected>Bimensual (2 meses)</option>
+            <option value="trimestral">Trimestral (3 meses)</option>
+            <option value="cuatrimestral">Cuatrimestral (4 meses)</option>
+            <option value="semestral">Semestral (6 meses)</option>
+            <option value="anual">Anual (12 meses)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Moneda y Monto Global (opc. si viene por local)</label>
+          <div style="display:grid;grid-template-columns:76px 1fr;gap:6px;">
+            <select id="impCtrMoneda" class="select mono">
+              <option value="UF" selected>UF</option>
+              <option value="CLP">CLP</option>
+            </select>
+            <input type="number" id="impCtrMontoGlobal" class="input mono" min="0" step="any" value="0" placeholder="0 = suma locales" />
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:11px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,0.08);border:1px dashed var(--border-bright);color:var(--accent);" class="mono">
+        Columnas (Excel / CSV): CodigoSucursal | NombreSucursal | Region | Comuna | Direccion | Contacto | Telefono | Tecnico | MontoUF | Equipo (opc.) | Modelo (opc.) | Serie (opc.)
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-sm btn-info" id="btnDownloadCtrTemplate">Descargar Plantilla CSV (UF)</button>
+        <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+          Subir archivo .CSV / .TSV
+          <input type="file" id="impCtrFileInput" accept=".csv,.tsv,text/csv,text/tab-separated-values" style="display:none;" />
+        </label>
+        <button type="button" class="btn btn-sm btn-ok" id="btnPreviewImportCtr">Previsualizar y Convertir UF &rarr; CLP</button>
+      </div>
+
+      <textarea id="impCtrPasteArea" class="textarea mono" style="min-height:130px;font-size:11.5px;" placeholder="Pega aquí las filas copiadas desde Excel / Google Sheets (o sube el CSV arriba)...&#10;LOC-101&#9;Hiper Lider San Felipe&#9;Valparaíso&#9;San Felipe&#9;Av. Yungay 120&#9;Jefe Panadería&#9;+56 9 1111 2222&#9;&#9;4.5&#10;LOC-102&#9;SBA La Ligua&#9;Valparaíso&#9;La Ligua&#9;Av. Portales 450&#9;Encargado Local&#9;+56 9 3333 4444&#9;&#9;3.25"></textarea>
+
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="impCtrChkAutoGen" checked style="width:15px;height:15px;accent-color:var(--ok);" />
+          Generar servicios automáticamente ahora (ventana 45 días)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="impCtrChkSyncSD" checked style="width:15px;height:15px;accent-color:var(--accent);" />
+          Guardar también estas sucursales en Clientes (SD)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="impCtrChkAddEq" checked style="width:15px;height:15px;accent-color:var(--accent);" />
+          Si el Excel trae columna Equipo, registrarlos en Parque PM
+        </label>
+      </div>
+
+      <div id="impCtrPreviewBox" style="display:none;padding:12px;border-radius:10px;background:rgba(15,23,42,0.78);border:1px solid var(--border);max-height:240px;overflow:auto;"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalImportContrato">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnRunImportContrato" style="display:none;">Crear Contrato y Sucursales</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL 5: CREAR / EDITAR PLAN PREVENTIVO (MP) -->
   <div class="modal-backdrop" id="modalPlan">
-    <div class="modal-box" style="max-width:580px;">
+    <div class="modal-box" style="max-width:620px;">
       <div class="modal-header">
-        <h3 id="modalPlanTitle">Nuevo Plan de Mantenimiento Preventivo</h3>
+        <h3 id="modalPlanTitle">Nuevo Plan Preventivo (Local / Equipo)</h3>
         <button type="button" class="modal-close" data-close="modalPlan">&times;</button>
       </div>
       <form id="formPlan" class="form-grid">
@@ -1332,34 +1720,59 @@
           <label>Frecuencia (Días) *</label>
           <select id="planFrecuencia" class="select">
             <option value="30">Mensual (30 días)</option>
+            <option value="45">Cada 45 días</option>
             <option value="60">Bimestral (60 días)</option>
             <option value="90" selected>Trimestral (90 días)</option>
             <option value="180">Semestral (180 días)</option>
             <option value="365">Anual (365 días)</option>
           </select>
         </div>
+
+        <div class="form-field">
+          <label>Cliente / Empresa *</label>
+          <input type="text" id="planCliente" class="input" list="clientesDL" placeholder="Ej: Walmart Chile / Panadería Central" required />
+        </div>
+        <div class="form-field">
+          <label>Local / Sucursal</label>
+          <input type="text" id="planSucursal" class="input" list="planSucursalesDL" placeholder="Ej: Hiper Lider San Felipe" />
+          <datalist id="planSucursalesDL"></datalist>
+        </div>
+
         <div class="form-field full">
-          <label>Equipo Asociado *</label>
-          <select id="planEquipoSelect" class="select" required></select>
+          <label>Equipo Asociado <span style="color:var(--ok);font-weight:500;">(opcional — puedes dejarlo vacío y el técnico lo carga en terreno)</span></label>
+          <select id="planEquipoSelect" class="select"></select>
+        </div>
+
+        <div class="form-field">
+          <label>Zona</label>
+          <select id="planZona" class="select">
+            <option value="Zona Centro / RM">Zona Centro / RM</option>
+            <option value="Zona Valparaíso / Costa">Zona Valparaíso / Costa</option>
+            <option value="Zona Norte">Zona Norte</option>
+            <option value="Zona Sur">Zona Sur</option>
+            <option value="Taller Central">Taller Central</option>
+          </select>
         </div>
         <div class="form-field">
           <label>Técnico Preferente</label>
           <select id="planTechSelect" class="select"></select>
         </div>
+
         <div class="form-field">
           <label>Próxima Ejecución *</label>
           <input type="date" id="planProximaFecha" class="input mono" required />
         </div>
-        <div class="form-field full">
+        <div class="form-field">
           <label>Título / Rutina Preventiva *</label>
-          <input type="text" id="planNombre" class="input" placeholder="Ej: Mantención Trimestral Quemador, Correas y Sellos" required />
+          <input type="text" id="planNombre" class="input" placeholder="Ej: Mantención Preventiva Local" required />
         </div>
+
         <div class="form-field full">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <label>Checklist / Tareas del Preventivo</label>
             <button type="button" class="btn btn-sm btn-info" id="btnLoadEqChkToPlan">Cargar Checklist del Equipo</button>
           </div>
-          <textarea id="planChecklist" class="textarea" placeholder="- Limpieza quemador y electrodos&#10;- Revisión tensión de correas y rodamientos&#10;- Calibración temperatura PT100&#10;- Revisión tablero eléctrico y contactores"></textarea>
+          <textarea id="planChecklist" class="textarea" placeholder="- Limpieza quemador y electrodos&#10;- Revisión tensión de correas y rodamientos&#10;- Calibración temperatura PT100&#10;- Si no hay equipos cargados, el técnico los relevará en el portal técnicos"></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn" data-close="modalPlan">Cancelar</button>
@@ -1485,6 +1898,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="erp-core.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
@@ -1552,9 +1966,7 @@
       document.querySelectorAll("[data-close]").forEach(btn => {
         btn.addEventListener("click", () => closeModal(btn.dataset.close));
       });
-      document.querySelectorAll(".modal-backdrop").forEach(bg => {
-        bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
-      });
+      // Cierre accidental protegido por erp-core.js
 
       // --- Pestañas y Toggles de Vista ---
       function switchTab(tabName) {
@@ -2010,6 +2422,7 @@
                 </td>
                 <td>
                   <strong>${ERP.esc(eq.cliente)}</strong>
+                  ${eq.sucursalNombre ? `<div style="font-size:11px;color:var(--accent);">${ERP.esc(eq.sucursalNombre)}</div>` : ""}
                   <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(eq.zona || "-")}</div>
                 </td>
                 <td style="font-size:12px;">
@@ -2077,31 +2490,495 @@
         updateKPIs();
       }
 
-      // --- RENDER 3: PLANES PREVENTIVOS (MP) ---
+      // --- MOTOR DE CONVERSIÓN AUTOMÁTICA UF -> CLP (CHILE) ---
+      const UF_CACHE_KEY = "nexus_pm_uf_rate_v1";
+      let ufState = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || "null");
+          if (saved && Number(saved.valor) > 1000) return saved;
+        } catch {}
+        return { valor: 39800, fecha: todayISO(), fuente: "Referencia local" };
+      })();
+
+      function getActiveUF() {
+        const inp = document.getElementById("ufManualInput");
+        const v = inp ? Number(inp.value) : 0;
+        return v > 1000 ? v : (Number(ufState.valor) || 39800);
+      }
+
+      function ufToCLP(ufVal, customRate = null) {
+        const rate = customRate && customRate > 1000 ? customRate : getActiveUF();
+        return Math.round((Number(ufVal) || 0) * rate);
+      }
+
+      function formatUF(n) {
+        return new Intl.NumberFormat("es-CL", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(n) || 0) + " UF";
+      }
+
+      function parseNumFlexible(val) {
+        if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+        let s = String(val || "").trim().replace(/[^0-9,.-]/g, "");
+        if (!s) return 0;
+        // Si tiene coma y punto: asumir formato chileno 1.234,56 -> 1234.56
+        if (s.includes(",") && s.includes(".")) {
+          if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+          else s = s.replace(/,/g, "");
+        } else if (s.includes(",")) {
+          s = s.replace(",", ".");
+        }
+        const num = Number(s);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      function getContractMonthlyCLP(plan) {
+        if (!plan) return 0;
+        if (plan.moneda === "UF" && Number(plan.montoMensualUF || 0) > 0) {
+          return ufToCLP(Number(plan.montoMensualUF));
+        }
+        return Number(plan.montoMensual || 0);
+      }
+
+      function updateUFStatusUI() {
+        const val = getActiveUF();
+        const inp = document.getElementById("ufManualInput");
+        if (inp && document.activeElement !== inp) inp.value = Math.round(val * 100) / 100;
+        const lbl = document.getElementById("ufStatusLabel");
+        if (lbl) {
+          lbl.innerHTML = `Valor UF activo: <strong class="mono" style="color:var(--accent);">${ERP.formatCLP(val)}</strong> <span style="color:var(--text-muted);font-size:11px;">(${ERP.esc(ufState.fuente || "Auto")}${ufState.fecha ? " · " + ERP.esc(ufState.fecha) : ""})</span>`;
+        }
+        const impBan = document.getElementById("impCtrUfBanner");
+        if (impBan) {
+          impBan.innerHTML = `Conversión automática activa: <strong class="mono" style="color:var(--accent);">1 UF = ${ERP.formatCLP(val)}</strong>`;
+        }
+        if (typeof updateCtrNextPreview === "function" && document.getElementById("modalContrato")?.classList.contains("open")) {
+          updateCtrNextPreview();
+        }
+        if (typeof renderPlanes === "function") renderPlanes();
+        if (typeof refreshImpCtrPreviewIfVisible === "function") refreshImpCtrPreviewIfVisible();
+      }
+
+      async function fetchLiveUF(showToast = false) {
+        const lbl = document.getElementById("ufStatusLabel");
+        if (lbl && showToast) lbl.textContent = "Consultando valor UF oficial...";
+        try {
+          const resp = await fetch("https://mindicador.cl/api/uf", { cache: "no-store" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          const first = Array.isArray(data?.serie) && data.serie[0] ? data.serie[0] : null;
+          if (first && Number(first.valor) > 1000) {
+            ufState = {
+              valor: Number(first.valor),
+              fecha: String(first.fecha || todayISO()).slice(0, 10),
+              fuente: "Valor oficial BCCh/mindicador"
+            };
+            try { localStorage.setItem(UF_CACHE_KEY, JSON.stringify(ufState)); } catch {}
+            const inp = document.getElementById("ufManualInput");
+            if (inp) inp.value = ufState.valor;
+            updateUFStatusUI();
+            if (showToast) ERP.toast(`UF actualizada: 1 UF = ${ERP.formatCLP(ufState.valor)}`, "ok");
+            return true;
+          }
+        } catch (err) {
+          if (showToast) ERP.toast("No se pudo consultar la API UF en línea; usando valor guardado/manual", "warn");
+        }
+        updateUFStatusUI();
+        return false;
+      }
+
+      document.getElementById("ufManualInput").addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        if (v > 1000) {
+          ufState = { valor: v, fecha: todayISO(), fuente: "Ajustado manual" };
+          try { localStorage.setItem(UF_CACHE_KEY, JSON.stringify(ufState)); } catch {}
+          updateUFStatusUI();
+        }
+      });
+      document.getElementById("btnRefreshUF").addEventListener("click", () => fetchLiveUF(true));
+      fetchLiveUF(false);
+
+      // --- HELPERS SUCURSALES & CONTRATOS DE MANTENCIÓN ---
+      const normKey = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+      function getClientBranchesPM(cli) {
+        if (!cli) return [];
+        const list = Array.isArray(cli.sucursales) ? cli.sucursales.map((s, i) => ({
+          id: s.id || `suc_${i + 1}`,
+          codigoSuc: s.codigoSuc || `SUC-${String(i + 1).padStart(2, "0")}`,
+          nombre: s.nombre || "Sucursal",
+          region: s.region || "",
+          comuna: s.comuna || "",
+          direccion: s.direccion || "",
+          contacto: s.contacto || "",
+          telefono: s.telefono || "",
+          esMatriz: Boolean(s.esMatriz)
+        })) : [];
+        if (!list.some(s => s.esMatriz)) {
+          list.unshift({
+            id: "MATRIZ",
+            codigoSuc: "MATRIZ",
+            nombre: cli.ciudad ? `Casa Matriz (${cli.ciudad})` : "Casa Matriz",
+            region: cli.region || "",
+            comuna: cli.comuna || cli.ciudad || "",
+            direccion: cli.direccion || "",
+            contacto: cli.contacto || "",
+            telefono: cli.telefono || "",
+            esMatriz: true
+          });
+        }
+        return list;
+      }
+
+      function populateEqSucursalSelect(cliName, preSucId = "", preSucName = "") {
+        const sel = document.getElementById("eqSucursalSelect");
+        if (!sel) return;
+        const cli = clientesSD.find(c => normKey(c.nombre) === normKey(cliName));
+        if (!cli) {
+          sel.innerHTML = `<option value="">-- Casa Matriz / General --</option>`;
+          return;
+        }
+        const branches = getClientBranchesPM(cli);
+        sel.innerHTML = `<option value="">-- Sin sucursal específica --</option>` +
+          branches.map(b => `<option value="${ERP.esc(b.id)}" data-suc-name="${ERP.esc(b.nombre)}">${ERP.esc(b.nombre)}${b.comuna ? " · " + ERP.esc(b.comuna) : ""}</option>`).join("");
+        const match = branches.find(b => (preSucId && String(b.id) === String(preSucId)) || (preSucName && normKey(b.nombre) === normKey(preSucName)));
+        if (match) sel.value = match.id;
+      }
+      document.getElementById("eqCliente").addEventListener("change", (e) => populateEqSucursalSelect(e.target.value));
+
+      function getBranchEquipos(clienteNombre, sucursalId = "", sucursalNombre = "") {
+        const cKey = normKey(clienteNombre);
+        const sId = String(sucursalId || "");
+        const sKey = normKey(sucursalNombre);
+        return equipos.filter(eq => {
+          if (cKey && normKey(eq.cliente) !== cKey) return false;
+          if (sId && eq.sucursalId && String(eq.sucursalId) === sId) return true;
+          if (sKey && eq.sucursalNombre && normKey(eq.sucursalNombre) === sKey) return true;
+          if (sId === "MATRIZ" && !eq.sucursalId && !eq.sucursalNombre) return true;
+          return false;
+        });
+      }
+
+      function getFreqMeta(plan) {
+        const f = plan.frecuenciaTipo || "bimensual";
+        if (f === "mensual") return { label: "Mensual", months: 1, days: 30 };
+        if (f === "45dias") return { label: "Cada 45 días", months: 0, days: 45 };
+        if (f === "bimensual") return { label: "Bimensual (2m)", months: 2, days: 60 };
+        if (f === "trimestral") return { label: "Trimestral (3m)", months: 3, days: 90 };
+        if (f === "cuatrimestral") return { label: "Cuatrimestral (4m)", months: 4, days: 120 };
+        if (f === "semestral") return { label: "Semestral (6m)", months: 6, days: 180 };
+        if (f === "anual") return { label: "Anual (12m)", months: 12, days: 365 };
+        const d = Math.max(7, Number(plan.frecuenciaDias || 45));
+        return { label: `Cada ${d} días`, months: 0, days: d };
+      }
+
+      function stepContractDate(baseIso, stepIndex, freqMeta) {
+        const [y, m, d] = baseIso.split("-").map(Number);
+        const dt = new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
+        if (freqMeta.months > 0) dt.setMonth(dt.getMonth() + (stepIndex * freqMeta.months));
+        else dt.setDate(dt.getDate() + (stepIndex * freqMeta.days));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function computeContractDatesWithinWindow(plan) {
+        if (!plan || plan.modalidad !== "contrato") return [];
+        const mesInicio = plan.mesInicio || todayISO().slice(0, 7);
+        const dia = Math.min(28, Math.max(1, Number(plan.diaMes || 1)));
+        const startIso = `${mesInicio}-${String(dia).padStart(2, "0")}`;
+        const freq = getFreqMeta(plan);
+        const windowDays = Math.max(7, Number(plan.ventanaAutoDias || 45));
+        const horizonIso = addDaysISO(todayISO(), windowDays);
+        const minPastIso = addDaysISO(todayISO(), -31);
+        const dates = [];
+        for (let step = 0; step < 60; step++) {
+          const cur = stepContractDate(startIso, step, freq);
+          if (cur > horizonIso) break;
+          if (cur >= minPastIso) dates.push(cur);
+        }
+        return dates;
+      }
+
+      function getNextContractDateAfterToday(plan) {
+        const mesInicio = plan.mesInicio || todayISO().slice(0, 7);
+        const dia = Math.min(28, Math.max(1, Number(plan.diaMes || 1)));
+        const startIso = `${mesInicio}-${String(dia).padStart(2, "0")}`;
+        const freq = getFreqMeta(plan);
+        const hoy = todayISO();
+        for (let step = 0; step < 80; step++) {
+          const cur = stepContractDate(startIso, step, freq);
+          if (cur >= hoy) return cur;
+        }
+        return startIso;
+      }
+
+      let autoContractRunning = false;
+      let autoContractRanOnce = false;
+
+      async function generateServicesForContract(plan, silent = false) {
+        if (!plan || plan.modalidad !== "contrato") return 0;
+        if ((plan.estadoContrato || "Activo") !== "Activo") return 0;
+        const sucs = Array.isArray(plan.sucursalesContrato) ? plan.sucursalesContrato : [];
+        if (!sucs.length) return 0;
+
+        const cycleDates = computeContractDatesWithinWindow(plan);
+        if (!cycleDates.length) return 0;
+
+        const existingKeys = new Set(ordenes.map(o => o.contractCycleKey).filter(Boolean));
+        const existingCombo = new Set(
+          ordenes.filter(o => o.planId && o.fechaProgramadaContrato)
+            .map(o => `${o.planId}__${o.sucursalId || "MATRIZ"}__${o.fechaProgramadaContrato}`)
+        );
+
+        let created = 0;
+        let otSeq = 1001 + ordenes.length;
+        const freqMeta = getFreqMeta(plan);
+        const ufHoy = getActiveUF();
+        const isUF = plan.moneda === "UF" && Number(plan.montoMensualUF || 0) > 0;
+        const montoMensual = getContractMonthlyCLP(plan);
+        const mesesPorCiclo = freqMeta.months > 0 ? freqMeta.months : (freqMeta.days / 30);
+        const montoPorVisitaDefault = montoMensual > 0 && sucs.length > 0
+          ? Math.round((montoMensual * mesesPorCiclo) / sucs.length)
+          : 0;
+
+        for (const cDate of cycleDates) {
+          for (const suc of sucs) {
+            const cKey = `${plan.id}__${suc.id || "MATRIZ"}__${cDate}`;
+            if (existingKeys.has(cKey) || existingCombo.has(cKey)) continue;
+
+            const branchEqs = getBranchEquipos(plan.cliente, suc.id, suc.nombre);
+            const eqListPayload = branchEqs.map(e => ({
+              equipoId: e.id,
+              codigo: e.codigo || "",
+              nombre: e.nombre || "",
+              modelo: e.modelo || "",
+              serie: e.serie || "",
+              categoria: e.categoria || ""
+            }));
+            const eqSummary = eqListPayload.length === 0
+              ? "Por relevar en terreno (sin equipos cargados)"
+              : eqListPayload.length === 1
+                ? `${eqListPayload[0].nombre}${eqListPayload[0].modelo ? " (" + eqListPayload[0].modelo + ")" : ""}`
+                : `${eqListPayload[0].nombre} (+${eqListPayload.length - 1} eq. del local)`;
+
+            const tecId = suc.tecnicoId || plan.tecnicoId || "";
+            const tecName = suc.tecnico || plan.tecnico || "";
+            const otCod = `OT-${otSeq++}`;
+            const descTxt = [
+              `[Contrato ${plan.codigo} · ${plan.nombre} · ${freqMeta.label}]`,
+              `Local: ${suc.nombre}${suc.comuna ? " (" + suc.comuna + ")" : ""}`,
+              (() => {
+                const sucUF = Number(suc.montoUF || 0);
+                const sucVisitaCLP = sucUF > 0 ? ufToCLP(sucUF * mesesPorCiclo, ufHoy) : montoPorVisitaDefault;
+                if (sucUF > 0) return `Tarifa local: ${formatUF(sucUF)}/mes → Visita (${freqMeta.label}): ${ERP.formatCLP(sucVisitaCLP)} (UF ${ERP.formatCLP(ufHoy)})`;
+                if (isUF) return `Contrato mensual: ${formatUF(plan.montoMensualUF)} (${ERP.formatCLP(montoMensual)}) · Ref. visita: ${ERP.formatCLP(sucVisitaCLP)}`;
+                if (montoMensual > 0) return `Contrato mensual: ${ERP.formatCLP(montoMensual)} (ref. visita: ${ERP.formatCLP(sucVisitaCLP)})`;
+                return "";
+              })(),
+              eqListPayload.length
+                ? `Equipos del local (${eqListPayload.length}): ` + eqListPayload.map(e => `${e.nombre}${e.serie ? " [S/N " + e.serie + "]" : ""}`).join(", ")
+                : "Sin equipos cargados aún: el técnico deberá registrar los equipos al hacer el informe en el portal técnicos.",
+              plan.checklist || ""
+            ].filter(Boolean).join("\n");
+
+            await ERP.add("pm_ordenes", {
+              codigo: otCod,
+              tipo: "Preventivo",
+              tipoServicio: plan.tipoServicio || "Retail Mantencion",
+              planId: plan.id,
+              planCodigo: plan.codigo,
+              contratoNombre: plan.nombre,
+              monedaContrato: plan.moneda || "CLP",
+              montoContratoMensualUF: Number(plan.montoMensualUF || 0),
+              montoContratoMensual: montoMensual,
+              valorUFUsado: ufHoy,
+              montoServicioUF: Number(suc.montoUF || 0) > 0 ? Number((Number(suc.montoUF) * mesesPorCiclo).toFixed(2)) : (isUF && sucs.length ? Number(((Number(plan.montoMensualUF) * mesesPorCiclo) / sucs.length).toFixed(2)) : 0),
+              montoServicio: Number(suc.montoUF || 0) > 0 ? ufToCLP(Number(suc.montoUF) * mesesPorCiclo, ufHoy) : montoPorVisitaDefault,
+              contractCycleKey: cKey,
+              fechaProgramadaContrato: cDate,
+              clienteId: plan.clienteId || "",
+              cliente: plan.cliente,
+              sucursalId: suc.id || "MATRIZ",
+              sucursalNombre: suc.nombre || "Casa Matriz",
+              region: suc.region || "",
+              comuna: suc.comuna || "",
+              direccion: suc.direccion || "",
+              nomContacto: suc.contacto || "",
+              numContacto: suc.telefono || "",
+              zona: suc.region || plan.zona || "Zona Centro / RM",
+              equipoId: eqListPayload[0]?.equipoId || "",
+              equipo: eqSummary,
+              equiposContrato: eqListPayload,
+              tecnicoId: tecId,
+              tecnico: tecName || "Sin asignar",
+              tecnicos: tecName ? [tecName] : [],
+              tecnicoIds: tecId ? [tecId] : [],
+              prioridad: "Media",
+              estado: "Pendiente",
+              estadoPlanificacion: tecName ? "Confirmado" : "Pendiente",
+              fecha: cDate,
+              fechaAsignada: cDate,
+              horaVisita: "09:00",
+              horaInicio: "09:00",
+              horaTermino: "11:30",
+              manoObra: 0,
+              costoRepuestos: 0,
+              repuestosUsados: [],
+              descripcion: descTxt,
+              infoServicio: descTxt,
+              notaDespacho: `Generado automáticamente por Contrato ${plan.codigo} (ciclo ${cDate})`
+            });
+
+            existingKeys.add(cKey);
+            existingCombo.add(cKey);
+            created++;
+          }
+        }
+
+        const nextDate = getNextContractDateAfterToday(plan);
+        if (created > 0 || plan.proximaFecha !== nextDate) {
+          await ERP.update("pm_planes", plan.id, {
+            ultimaGeneracion: todayISO(),
+            proximaFecha: nextDate,
+            serviciosGeneradosTotal: Number(plan.serviciosGeneradosTotal || 0) + created
+          }).catch(() => {});
+        }
+        if (created > 0 && !silent) {
+          await ERP.add("erp_audit", {
+            modulo: "PM",
+            refId: plan.codigo,
+            mensaje: `Contrato ${plan.codigo}: ${created} servicio(s) preventivo(s) creado(s) automáticamente`
+          }).catch(() => {});
+        }
+        return created;
+      }
+
+      async function runContractAutoGenerator(manual = false) {
+        if (autoContractRunning) return;
+        const activeContracts = planes.filter(p =>
+          p.modalidad === "contrato" &&
+          (p.estadoContrato || "Activo") === "Activo" &&
+          p.autoGenerar !== false
+        );
+        if (!activeContracts.length) {
+          if (manual) ERP.toast("No hay contratos activos con generación automática", "warn");
+          return;
+        }
+        autoContractRunning = true;
+        try {
+          let totalCreated = 0;
+          for (const ctr of activeContracts) {
+            totalCreated += await generateServicesForContract(ctr, !manual);
+          }
+          if (totalCreated > 0) {
+            ERP.toast(`Contratos sincronizados: ${totalCreated} servicio(s) creados en el portal`, "ok");
+          } else if (manual) {
+            ERP.toast("Todos los contratos activos ya tienen sus próximos servicios (45 días) al día", "ok");
+          }
+        } catch (err) {
+          console.error("Error auto-generando contratos:", err);
+          if (manual) ERP.toast("Error sincronizando contratos: " + (err.message || err), "danger");
+        } finally {
+          autoContractRunning = false;
+        }
+      }
+
+      // --- RENDER 3: PLANES PREVENTIVOS Y CONTRATOS (MP) ---
       function renderPlanes() {
         const q = document.getElementById("filterPlanSearch").value.trim().toLowerCase();
+        const fMod = document.getElementById("filterPlanModalidad") ? document.getElementById("filterPlanModalidad").value : "ALL";
         const fEst = document.getElementById("filterPlanEstado").value;
 
         const filtered = planes.filter(p => {
+          const isCtr = p.modalidad === "contrato";
+          if (fMod === "contrato" && !isCtr) return false;
+          if (fMod === "equipo" && isCtr) return false;
+
+          const sucsTxt = isCtr && Array.isArray(p.sucursalesContrato)
+            ? p.sucursalesContrato.map(s => `${s.nombre} ${s.comuna || ""}`).join(" ")
+            : "";
           const textMatch = !q ||
             (p.codigo || "").toLowerCase().includes(q) ||
             (p.nombre || "").toLowerCase().includes(q) ||
             (p.equipoNombre || "").toLowerCase().includes(q) ||
             (p.cliente || "").toLowerCase().includes(q) ||
-            (p.tecnico || "").toLowerCase().includes(q);
+            (p.tecnico || "").toLowerCase().includes(q) ||
+            sucsTxt.toLowerCase().includes(q);
+
           const st = getPlanStatus(p.proximaFecha).key;
-          const estMatch = fEst === "ALL" || st === fEst;
+          const ctrSt = (p.estadoContrato || "Activo").toUpperCase();
+          const estMatch = fEst === "ALL" ? true
+            : fEst === "ACTIVO" ? (isCtr && ctrSt === "ACTIVO")
+            : fEst === "CANCELADO" ? (isCtr && ctrSt === "CANCELADO")
+            : st === fEst;
           return textMatch && estMatch;
-        }).sort((a, b) => String(a.proximaFecha || "9999").localeCompare(String(b.proximaFecha || "9999")));
+        }).sort((a, b) => {
+          const aCan = a.modalidad === "contrato" && a.estadoContrato === "Cancelado" ? 1 : 0;
+          const bCan = b.modalidad === "contrato" && b.estadoContrato === "Cancelado" ? 1 : 0;
+          if (aCan !== bCan) return aCan - bCan;
+          return String(a.proximaFecha || "9999").localeCompare(String(b.proximaFecha || "9999"));
+        });
 
         const tbody = document.getElementById("tbodyPlanes");
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">No hay planes preventivos con estos filtros. Usa "+ Nuevo Plan Preventivo".</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:24px;">No hay contratos ni planes preventivos con estos filtros. Usa "+ Plan por Contrato" o "+ Plan por Equipo".</td></tr>`;
           updateKPIs();
           return;
         }
 
         tbody.innerHTML = filtered.map(p => {
+          if (p.modalidad === "contrato") {
+            const sucs = Array.isArray(p.sucursalesContrato) ? p.sucursalesContrato : [];
+            const totalEqs = sucs.reduce((acc, s) => acc + getBranchEquipos(p.cliente, s.id, s.nombre).length, 0);
+            const sinEqCount = sucs.filter(s => getBranchEquipos(p.cliente, s.id, s.nombre).length === 0).length;
+            const freqMeta = getFreqMeta(p);
+            const ctrSt = p.estadoContrato || "Activo";
+            const badgeHtml = ctrSt === "Cancelado"
+              ? `<span class="badge badge-danger">Cancelado</span>`
+              : ctrSt === "Pausado"
+                ? `<span class="badge badge-warn">Pausado</span>`
+                : `<span class="badge badge-ok">Activo · Auto ${Number(p.ventanaAutoDias || 45)}d</span>`;
+            const genOts = ordenes.filter(o => String(o.planId) === String(p.id)).length;
+            const isCtrUF = p.moneda === "UF" && Number(p.montoMensualUF || 0) > 0;
+            const montoMens = getContractMonthlyCLP(p);
+
+            return `
+              <tr style="${ctrSt === "Cancelado" ? "opacity:0.65;" : ""}">
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="mono" style="color:var(--accent);font-weight:700;">${ERP.esc(p.codigo)}</span>
+                    <span class="ctr-badge">CONTRATO</span>
+                  </div>
+                  <div><strong>${ERP.esc(p.nombre)}</strong></div>
+                  <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(freqMeta.label)} · Inicio: <span class="mono">${ERP.esc(p.mesInicio || "-")}</span></div>
+                  ${isCtrUF ? `<div class="mono" style="font-size:11.5px;color:#c4b5fd;font-weight:700;margin-top:2px;">${formatUF(p.montoMensualUF)} / mes <span style="color:var(--ok);">&rarr; ${ERP.formatCLP(montoMens)}</span></div>` : (montoMens > 0 ? `<div class="mono" style="font-size:11.5px;color:var(--ok);font-weight:700;margin-top:2px;">${ERP.formatCLP(montoMens)} / mes</div>` : "")}
+                </td>
+                <td>
+                  <strong>${ERP.esc(p.cliente)}</strong>
+                  <div class="tag-row">
+                    <span class="mini-tag">${sucs.length} sucursal(es)</span>
+                    <span class="mini-tag ${totalEqs > 0 ? "ok" : "warn"}">${totalEqs} equipo(s)</span>
+                    ${sinEqCount > 0 ? `<span class="mini-tag warn" title="El técnico podrá cargar los equipos al hacer el informe">${sinEqCount} local(es) por relevar</span>` : ""}
+                  </div>
+                </td>
+                <td>
+                  <div>${ERP.esc(p.tecnico || "Según sucursal / Sin asignar")}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${genOts} OT creadas</div>
+                </td>
+                <td class="mono" style="color:var(--text-muted);">${ERP.esc(p.ultimaGeneracion || "Pendiente")}</td>
+                <td class="mono"><strong>${ERP.esc(p.proximaFecha || getNextContractDateAfterToday(p))}</strong></td>
+                <td>${badgeHtml}</td>
+                <td>
+                  <div class="actions-cell">
+                    ${ctrSt === "Activo" ? `<button type="button" class="btn btn-sm btn-primary" data-plan-act="sync-ctr" data-id="${p.id}" title="Generar servicios de próximos ${Number(p.ventanaAutoDias || 45)} días">Generar</button>` : ""}
+                    <button type="button" class="btn btn-sm" data-plan-act="edit-ctr" data-id="${p.id}">Editar / Loc.</button>
+                    ${ctrSt !== "Cancelado"
+                      ? `<button type="button" class="btn btn-sm btn-warn" data-plan-act="cancel-ctr" data-id="${p.id}" title="Cancelar contrato y detener creación automática">Cancelar</button>`
+                      : `<button type="button" class="btn btn-sm btn-ok" data-plan-act="reactivate-ctr" data-id="${p.id}">Reactivar</button>`}
+                    <button type="button" class="btn btn-sm btn-danger" data-plan-act="del" data-id="${p.id}">&times;</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }
+
           const st = getPlanStatus(p.proximaFecha);
           return `
             <tr>
@@ -2111,8 +2988,8 @@
                 <div style="font-size:11px;color:var(--text-muted);">Cada ${Number(p.frecuenciaDias || 90)} días</div>
               </td>
               <td>
-                <strong>${ERP.esc(p.equipoNombre)}</strong>
-                <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(p.cliente)}</div>
+                <strong>${ERP.esc(p.equipoNombre || "Por relevar en terreno")}</strong>
+                <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(p.cliente)}${p.sucursalNombre ? ` · <span style="color:var(--accent);">${ERP.esc(p.sucursalNombre)}</span>` : ""}</div>
               </td>
               <td>
                 <div>${ERP.esc(p.tecnico || "Sin asignar")}</div>
@@ -3049,6 +3926,8 @@
         document.getElementById("eqModelo").value = eq ? (eq.modelo || "") : "";
         document.getElementById("eqSerie").value = eq ? (eq.serie || "") : "";
         document.getElementById("eqCliente").value = eq ? (eq.cliente || "") : "";
+        document.getElementById("eqClienteId").value = eq ? (eq.clienteId || "") : "";
+        populateEqSucursalSelect(eq ? (eq.cliente || "") : "", eq ? (eq.sucursalId || "") : "", eq ? (eq.sucursalNombre || "") : "");
         document.getElementById("eqZona").value = eq ? (eq.zona || "Zona Centro / RM") : "Zona Centro / RM";
         document.getElementById("eqFechaInst").value = eq ? (eq.fechaInst || "") : "";
         document.getElementById("eqGarantiaHasta").value = eq ? (eq.garantiaHasta || "") : "";
@@ -3098,7 +3977,19 @@
           energia: document.getElementById("eqEnergia").value,
           modelo: document.getElementById("eqModelo").value.trim(),
           serie: document.getElementById("eqSerie").value.trim().toUpperCase(),
+          clienteId: (() => {
+            const cliName = document.getElementById("eqCliente").value.trim();
+            const foundCli = clientesSD.find(c => (c.nombre || "").trim().toLowerCase() === cliName.toLowerCase());
+            return foundCli ? foundCli.id : (document.getElementById("eqClienteId").value || "");
+          })(),
           cliente: document.getElementById("eqCliente").value.trim(),
+          sucursalId: document.getElementById("eqSucursalSelect").value || "",
+          sucursalNombre: (() => {
+            const sel = document.getElementById("eqSucursalSelect");
+            if (!sel || !sel.value) return "";
+            const opt = sel.options[sel.selectedIndex];
+            return opt ? (opt.dataset.sucName || opt.textContent.split("·")[0].trim()) : "";
+          })(),
           zona: document.getElementById("eqZona").value,
           fechaInst: document.getElementById("eqFechaInst").value,
           garantiaHasta: document.getElementById("eqGarantiaHasta").value,
@@ -3215,30 +4106,64 @@
       document.getElementById("tbodyEquipos").addEventListener("click", handleEquipoClick);
       document.getElementById("eqGridWrap").addEventListener("click", handleEquipoClick);
 
-      // --- MODAL 5: PLAN PREVENTIVO (MP) ---
-      function openPlanModal(plan = null, preEqId = null) {
-        if (!equipos.length) return ERP.toast("Primero registra al menos un equipo en Parque de Equipos");
+      // --- MODAL 5: PLAN PREVENTIVO POR LOCAL / EQUIPO (MP - EQUIPO OPCIONAL) ---
+      function populatePlanSucursalesDL(cliName) {
+        const dl = document.getElementById("planSucursalesDL");
+        if (!dl) return;
+        const cli = clientesSD.find(c => normKey(c.nombre) === normKey(cliName));
+        if (!cli) { dl.innerHTML = ""; return; }
+        dl.innerHTML = getClientBranchesPM(cli).map(b => `<option value="${ERP.esc(b.nombre)}"></option>`).join("");
+      }
 
+      document.getElementById("planCliente").addEventListener("input", (e) => populatePlanSucursalesDL(e.target.value));
+      document.getElementById("planEquipoSelect").addEventListener("change", (e) => {
+        const eq = equipos.find(x => String(x.id) === String(e.target.value));
+        if (!eq) return;
+        if (eq.cliente) {
+          document.getElementById("planCliente").value = eq.cliente;
+          populatePlanSucursalesDL(eq.cliente);
+        }
+        if (eq.sucursalNombre) document.getElementById("planSucursal").value = eq.sucursalNombre;
+        if (eq.zona) document.getElementById("planZona").value = eq.zona;
+      });
+
+      function openPlanModal(plan = null, preEqId = null) {
         const selEq = document.getElementById("planEquipoSelect");
-        selEq.innerHTML = equipos.map(eq =>
-          `<option value="${ERP.esc(eq.id)}">${ERP.esc(eq.codigo)} · ${ERP.esc(eq.nombre)} (${ERP.esc(eq.cliente)})</option>`
-        ).join("");
+        selEq.innerHTML = `<option value="">-- Sin equipo cargado aún (el técnico los agrega en terreno) --</option>` +
+          equipos.map(eq =>
+            `<option value="${ERP.esc(eq.id)}">${ERP.esc(eq.codigo)} · ${ERP.esc(eq.nombre)} (${ERP.esc(eq.cliente)}${eq.sucursalNombre ? " · " + ERP.esc(eq.sucursalNombre) : ""})</option>`
+          ).join("");
 
         const selTech = document.getElementById("planTechSelect");
         selTech.innerHTML = `<option value="">-- Sin técnico fijo --</option>` +
           tecnicosCS.map(t => `<option value="${ERP.esc(t.id)}">${ERP.esc(t.nombre)} (${ERP.esc(t.zona || "")})</option>`).join("");
 
-        document.getElementById("modalPlanTitle").textContent = plan ? `Editar Plan ${plan.codigo}` : "Nuevo Plan de Mantenimiento Preventivo";
+        document.getElementById("modalPlanTitle").textContent = plan ? `Editar Plan ${plan.codigo}` : "Nuevo Plan Preventivo (Local / Equipo)";
         document.getElementById("planId").value = plan ? plan.id : "";
         document.getElementById("planCodigo").value = plan ? plan.codigo : `MP-${String(planes.length + 1).padStart(3, "0")}`;
         document.getElementById("planFrecuencia").value = plan ? String(plan.frecuenciaDias || 90) : "90";
+        document.getElementById("planCliente").value = plan ? (plan.cliente || "") : "";
+        document.getElementById("planSucursal").value = plan ? (plan.sucursalNombre || "") : "";
+        document.getElementById("planZona").value = plan ? (plan.zona || "Zona Centro / RM") : "Zona Centro / RM";
         document.getElementById("planProximaFecha").value = plan ? (plan.proximaFecha || addDaysISO(todayISO(), 30)) : addDaysISO(todayISO(), 30);
         document.getElementById("planNombre").value = plan ? (plan.nombre || "") : "Mantención Preventiva General";
         document.getElementById("planChecklist").value = plan ? (plan.checklist || "") : "- Limpieza general y revisión de seguridad\n- Verificación de parámetros y temperatura\n- Revisión eléctrica/gas y componentes de desgaste";
 
-        if (preEqId) selEq.value = preEqId;
-        else if (plan && plan.equipoId) selEq.value = plan.equipoId;
+        if (preEqId) {
+          selEq.value = preEqId;
+          const eq = equipos.find(x => String(x.id) === String(preEqId));
+          if (eq) {
+            document.getElementById("planCliente").value = eq.cliente || "";
+            document.getElementById("planSucursal").value = eq.sucursalNombre || "";
+            if (eq.zona) document.getElementById("planZona").value = eq.zona;
+          }
+        } else if (plan && plan.equipoId) {
+          selEq.value = plan.equipoId;
+        } else {
+          selEq.value = "";
+        }
 
+        populatePlanSucursalesDL(document.getElementById("planCliente").value);
         if (plan && plan.tecnicoId) selTech.value = plan.tecnicoId;
         openModal("modalPlan");
       }
@@ -3247,7 +4172,7 @@
       document.getElementById("btnNewPlanInline").addEventListener("click", () => openPlanModal());
       document.getElementById("btnLoadEqChkToPlan").addEventListener("click", () => {
         const eq = equipos.find(x => String(x.id) === String(document.getElementById("planEquipoSelect").value));
-        if (!eq) return;
+        if (!eq) return ERP.toast("Selecciona primero un equipo para importar su checklist", "warn");
         const items = normalizeChecklistItems(eq.checklist);
         if (!items.length) return ERP.toast("Este equipo aún no tiene un checklist configurado");
         document.getElementById("planChecklist").value = items
@@ -3261,16 +4186,27 @@
         const id = document.getElementById("planId").value;
         const eq = equipos.find(x => String(x.id) === String(document.getElementById("planEquipoSelect").value));
         const tec = tecnicosCS.find(x => String(x.id) === String(document.getElementById("planTechSelect").value));
-        if (!eq) return;
+        const cliName = document.getElementById("planCliente").value.trim() || (eq ? eq.cliente : "");
+        const sucName = document.getElementById("planSucursal").value.trim() || (eq ? (eq.sucursalNombre || "") : "");
+        if (!cliName) return ERP.toast("Indica el Cliente / Empresa del plan preventivo", "warn");
+
+        const cliObj = clientesSD.find(c => normKey(c.nombre) === normKey(cliName));
+        const sucObj = cliObj && sucName
+          ? getClientBranchesPM(cliObj).find(b => normKey(b.nombre) === normKey(sucName))
+          : null;
 
         const payload = {
+          modalidad: "equipo",
           codigo: document.getElementById("planCodigo").value.trim().toUpperCase(),
           frecuenciaDias: Number(document.getElementById("planFrecuencia").value) || 90,
-          equipoId: eq.id,
-          equipoCodigo: eq.codigo,
-          equipoNombre: `${eq.nombre}${eq.modelo ? " (" + eq.modelo + ")" : ""}`,
-          cliente: eq.cliente,
-          zona: eq.zona || (tec ? tec.zona : "Zona Centro / RM"),
+          equipoId: eq ? eq.id : "",
+          equipoCodigo: eq ? eq.codigo : "",
+          equipoNombre: eq ? `${eq.nombre}${eq.modelo ? " (" + eq.modelo + ")" : ""}` : "Por relevar en terreno (sin equipos cargados)",
+          clienteId: cliObj ? cliObj.id : "",
+          cliente: cliName,
+          sucursalId: sucObj ? sucObj.id : (eq ? (eq.sucursalId || "") : (sucName ? "loc_" + normKey(sucName).replace(/[^a-z0-9]/g, "_") : "")),
+          sucursalNombre: sucObj ? sucObj.nombre : sucName,
+          zona: document.getElementById("planZona").value || (eq ? eq.zona : "") || (tec ? tec.zona : "Zona Centro / RM"),
           tecnicoId: tec ? tec.id : "",
           tecnico: tec ? tec.nombre : "",
           proximaFecha: document.getElementById("planProximaFecha").value,
@@ -3282,11 +4218,11 @@
           btn.disabled = true;
           if (id) {
             await ERP.update("pm_planes", id, payload);
-            ERP.toast(`Plan ${payload.codigo} actualizado`);
+            ERP.toast(`Plan ${payload.codigo} actualizado`, "ok");
           } else {
             payload.ultimaFecha = "";
-            await ERP.add("pm_planes", payload, `Plan Preventivo ${payload.codigo} creado para ${eq.codigo}`);
-            ERP.toast(`Plan Preventivo ${payload.codigo} programado`);
+            await ERP.add("pm_planes", payload, `Plan Preventivo ${payload.codigo} creado para ${payload.cliente}${payload.sucursalNombre ? " (" + payload.sucursalNombre + ")" : ""}`);
+            ERP.toast(`Plan Preventivo ${payload.codigo} programado`, "ok");
           }
           closeModal("modalPlan");
           switchTab("planes");
@@ -3297,6 +4233,966 @@
         }
       });
 
+      // --- MODAL 5B: PLAN DE MANTENIMIENTO POR CONTRATO (MULTI-SUCURSAL + MONTO MENSUAL + LOCALES SIN EQUIPOS) ---
+      let ctrSelectedBranches = new Map();
+      let ctrCustomBranches = []; // Locales creados directo dentro del contrato (no exigen equipos)
+      let activeSucEqContext = null;
+
+      function getCtrClientContext() {
+        const val = document.getElementById("ctrClienteSelect").value;
+        if (val === "__MANUAL__") {
+          return {
+            isManual: true,
+            id: "",
+            nombre: document.getElementById("ctrClienteManual").value.trim(),
+            region: "Zona Centro / RM",
+            cliObj: null
+          };
+        }
+        const cli = clientesSD.find(c => String(c.id) === String(val));
+        return {
+          isManual: false,
+          id: cli ? cli.id : "",
+          nombre: cli ? cli.nombre : "",
+          region: cli ? (cli.region || "Zona Centro / RM") : "Zona Centro / RM",
+          cliObj: cli || null
+        };
+      }
+
+      function getAllCtrAvailableBranches() {
+        const ctx = getCtrClientContext();
+        const base = ctx.cliObj ? getClientBranchesPM(ctx.cliObj) : [];
+        const map = new Map();
+        base.forEach(b => map.set(String(b.id), b));
+        ctrCustomBranches.forEach(b => {
+          if (!map.has(String(b.id))) map.set(String(b.id), b);
+        });
+        // Asegurar que cualquier sucursal previamente guardada en el contrato aparezca listada
+        ctrSelectedBranches.forEach((b, k) => {
+          if (!map.has(String(k))) map.set(String(k), b);
+        });
+        return [...map.values()];
+      }
+
+      function toggleCtrManualClientUI() {
+        const isManual = document.getElementById("ctrClienteSelect").value === "__MANUAL__";
+        document.getElementById("ctrManualCliWrap").style.display = isManual ? "flex" : "none";
+        document.getElementById("ctrClienteManual").required = isManual;
+      }
+
+      function updateCtrNextPreview() {
+        const f = document.getElementById("ctrFrecuencia").value;
+        document.getElementById("ctrCustomDiasWrap").style.display = f === "custom" ? "flex" : "none";
+        const mes = document.getElementById("ctrMesInicio").value || todayISO().slice(0, 7);
+        const dia = Math.min(28, Math.max(1, Number(document.getElementById("ctrDiaMes").value || 1)));
+        const win = Math.max(7, Number(document.getElementById("ctrVentanaDias").value || 45));
+        const customD = Number(document.getElementById("ctrCustomDias").value || 45);
+        const moneda = document.getElementById("ctrMoneda").value || "UF";
+        const montoRaw = Math.max(0, Number(document.getElementById("ctrMontoMensual").value || 0));
+        const ufVal = getActiveUF();
+        const montoCLP = moneda === "UF" ? ufToCLP(montoRaw, ufVal) : Math.round(montoRaw);
+        const hintEl = document.getElementById("ctrUfConvHint");
+        if (hintEl) {
+          if (montoRaw > 0) {
+            hintEl.textContent = moneda === "UF"
+              ? `= ${ERP.formatCLP(montoCLP)} / mes (1 UF = ${ERP.formatCLP(ufVal)})`
+              : `≈ ${formatUF(montoRaw / ufVal)} / mes (1 UF = ${ERP.formatCLP(ufVal)})`;
+          } else {
+            // Verificar si hay tarifas UF cargadas por sucursal
+            let sumBrUF = 0;
+            ctrSelectedBranches.forEach(s => { sumBrUF += Number(s.montoUF || 0); });
+            hintEl.textContent = sumBrUF > 0
+              ? `Suma de locales: ${formatUF(sumBrUF)}/mes = ${ERP.formatCLP(ufToCLP(sumBrUF, ufVal))}`
+              : `1 UF = ${ERP.formatCLP(ufVal)}`;
+          }
+        }
+        const sucCnt = ctrSelectedBranches.size;
+        const dummy = { modalidad: "contrato", mesInicio: mes, diaMes: dia, frecuenciaTipo: f, frecuenciaDias: customD, ventanaAutoDias: win };
+        const freqMeta = getFreqMeta(dummy);
+        const startIso = `${mes}-${String(dia).padStart(2, "0")}`;
+        const c2 = stepContractDate(startIso, 1, freqMeta);
+        const c3 = stepContractDate(startIso, 2, freqMeta);
+        const mesesPorCiclo = freqMeta.months > 0 ? freqMeta.months : (freqMeta.days / 30);
+        const refPorLocal = (montoCLP > 0 && sucCnt > 0) ? Math.round((montoCLP * mesesPorCiclo) / sucCnt) : 0;
+        const montoTxt = montoCLP > 0
+          ? ` · Mensual: <strong class="mono" style="color:var(--ok);">${moneda === "UF" ? `${formatUF(montoRaw)} → ` : ""}${ERP.formatCLP(montoCLP)}</strong>${refPorLocal ? ` (ref. ${ERP.formatCLP(refPorLocal)} / visita local)` : ""}`
+          : "";
+        document.getElementById("ctrNextPreviewTxt").innerHTML =
+          `Ciclos proyectados: <strong class="mono">${startIso}</strong> → <strong class="mono">${c2}</strong> → <strong class="mono">${c3}</strong>... Se crean automáticamente en PM/PL dentro de la ventana de <strong>${win} días</strong> hasta cancelar el contrato.${montoTxt}`;
+      }
+
+      function renderCtrSucursalesList() {
+        const ctx = getCtrClientContext();
+        const box = document.getElementById("ctrSucList");
+        const branches = getAllCtrAvailableBranches();
+
+        if (!branches.length) {
+          box.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:18px;font-size:12.5px;">Aún no hay locales listados. Usa <strong>+ Local</strong> o <strong>Pegar varios locales</strong> arriba para agregar las sucursales de este contrato (no necesitas cargar equipos ahora).</div>`;
+          document.getElementById("ctrSucSummary").textContent = "0 sucursales seleccionadas · 0 equipos vinculados";
+          updateCtrNextPreview();
+          return;
+        }
+
+        const q = normKey(document.getElementById("ctrSucSearch").value);
+        const visible = branches.filter(b => !q || normKey(`${b.nombre} ${b.codigoSuc} ${b.comuna} ${b.region} ${b.direccion}`).includes(q));
+
+        let selCount = 0, eqTotal = 0;
+        branches.forEach(b => {
+          if (ctrSelectedBranches.has(String(b.id))) {
+            selCount++;
+            if (ctx.nombre) eqTotal += getBranchEquipos(ctx.nombre, b.id, b.nombre).length;
+          }
+        });
+        document.getElementById("ctrSucSummary").textContent = `${selCount} de ${branches.length} sucursal(es) en contrato · ${eqTotal} equipo(s) cargado(s)`;
+        updateCtrNextPreview();
+
+        if (!visible.length) {
+          box.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:16px;">No coinciden sucursales con ese filtro.</div>`;
+          return;
+        }
+
+        const techOpts = `<option value="">Téc. por defecto</option>` +
+          tecnicosCS.map(t => `<option value="${ERP.esc(t.id)}">${ERP.esc(t.nombre)}</option>`).join("");
+
+        box.innerHTML = visible.map(b => {
+          const bId = String(b.id);
+          const selData = ctrSelectedBranches.get(bId);
+          const isChecked = Boolean(selData);
+          const brEqs = ctx.nombre ? getBranchEquipos(ctx.nombre, b.id, b.nombre) : [];
+          const addr = [b.direccion, b.comuna, b.region].filter(Boolean).join(", ");
+          return `
+            <div class="ctr-suc-card ${isChecked ? "checked" : ""}" data-ctr-suc-id="${ERP.esc(bId)}">
+              <div class="ctr-suc-top">
+                <label class="ctr-suc-left">
+                  <input type="checkbox" data-ctr-chk="${ERP.esc(bId)}" ${isChecked ? "checked" : ""} />
+                  <div>
+                    <strong style="font-size:13px;">${ERP.esc(b.nombre)}</strong>
+                    <span class="mono" style="font-size:10.5px;color:var(--accent);margin-left:5px;">${ERP.esc(b.codigoSuc || "LOC")}</span>${Number(selData?.montoUF || b.montoUF || 0) > 0 ? `<span class="mini-tag" style="margin-left:5px;color:#c4b5fd;border-color:rgba(167,139,250,0.4);">${formatUF(selData?.montoUF || b.montoUF)} (${ERP.formatCLP(ufToCLP(selData?.montoUF || b.montoUF))})</span>` : ""}
+                    ${addr ? `<div style="font-size:11px;color:var(--text-muted);">${ERP.esc(addr)}</div>` : ""}
+                  </div>
+                </label>
+                <div class="ctr-suc-right">
+                  <select class="select" style="width:auto;padding:4px 7px;font-size:11.5px;max-width:155px;" data-ctr-suc-tech="${ERP.esc(bId)}" ${isChecked ? "" : "disabled"}>
+                    ${techOpts}
+                  </select>
+                  <button type="button" class="btn btn-sm ${brEqs.length ? "btn-ok" : "btn-info"}" data-ctr-suc-eq="${ERP.esc(bId)}" title="Opcional: cargar equipos ahora o dejarlo para el técnico">
+                    Equipos (${brEqs.length})
+                  </button>
+                </div>
+              </div>
+              <div class="ctr-eq-chips">
+                ${brEqs.length
+                  ? brEqs.slice(0, 5).map(e => `<span class="mini-tag ok">${ERP.esc(e.nombre)}${e.serie ? " [" + ERP.esc(e.serie) + "]" : ""}</span>`).join("") + (brEqs.length > 5 ? `<span class="mini-tag">+${brEqs.length - 5} más</span>` : "")
+                  : `<span class="mini-tag warn">Sin equipos cargados — el técnico podrá agregarlos al hacer el informe</span>`}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        visible.forEach(b => {
+          const selData = ctrSelectedBranches.get(String(b.id));
+          if (selData && selData.tecnicoId) {
+            const sEl = box.querySelector(`[data-ctr-suc-tech="${CSS.escape(String(b.id))}"]`);
+            if (sEl) sEl.value = selData.tecnicoId;
+          }
+        });
+      }
+
+      async function addBranchToContractDraft(nombre, comuna = "", direccion = "", montoUF = 0) {
+        const cleanNom = String(nombre || "").trim();
+        if (!cleanNom) return null;
+        const ctx = getCtrClientContext();
+        const existingAll = getAllCtrAvailableBranches();
+        const dup = existingAll.find(b => normKey(b.nombre) === normKey(cleanNom));
+        if (dup) {
+          ctrSelectedBranches.set(String(dup.id), { ...dup, tecnicoId: "", tecnico: "" });
+          return dup;
+        }
+        const newId = "loc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const newBr = {
+          id: newId,
+          codigoSuc: `LOC-${String(existingAll.length + 1).padStart(2, "0")}`,
+          nombre: cleanNom,
+          region: ctx.region || "",
+          comuna: String(comuna || "").trim(),
+          direccion: String(direccion || "").trim(),
+          contacto: "",
+          telefono: "",
+          montoUF: Math.max(0, Number(montoUF || 0)),
+          esMatriz: false
+        };
+        ctrCustomBranches.push(newBr);
+        ctrSelectedBranches.set(newId, { ...newBr, tecnicoId: "", tecnico: "" });
+
+        // Si es un cliente SD existente y el rol tiene permiso en SD, también agregarla a sus sucursales
+        if (ctx.cliObj) {
+          const curExtra = Array.isArray(ctx.cliObj.sucursales) ? ctx.cliObj.sucursales.filter(s => !s.esMatriz) : [];
+          if (!curExtra.some(s => normKey(s.nombre) === normKey(cleanNom))) {
+            await ERP.update("sd_clientes", ctx.cliObj.id, { sucursales: [...curExtra, newBr] }).catch(() => {});
+          }
+        }
+        return newBr;
+      }
+
+      function openContratoModal(plan = null) {
+        const selCli = document.getElementById("ctrClienteSelect");
+        const cliOpts = clientesSD.map(c =>
+          `<option value="${ERP.esc(c.id)}">${ERP.esc(c.nombre)} (${getClientBranchesPM(c).length} suc.)</option>`
+        );
+        cliOpts.push(`<option value="__MANUAL__">+ Escribir cliente manualmente</option>`);
+        selCli.innerHTML = cliOpts.join("");
+
+        const selTech = document.getElementById("ctrTechDefault");
+        selTech.innerHTML = `<option value="">-- Sin técnico fijo (asignar en Planificación) --</option>` +
+          tecnicosCS.map(t => `<option value="${ERP.esc(t.id)}">${ERP.esc(t.nombre)} (${ERP.esc(t.zona || "")})</option>`).join("");
+
+        const ctrCount = planes.filter(p => p.modalidad === "contrato").length;
+        document.getElementById("modalCtrTitle").textContent = plan ? `Editar Contrato ${plan.codigo}` : "Nuevo Plan de Mantenimiento por Contrato";
+        document.getElementById("ctrId").value = plan ? plan.id : "";
+        document.getElementById("ctrCodigo").value = plan ? plan.codigo : `CTR-${String(ctrCount + 1).padStart(3, "0")}`;
+        document.getElementById("ctrEstado").value = plan ? (plan.estadoContrato || "Activo") : "Activo";
+        document.getElementById("ctrNombre").value = plan ? (plan.nombre || "") : "";
+        const planMon = plan ? (plan.moneda || (Number(plan.montoMensualUF || 0) > 0 ? "UF" : "CLP")) : "UF";
+        document.getElementById("ctrMoneda").value = planMon;
+        document.getElementById("ctrMontoMensual").value = plan
+          ? (planMon === "UF" ? Number(plan.montoMensualUF || 0) : Number(plan.montoMensual || 0))
+          : 0;
+        document.getElementById("ctrTipoServicio").value = plan ? (plan.tipoServicio || "Retail Mantencion") : "Retail Mantencion";
+        document.getElementById("ctrMesInicio").value = plan ? (plan.mesInicio || todayISO().slice(0, 7)) : todayISO().slice(0, 7);
+        document.getElementById("ctrDiaMes").value = plan ? Number(plan.diaMes || 1) : 1;
+        document.getElementById("ctrFrecuencia").value = plan ? (plan.frecuenciaTipo || "bimensual") : "bimensual";
+        document.getElementById("ctrCustomDias").value = plan ? Number(plan.frecuenciaDias || 45) : 45;
+        document.getElementById("ctrAutoGenerar").checked = plan ? (plan.autoGenerar !== false) : true;
+        document.getElementById("ctrVentanaDias").value = plan ? Number(plan.ventanaAutoDias || 45) : 45;
+        document.getElementById("ctrChecklist").value = plan ? (plan.checklist || "") : "- Mantención preventiva completa según pauta por equipo\n- Pruebas de seguridad (gas/eléctrica) y calibración\n- Si faltan equipos cargados en el local, registrar en Portal Técnicos";
+        document.getElementById("ctrSucSearch").value = "";
+        document.getElementById("ctrNewSucNombre").value = "";
+        document.getElementById("ctrNewSucComuna").value = "";
+        document.getElementById("ctrNewSucDir").value = "";
+        document.getElementById("ctrBulkSucWrap").style.display = "none";
+        document.getElementById("ctrBulkSucText").value = "";
+        document.getElementById("ctrClienteManual").value = "";
+
+        ctrSelectedBranches.clear();
+        ctrCustomBranches = [];
+        if (plan) {
+          if (plan.clienteId && clientesSD.some(c => String(c.id) === String(plan.clienteId))) {
+            selCli.value = plan.clienteId;
+          } else {
+            const mCli = clientesSD.find(c => normKey(c.nombre) === normKey(plan.cliente));
+            if (mCli) selCli.value = mCli.id;
+            else {
+              selCli.value = "__MANUAL__";
+              document.getElementById("ctrClienteManual").value = plan.cliente || "";
+            }
+          }
+          if (plan.tecnicoId) selTech.value = plan.tecnicoId;
+          (plan.sucursalesContrato || []).forEach(s => {
+            ctrSelectedBranches.set(String(s.id), { ...s });
+            ctrCustomBranches.push({ ...s });
+          });
+        } else if (clientesSD.length) {
+          const firstCli = clientesSD[0];
+          selCli.value = firstCli.id;
+          getClientBranchesPM(firstCli).forEach(b => ctrSelectedBranches.set(String(b.id), { ...b, tecnicoId: "", tecnico: "" }));
+          document.getElementById("ctrNombre").value = `Contrato Mantención Preventiva · ${firstCli.nombre}`;
+        } else {
+          selCli.value = "__MANUAL__";
+        }
+
+        toggleCtrManualClientUI();
+        renderCtrSucursalesList();
+        openModal("modalContrato");
+      }
+
+      document.getElementById("btnNewContrato").addEventListener("click", () => openContratoModal());
+      document.getElementById("btnNewContratoInline").addEventListener("click", () => openContratoModal());
+      document.getElementById("btnSyncContratosNow").addEventListener("click", () => runContractAutoGenerator(true));
+
+      ["ctrFrecuencia", "ctrMesInicio", "ctrDiaMes", "ctrVentanaDias", "ctrCustomDias", "ctrMoneda", "ctrMontoMensual"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateCtrNextPreview);
+        document.getElementById(id).addEventListener("change", updateCtrNextPreview);
+      });
+
+      document.getElementById("ctrClienteSelect").addEventListener("change", () => {
+        toggleCtrManualClientUI();
+        ctrSelectedBranches.clear();
+        ctrCustomBranches = [];
+        const ctx = getCtrClientContext();
+        if (ctx.cliObj) {
+          getClientBranchesPM(ctx.cliObj).forEach(b => ctrSelectedBranches.set(String(b.id), { ...b, tecnicoId: "", tecnico: "" }));
+          if (!document.getElementById("ctrId").value) {
+            document.getElementById("ctrNombre").value = `Contrato Mantención Preventiva · ${ctx.cliObj.nombre}`;
+          }
+        }
+        renderCtrSucursalesList();
+      });
+      document.getElementById("ctrClienteManual").addEventListener("input", renderCtrSucursalesList);
+
+      document.getElementById("btnAddCtrSuc").addEventListener("click", async () => {
+        const nom = document.getElementById("ctrNewSucNombre").value.trim();
+        const com = document.getElementById("ctrNewSucComuna").value.trim();
+        const dir = document.getElementById("ctrNewSucDir").value.trim();
+        const mUF = parseNumFlexible(document.getElementById("ctrNewSucUF").value);
+        if (!nom) return ERP.toast("Escribe el nombre del local / sucursal", "warn");
+        await addBranchToContractDraft(nom, com, dir, mUF);
+        document.getElementById("ctrNewSucNombre").value = "";
+        document.getElementById("ctrNewSucComuna").value = "";
+        document.getElementById("ctrNewSucDir").value = "";
+        document.getElementById("ctrNewSucUF").value = "";
+        renderCtrSucursalesList();
+        ERP.toast(`Local "${nom}" agregado al contrato (sin equipos requeridos)`, "ok");
+      });
+
+      document.getElementById("ctrNewSucNombre").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); document.getElementById("btnAddCtrSuc").click(); }
+      });
+
+      document.getElementById("btnToggleBulkSuc").addEventListener("click", () => {
+        const w = document.getElementById("ctrBulkSucWrap");
+        w.style.display = w.style.display === "flex" ? "none" : "flex";
+      });
+      document.getElementById("btnCloseBulkSuc").addEventListener("click", () => {
+        document.getElementById("ctrBulkSucWrap").style.display = "none";
+      });
+      document.getElementById("btnApplyBulkSuc").addEventListener("click", async () => {
+        const raw = document.getElementById("ctrBulkSucText").value;
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return ERP.toast("Pega al menos un nombre de local", "warn");
+        let added = 0;
+        for (const line of lines) {
+          const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
+          const parts = line.split(sep).map(p => p.trim());
+          if (parts[0]) {
+            await addBranchToContractDraft(parts[0], parts[1] || "", parts[2] || "");
+            added++;
+          }
+        }
+        document.getElementById("ctrBulkSucText").value = "";
+        document.getElementById("ctrBulkSucWrap").style.display = "none";
+        renderCtrSucursalesList();
+        ERP.toast(`${added} local(es) agregados al contrato`, "ok");
+      });
+
+      document.getElementById("ctrSucSearch").addEventListener("input", renderCtrSucursalesList);
+      document.getElementById("btnCtrSucAll").addEventListener("click", () => {
+        getAllCtrAvailableBranches().forEach(b => {
+          if (!ctrSelectedBranches.has(String(b.id))) ctrSelectedBranches.set(String(b.id), { ...b, tecnicoId: "", tecnico: "" });
+        });
+        renderCtrSucursalesList();
+      });
+      document.getElementById("btnCtrSucNone").addEventListener("click", () => {
+        ctrSelectedBranches.clear();
+        renderCtrSucursalesList();
+      });
+
+      document.getElementById("ctrSucList").addEventListener("change", (e) => {
+        const chk = e.target.closest("[data-ctr-chk]");
+        if (chk) {
+          const bId = chk.dataset.ctrChk;
+          if (chk.checked) {
+            const b = getAllCtrAvailableBranches().find(x => String(x.id) === bId);
+            if (b) ctrSelectedBranches.set(bId, { ...b, tecnicoId: "", tecnico: "" });
+          } else {
+            ctrSelectedBranches.delete(bId);
+          }
+          renderCtrSucursalesList();
+          return;
+        }
+        const tSel = e.target.closest("[data-ctr-suc-tech]");
+        if (tSel) {
+          const bId = tSel.dataset.ctrSucTech;
+          const entry = ctrSelectedBranches.get(bId);
+          if (entry) {
+            const tec = tecnicosCS.find(t => String(t.id) === String(tSel.value));
+            entry.tecnicoId = tec ? tec.id : "";
+            entry.tecnico = tec ? tec.nombre : "";
+          }
+        }
+      });
+
+      document.getElementById("ctrSucList").addEventListener("click", (e) => {
+        const eqBtn = e.target.closest("[data-ctr-suc-eq]");
+        if (!eqBtn) return;
+        const ctx = getCtrClientContext();
+        if (!ctx.nombre) return ERP.toast("Escribe primero el nombre del cliente", "warn");
+        const b = getAllCtrAvailableBranches().find(x => String(x.id) === String(eqBtn.dataset.ctrSucEq));
+        if (!b) return;
+        openSucEquiposModal({ id: ctx.id, nombre: ctx.nombre, region: ctx.region }, b);
+      });
+
+      // --- MODAL 5C: EQUIPOS DE UNA SUCURSAL ---
+      function renderSucEquiposModalList() {
+        if (!activeSucEqContext) return;
+        const { cliente, sucursalId, sucursalNombre } = activeSucEqContext;
+        const brEqs = getBranchEquipos(cliente, sucursalId, sucursalNombre);
+        const box = document.getElementById("sucEqListContainer");
+        if (!brEqs.length) {
+          box.innerHTML = `<div style="text-align:center;color:var(--warn);padding:18px;border:1px dashed rgba(245,158,11,0.4);border-radius:10px;font-size:12.5px;">Aún no hay equipos cargados en <strong>${ERP.esc(sucursalNombre)}</strong>.<br/>Agrega equipos arriba o deja que el técnico los cargue en el Portal Técnicos al realizar la primera visita.</div>`;
+          return;
+        }
+        box.innerHTML = brEqs.map(eq => `
+          <div class="suc-eq-row">
+            <div>
+              <strong style="color:var(--accent);" class="mono">${ERP.esc(eq.codigo)}</strong> · <strong>${ERP.esc(eq.nombre)}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${ERP.esc(eq.categoria || "General")}${eq.modelo ? " · " + ERP.esc(eq.modelo) : ""}${eq.serie ? " · S/N: " + ERP.esc(eq.serie) : ""}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="mini-tag ${eq.estado === "Operativo" ? "ok" : "warn"}">${ERP.esc(eq.estado || "Operativo")}</span>
+              <button type="button" class="btn btn-sm btn-danger" data-del-suceq="${ERP.esc(eq.id)}" title="Quitar de este local">&times;</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function openSucEquiposModal(cli, branch) {
+        activeSucEqContext = {
+          clienteId: cli.id,
+          cliente: cli.nombre,
+          sucursalId: branch.id,
+          sucursalNombre: branch.nombre,
+          zona: branch.region || cli.region || "Zona Centro / RM"
+        };
+        document.getElementById("sucEqModalTitle").textContent = `Equipos · ${cli.nombre} (${branch.nombre})`;
+        document.getElementById("qEqNombre").value = "";
+        document.getElementById("qEqModelo").value = "";
+        document.getElementById("qEqSerie").value = "";
+        renderSucEquiposModalList();
+        openModal("modalSucEquipos");
+      }
+
+      document.getElementById("formQuickSucEq").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeSucEqContext) return;
+        const btn = document.getElementById("btnAddQuickSucEq");
+        const nombre = document.getElementById("qEqNombre").value.trim();
+        const cat = document.getElementById("qEqCategoria").value.trim() || "Hornos";
+        const modelo = document.getElementById("qEqModelo").value.trim();
+        const serie = document.getElementById("qEqSerie").value.trim().toUpperCase();
+        if (!nombre) return;
+
+        const tpl = checklists.find(c => normKey(c.categoria) === normKey(cat) || normKey(c.nombre).includes(normKey(cat)));
+        try {
+          btn.disabled = true;
+          const eqCod = `EQ-${101 + equipos.length}`;
+          await ERP.add("pm_equipos", {
+            codigo: eqCod,
+            estado: "Operativo",
+            nombre,
+            categoria: cat,
+            energia: "Gas / Eléctrico",
+            modelo,
+            serie,
+            clienteId: activeSucEqContext.clienteId,
+            cliente: activeSucEqContext.cliente,
+            sucursalId: activeSucEqContext.sucursalId,
+            sucursalNombre: activeSucEqContext.sucursalNombre,
+            zona: activeSucEqContext.zona,
+            checklistTemplateId: tpl ? tpl.id : "",
+            checklistTemplateName: tpl ? tpl.nombre : "",
+            checklist: tpl ? normalizeChecklistItems(tpl.items) : [],
+            imagen: ""
+          }, `Equipo ${eqCod} agregado a ${activeSucEqContext.cliente} (${activeSucEqContext.sucursalNombre})`);
+          document.getElementById("qEqNombre").value = "";
+          document.getElementById("qEqModelo").value = "";
+          document.getElementById("qEqSerie").value = "";
+          ERP.toast(`Equipo ${eqCod} cargado en ${activeSucEqContext.sucursalNombre}`, "ok");
+        } catch (err) {
+          alert("Error al agregar equipo:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("sucEqListContainer").addEventListener("click", async (e) => {
+        const dBtn = e.target.closest("[data-del-suceq]");
+        if (!dBtn) return;
+        const eq = equipos.find(x => String(x.id) === String(dBtn.dataset.delSuceq));
+        if (!eq) return;
+        if (confirm(`¿Eliminar el equipo ${eq.codigo} (${eq.nombre}) del Parque de Equipos?`)) {
+          await ERP.remove("pm_equipos", eq.id);
+          ERP.toast(`Equipo ${eq.codigo} eliminado`);
+        }
+      });
+
+      document.getElementById("formContrato").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitContrato");
+        const id = document.getElementById("ctrId").value;
+        const ctx = getCtrClientContext();
+        if (!ctx.nombre) return ERP.toast("Selecciona o escribe el nombre del cliente", "warn");
+        // Si dejó un local escrito sin pulsar "+ Local", agregarlo automáticamente
+        const pendingSuc = document.getElementById("ctrNewSucNombre").value.trim();
+        if (pendingSuc) {
+          await addBranchToContractDraft(
+            pendingSuc,
+            document.getElementById("ctrNewSucComuna").value.trim(),
+            document.getElementById("ctrNewSucDir").value.trim()
+          );
+          document.getElementById("ctrNewSucNombre").value = "";
+        }
+        if (!ctrSelectedBranches.size) return ERP.toast("Agrega o marca al menos 1 local / sucursal para el contrato", "warn");
+        const cli = { id: ctx.id, nombre: ctx.nombre, region: ctx.region };
+
+        const tec = tecnicosCS.find(t => String(t.id) === String(document.getElementById("ctrTechDefault").value));
+        const freqTipo = document.getElementById("ctrFrecuencia").value;
+        const freqMeta = getFreqMeta({ frecuenciaTipo: freqTipo, frecuenciaDias: Number(document.getElementById("ctrCustomDias").value || 45) });
+        const mesInicio = document.getElementById("ctrMesInicio").value || todayISO().slice(0, 7);
+        const diaMes = Math.min(28, Math.max(1, Number(document.getElementById("ctrDiaMes").value || 1)));
+        const sucsArr = [...ctrSelectedBranches.values()];
+        const moneda = document.getElementById("ctrMoneda").value || "UF";
+        const ufHoy = getActiveUF();
+        let montoInput = Math.max(0, Number(document.getElementById("ctrMontoMensual").value || 0));
+        const sumSucUF = sucsArr.reduce((a, s) => a + Number(s.montoUF || 0), 0);
+        if (moneda === "UF" && montoInput === 0 && sumSucUF > 0) montoInput = Number(sumSucUF.toFixed(2));
+        const montoMensualUF = moneda === "UF" ? montoInput : Number((montoInput / ufHoy).toFixed(2));
+        const montoMensual = moneda === "UF" ? ufToCLP(montoInput, ufHoy) : Math.round(montoInput);
+
+        const payload = {
+          modalidad: "contrato",
+          codigo: document.getElementById("ctrCodigo").value.trim().toUpperCase(),
+          nombre: document.getElementById("ctrNombre").value.trim(),
+          moneda,
+          montoMensualUF,
+          valorUFRef: ufHoy,
+          montoMensual,
+          estadoContrato: document.getElementById("ctrEstado").value,
+          clienteId: cli.id,
+          cliente: cli.nombre,
+          zona: cli.region || (tec ? tec.zona : "Zona Centro / RM"),
+          tipoServicio: document.getElementById("ctrTipoServicio").value,
+          mesInicio,
+          diaMes,
+          frecuenciaTipo: freqTipo,
+          frecuenciaDias: freqMeta.days,
+          autoGenerar: document.getElementById("ctrAutoGenerar").checked,
+          ventanaAutoDias: Math.max(7, Number(document.getElementById("ctrVentanaDias").value || 45)),
+          tecnicoId: tec ? tec.id : "",
+          tecnico: tec ? tec.nombre : "",
+          sucursalesContrato: sucsArr,
+          equipoNombre: `${sucsArr.length} sucursal(es) · Contrato`,
+          checklist: document.getElementById("ctrChecklist").value.trim(),
+          proximaFecha: getNextContractDateAfterToday({ mesInicio, diaMes, frecuenciaTipo: freqTipo, frecuenciaDias: freqMeta.days })
+        };
+
+        try {
+          btn.disabled = true;
+          let savedId = id;
+          if (id) {
+            await ERP.update("pm_planes", id, payload);
+            ERP.toast(`Contrato ${payload.codigo} actualizado`, "ok");
+          } else {
+            payload.ultimaGeneracion = "";
+            payload.serviciosGeneradosTotal = 0;
+            savedId = await ERP.add("pm_planes", payload, `Contrato Preventivo ${payload.codigo} creado para ${cli.nombre} (${sucsArr.length} sucursales · ${freqMeta.label} · ${ERP.formatCLP(montoMensual)}/mes)`);
+            ERP.toast(`Contrato ${payload.codigo} creado`, "ok");
+          }
+          closeModal("modalContrato");
+          switchTab("planes");
+
+          if (payload.estadoContrato === "Activo" && payload.autoGenerar && savedId) {
+            const gen = await generateServicesForContract({ id: savedId, ...payload }, false);
+            if (gen > 0) ERP.toast(`${gen} servicio(s) del contrato ${payload.codigo} generados en el portal`, "ok");
+          }
+        } catch (err) {
+          alert("Error guardando contrato:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+
+      // --- MODAL 5D: CARGA MASIVA DE CONTRATO CON TODAS SUS SUCURSALES (EN UF -> CLP AUTOMÁTICO) ---
+      let parsedBulkContractPlan = null;
+
+      function parseDelimitedRow(line, sep) {
+        const res = [];
+        let cur = "", inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === sep && !inQ) {
+            res.push(cur.trim()); cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      }
+
+      function toggleImpCtrManualCli() {
+        const isMan = document.getElementById("impCtrClienteSel").value === "__MANUAL__";
+        document.getElementById("impCtrCliManualWrap").style.display = isMan ? "flex" : "none";
+      }
+
+      function openImportContratoModal() {
+        parsedBulkContractPlan = null;
+        const selCli = document.getElementById("impCtrClienteSel");
+        const opts = clientesSD.map(c => `<option value="${ERP.esc(c.id)}">${ERP.esc(c.nombre)}</option>`);
+        opts.push(`<option value="__MANUAL__">+ Escribir cliente nuevo / manual</option>`);
+        selCli.innerHTML = opts.join("");
+        selCli.value = clientesSD.length ? clientesSD[0].id : "__MANUAL__";
+        toggleImpCtrManualCli();
+
+        const ctrCount = planes.filter(p => p.modalidad === "contrato").length;
+        document.getElementById("impCtrCodigo").value = `CTR-${String(ctrCount + 1).padStart(3, "0")}`;
+        document.getElementById("impCtrNombre").value = clientesSD.length
+          ? `Contrato Mantención Preventiva · ${clientesSD[0].nombre}`
+          : "Contrato Mantención Preventiva";
+        document.getElementById("impCtrClienteManual").value = "";
+        document.getElementById("impCtrMesInicio").value = todayISO().slice(0, 7);
+        document.getElementById("impCtrDiaMes").value = 1;
+        document.getElementById("impCtrFrecuencia").value = "bimensual";
+        document.getElementById("impCtrMoneda").value = "UF";
+        document.getElementById("impCtrMontoGlobal").value = 0;
+        document.getElementById("impCtrPasteArea").value = "";
+        document.getElementById("impCtrPreviewBox").style.display = "none";
+        document.getElementById("btnRunImportContrato").style.display = "none";
+        updateUFStatusUI();
+        openModal("modalImportContrato");
+      }
+
+      document.getElementById("btnImportContrato").addEventListener("click", openImportContratoModal);
+      document.getElementById("impCtrClienteSel").addEventListener("change", () => {
+        toggleImpCtrManualCli();
+        const cli = clientesSD.find(c => String(c.id) === String(document.getElementById("impCtrClienteSel").value));
+        if (cli) document.getElementById("impCtrNombre").value = `Contrato Mantención Preventiva · ${cli.nombre}`;
+      });
+
+      document.getElementById("btnDownloadCtrTemplate").addEventListener("click", () => {
+        ERP.exportCSV("Plantilla_Contrato_Sucursales_UF_NEXUS.csv", [
+          {
+            CodigoSucursal: "LOC-101", NombreSucursal: "Hiper Lider San Felipe",
+            Region: "Valparaíso", Comuna: "San Felipe", Direccion: "Av. Yungay 120",
+            Contacto: "Jefe Panadería", Telefono: "+56 9 1111 2222", Tecnico: "",
+            MontoUF: "4.5", Equipo: "Horno Rotativo UNOX", Modelo: "BakerTop", Serie: "SN-9001", Categoria: "Hornos"
+          },
+          {
+            CodigoSucursal: "LOC-102", NombreSucursal: "SBA La Ligua",
+            Region: "Valparaíso", Comuna: "La Ligua", Direccion: "Av. Portales 450",
+            Contacto: "Encargado Local", Telefono: "+56 9 3333 4444", Tecnico: "",
+            MontoUF: "3.25", Equipo: "", Modelo: "", Serie: "", Categoria: ""
+          },
+          {
+            CodigoSucursal: "LOC-103", NombreSucursal: "Express Maitencillo",
+            Region: "Valparaíso", Comuna: "Puchuncaví", Direccion: "Av. del Mar 890",
+            Contacto: "Administración", Telefono: "+56 9 5555 6666", Tecnico: "",
+            MontoUF: "3.75", Equipo: "", Modelo: "", Serie: "", Categoria: ""
+          }
+        ]);
+      });
+
+      function buildBulkContractPlan(rawText) {
+        const text = String(rawText || "").replace(/^\uFEFF/, "");
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        if (!lines.length) return { branches: [], equipments: [], warnings: ["No hay filas para procesar."] };
+
+        const first = lines[0];
+        const sep = first.includes("\t") ? "\t" : (first.includes(";") ? ";" : ",");
+        const firstCols = parseDelimitedRow(first, sep).map(h => normKey(h).replace(/[^a-z0-9]/g, ""));
+        const looksHeader = firstCols.some(h => [
+          "nombresucursal", "sucursal", "local", "tienda", "codigosucursal", "montouf", "uf", "comuna", "direccion"
+        ].includes(h));
+
+        const dataLines = looksHeader ? lines.slice(1) : lines;
+        const hIdx = (...names) => looksHeader ? firstCols.findIndex(h => names.includes(h)) : -1;
+
+        const branchMap = new Map();
+        const equipments = [];
+        const warnings = [];
+
+        dataLines.forEach((line, i) => {
+          const cols = parseDelimitedRow(line, sep);
+          const getCol = (pos, ...names) => {
+            if (looksHeader) {
+              const idx = hIdx(...names);
+              return idx >= 0 ? (cols[idx] || "") : "";
+            }
+            return cols[pos] || "";
+          };
+
+          const codSuc = getCol(0, "codigosucursal", "codsuc", "codigolocal", "codlocal", "codigo", "cod");
+          let nomSuc = getCol(1, "nombresucursal", "sucursal", "local", "tienda", "nombre");
+          // Si pegaron solo 1 columna (nombre del local), aceptarla como nomSuc
+          if (!nomSuc && codSuc && cols.length === 1) nomSuc = codSuc;
+          if (!nomSuc) { warnings.push(`Fila ${i + (looksHeader ? 2 : 1)}: sin nombre de sucursal.`); return; }
+
+          const region = getCol(2, "region");
+          const comuna = getCol(3, "comuna", "ciudad");
+          const direccion = getCol(4, "direccion", "direccionsucursal", "calle");
+          const contacto = getCol(5, "contacto", "contactosucursal", "contactolocal");
+          const telefono = getCol(6, "telefono", "telefonosucursal", "celular");
+          const tecRaw = getCol(7, "tecnico", "tecnicopreferente");
+          const montoUFRaw = getCol(8, "montouf", "tarifauf", "uf", "valoruf", "monto");
+          const eqNom = getCol(9, "equipo", "nombreequipo");
+          const eqMod = getCol(10, "modelo", "marcamodelo");
+          const eqSer = getCol(11, "serie", "nroserie", "sn");
+          const eqCat = getCol(12, "categoria", "familia") || "Hornos";
+
+          const montoUF = Math.max(0, parseNumFlexible(montoUFRaw));
+          const bKey = normKey(nomSuc);
+          if (!branchMap.has(bKey)) {
+            const tecObj = tecRaw ? tecnicosCS.find(t => normKey(t.nombre) === normKey(tecRaw)) : null;
+            const bId = "loc_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
+            branchMap.set(bKey, {
+              id: bId,
+              codigoSuc: (codSuc && codSuc !== nomSuc ? codSuc : `LOC-${String(branchMap.size + 1).padStart(2, "0")}`).toUpperCase(),
+              nombre: nomSuc,
+              region: region || "",
+              comuna: comuna || "",
+              direccion: direccion || "",
+              contacto: contacto || "",
+              telefono: telefono || "",
+              tecnicoId: tecObj ? tecObj.id : "",
+              tecnico: tecObj ? tecObj.nombre : (tecRaw || ""),
+              montoUF,
+              esMatriz: false
+            });
+          } else if (montoUF > 0 && branchMap.get(bKey).montoUF === 0) {
+            branchMap.get(bKey).montoUF = montoUF;
+          }
+
+          if (eqNom) {
+            const br = branchMap.get(bKey);
+            equipments.push({
+              sucursalId: br.id,
+              sucursalNombre: br.nombre,
+              region: br.region,
+              nombre: eqNom,
+              modelo: eqMod || "",
+              serie: (eqSer || "").toUpperCase(),
+              categoria: eqCat
+            });
+          }
+        });
+
+        return { branches: [...branchMap.values()], equipments, warnings };
+      }
+
+      function renderBulkCtrPreview() {
+        const raw = document.getElementById("impCtrPasteArea").value;
+        parsedBulkContractPlan = buildBulkContractPlan(raw);
+        const { branches, equipments, warnings } = parsedBulkContractPlan;
+        const box = document.getElementById("impCtrPreviewBox");
+        box.style.display = "block";
+
+        const moneda = document.getElementById("impCtrMoneda").value || "UF";
+        const globalInp = Math.max(0, Number(document.getElementById("impCtrMontoGlobal").value || 0));
+        const ufHoy = getActiveUF();
+        const sumLocalesUF = branches.reduce((a, b) => a + Number(b.montoUF || 0), 0);
+
+        let totalUF = 0, totalCLP = 0;
+        if (moneda === "UF") {
+          totalUF = globalInp > 0 ? globalInp : Number(sumLocalesUF.toFixed(2));
+          totalCLP = ufToCLP(totalUF, ufHoy);
+        } else {
+          totalCLP = globalInp > 0 ? Math.round(globalInp) : ufToCLP(sumLocalesUF, ufHoy);
+          totalUF = Number((totalCLP / ufHoy).toFixed(2));
+        }
+
+        box.innerHTML = `
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <strong style="color:var(--ok);">${branches.length} sucursal(es) detectadas</strong>
+              ${equipments.length ? `<span class="mini-tag ok">${equipments.length} equipo(s) incluidos</span>` : `<span class="mini-tag warn">Sin equipos (el técnico los agregará en terreno)</span>`}
+            </div>
+            <div class="mono" style="font-size:13px;">
+              <strong style="color:#c4b5fd;">${formatUF(totalUF)} / mes</strong>
+              &rarr; <strong style="color:var(--ok);">${ERP.formatCLP(totalCLP)} / mes</strong>
+            </div>
+          </div>
+          ${warnings.length ? `<div style="margin-top:6px;color:var(--warn);font-size:11px;">⚠ ${warnings.slice(0, 4).map(ERP.esc).join(" · ")}</div>` : ""}
+          ${branches.length ? `
+            <table class="bulk-ctr-table">
+              <thead><tr><th>Cód.</th><th>Sucursal / Local</th><th>Comuna / Región</th><th>Dirección</th><th>Técnico</th><th style="text-align:right;">UF / mes</th><th style="text-align:right;">Equiv. CLP</th></tr></thead>
+              <tbody>
+                ${branches.slice(0, 15).map(b => {
+                  const bUF = Number(b.montoUF || 0);
+                  const bCLP = bUF > 0 ? ufToCLP(bUF, ufHoy) : (totalCLP > 0 ? Math.round(totalCLP / branches.length) : 0);
+                  return `<tr>
+                    <td class="mono">${ERP.esc(b.codigoSuc)}</td>
+                    <td><strong>${ERP.esc(b.nombre)}</strong></td>
+                    <td>${ERP.esc([b.comuna, b.region].filter(Boolean).join(", ") || "-")}</td>
+                    <td>${ERP.esc(b.direccion || "-")}</td>
+                    <td>${ERP.esc(b.tecnico || "Sin asignar")}</td>
+                    <td class="mono" style="text-align:right;color:#c4b5fd;">${bUF > 0 ? formatUF(bUF) : (totalUF > 0 ? formatUF(totalUF / branches.length) + "*" : "-")}</td>
+                    <td class="mono" style="text-align:right;color:var(--ok);">${bCLP > 0 ? ERP.formatCLP(bCLP) : "-"}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+            ${branches.length > 15 ? `<div style="margin-top:5px;color:var(--text-muted);font-size:11px;">...y ${branches.length - 15} sucursal(es) más.</div>` : ""}
+          ` : `<div style="margin-top:6px;color:var(--danger);">No se detectaron sucursales válidas.</div>`}
+        `;
+        document.getElementById("btnRunImportContrato").style.display = branches.length ? "inline-flex" : "none";
+      }
+
+      function refreshImpCtrPreviewIfVisible() {
+        const box = document.getElementById("impCtrPreviewBox");
+        if (box && box.style.display !== "none" && document.getElementById("impCtrPasteArea").value.trim()) {
+          renderBulkCtrPreview();
+        }
+      }
+
+      document.getElementById("btnPreviewImportCtr").addEventListener("click", renderBulkCtrPreview);
+      ["impCtrMoneda", "impCtrMontoGlobal"].forEach(id => {
+        document.getElementById(id).addEventListener("input", refreshImpCtrPreviewIfVisible);
+        document.getElementById(id).addEventListener("change", refreshImpCtrPreviewIfVisible);
+      });
+
+      document.getElementById("impCtrFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById("impCtrPasteArea").value = String(ev.target.result || "");
+          renderBulkCtrPreview();
+        };
+        reader.readAsText(file, "UTF-8");
+        e.target.value = "";
+      });
+
+      document.getElementById("btnRunImportContrato").addEventListener("click", async () => {
+        if (!parsedBulkContractPlan || !parsedBulkContractPlan.branches.length) return;
+        const btn = document.getElementById("btnRunImportContrato");
+        const cliSelVal = document.getElementById("impCtrClienteSel").value;
+        const isManCli = cliSelVal === "__MANUAL__";
+        const cliObj = !isManCli ? clientesSD.find(c => String(c.id) === String(cliSelVal)) : null;
+        const cliNombre = isManCli ? document.getElementById("impCtrClienteManual").value.trim() : (cliObj ? cliObj.nombre : "");
+        const ctrCodigo = document.getElementById("impCtrCodigo").value.trim().toUpperCase() || `CTR-${String(planes.length + 1).padStart(3, "0")}`;
+        const ctrNombre = document.getElementById("impCtrNombre").value.trim() || `Contrato Preventivo · ${cliNombre}`;
+
+        if (!cliNombre) return ERP.toast("Selecciona o escribe el nombre del Cliente", "warn");
+
+        const mesInicio = document.getElementById("impCtrMesInicio").value || todayISO().slice(0, 7);
+        const diaMes = Math.min(28, Math.max(1, Number(document.getElementById("impCtrDiaMes").value || 1)));
+        const freqTipo = document.getElementById("impCtrFrecuencia").value;
+        const freqMeta = getFreqMeta({ frecuenciaTipo: freqTipo, frecuenciaDias: 45 });
+        const moneda = document.getElementById("impCtrMoneda").value || "UF";
+        const ufHoy = getActiveUF();
+        const globalInp = Math.max(0, Number(document.getElementById("impCtrMontoGlobal").value || 0));
+        const { branches, equipments } = parsedBulkContractPlan;
+        const sumLocalesUF = branches.reduce((a, b) => a + Number(b.montoUF || 0), 0);
+
+        const montoMensualUF = moneda === "UF"
+          ? (globalInp > 0 ? globalInp : Number(sumLocalesUF.toFixed(2)))
+          : Number(((globalInp > 0 ? globalInp : ufToCLP(sumLocalesUF, ufHoy)) / ufHoy).toFixed(2));
+        const montoMensual = moneda === "UF"
+          ? ufToCLP(montoMensualUF, ufHoy)
+          : (globalInp > 0 ? Math.round(globalInp) : ufToCLP(sumLocalesUF, ufHoy));
+
+        try {
+          btn.disabled = true;
+          btn.textContent = "Guardando contrato...";
+
+          // 1) Sincronizar sucursales en SD Clientes si está marcado y el rol tiene permiso
+          let finalCliId = cliObj ? cliObj.id : "";
+          if (document.getElementById("impCtrChkSyncSD").checked) {
+            if (cliObj) {
+              const curExtra = Array.isArray(cliObj.sucursales) ? cliObj.sucursales.filter(s => !s.esMatriz) : [];
+              const merged = [...curExtra];
+              branches.forEach(nb => {
+                if (!merged.some(eb => normKey(eb.nombre) === normKey(nb.nombre))) merged.push(nb);
+              });
+              await ERP.update("sd_clientes", cliObj.id, { sucursales: merged }).catch(() => {});
+            } else {
+              const newCliId = await ERP.add("sd_clientes", {
+                codigo: `CLI-${String(clientesSD.length + 1).padStart(3, "0")}`,
+                rut: "",
+                nombre: cliNombre,
+                giro: "Cliente Contrato Mantención",
+                condPago: "30 días",
+                region: branches[0]?.region || "",
+                comuna: branches[0]?.comuna || "",
+                ciudad: branches[0]?.comuna || "",
+                direccion: branches[0]?.direccion || "",
+                sucursales: branches
+              }).catch(() => "");
+              if (newCliId) finalCliId = newCliId;
+            }
+          }
+
+          // 2) Registrar equipos opcionales si el Excel los traía
+          if (document.getElementById("impCtrChkAddEq").checked && equipments.length) {
+            let eqSeq = 101 + equipos.length;
+            for (const eq of equipments) {
+              const tpl = checklists.find(c => normKey(c.categoria) === normKey(eq.categoria) || normKey(c.nombre).includes(normKey(eq.categoria)));
+              await ERP.add("pm_equipos", {
+                codigo: `EQ-${eqSeq++}`,
+                estado: "Operativo",
+                nombre: eq.nombre,
+                categoria: eq.categoria || "Hornos",
+                energia: "Gas / Eléctrico",
+                modelo: eq.modelo || "",
+                serie: eq.serie || "",
+                clienteId: finalCliId,
+                cliente: cliNombre,
+                sucursalId: eq.sucursalId,
+                sucursalNombre: eq.sucursalNombre,
+                zona: eq.region || "Zona Centro / RM",
+                checklistTemplateId: tpl ? tpl.id : "",
+                checklistTemplateName: tpl ? tpl.nombre : "",
+                checklist: tpl ? normalizeChecklistItems(tpl.items) : [],
+                imagen: ""
+              }).catch(() => {});
+            }
+          }
+
+          // 3) Crear el Contrato en pm_planes
+          const ctrPayload = {
+            modalidad: "contrato",
+            codigo: ctrCodigo,
+            nombre: ctrNombre,
+            moneda,
+            montoMensualUF,
+            valorUFRef: ufHoy,
+            montoMensual,
+            estadoContrato: "Activo",
+            clienteId: finalCliId,
+            cliente: cliNombre,
+            zona: branches[0]?.region || cliObj?.region || "Zona Centro / RM",
+            tipoServicio: "Retail Mantencion",
+            mesInicio,
+            diaMes,
+            frecuenciaTipo: freqTipo,
+            frecuenciaDias: freqMeta.days,
+            autoGenerar: true,
+            ventanaAutoDias: 45,
+            tecnicoId: "",
+            tecnico: "",
+            sucursalesContrato: branches,
+            equipoNombre: `${branches.length} sucursal(es) · Contrato`,
+            checklist: "- Mantención preventiva completa según pauta por equipo\n- Si el local no tiene equipos cargados, registrar en Portal Técnicos",
+            ultimaGeneracion: "",
+            serviciosGeneradosTotal: 0,
+            proximaFecha: getNextContractDateAfterToday({ mesInicio, diaMes, frecuenciaTipo: freqTipo, frecuenciaDias: freqMeta.days })
+          };
+
+          const savedId = await ERP.add("pm_planes", ctrPayload, `Carga masiva Contrato ${ctrCodigo} (${cliNombre} · ${branches.length} sucursales · ${formatUF(montoMensualUF)} = ${ERP.formatCLP(montoMensual)}/mes)`);
+
+          // 4) Generar servicios iniciales si está marcado
+          let genCount = 0;
+          if (document.getElementById("impCtrChkAutoGen").checked && savedId) {
+            genCount = await generateServicesForContract({ id: savedId, ...ctrPayload }, false);
+          }
+
+          closeModal("modalImportContrato");
+          switchTab("planes");
+          ERP.toast(
+            `Contrato ${ctrCodigo} creado con ${branches.length} local(es) (${formatUF(montoMensualUF)} → ${ERP.formatCLP(montoMensual)})${genCount ? ` · ${genCount} OT generadas` : ""}`,
+            "ok"
+          );
+        } catch (err) {
+          alert("Error en carga masiva de contrato:\n" + (err.message || err));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Crear Contrato y Sucursales";
+        }
+      });
+
       document.getElementById("tbodyPlanes").addEventListener("click", async (e) => {
         const btn = e.target.closest("button[data-plan-act]");
         if (!btn) return;
@@ -3304,7 +5200,30 @@
         if (!plan) return;
 
         const act = btn.dataset.planAct;
-        if (act === "edit") openPlanModal(plan);
+        if (act === "edit-ctr") openContratoModal(plan);
+        else if (act === "sync-ctr") {
+          btn.disabled = true;
+          try {
+            const n = await generateServicesForContract(plan, false);
+            ERP.toast(n > 0 ? `${n} servicio(s) generados para ${plan.codigo}` : `${plan.codigo} ya tiene sus servicios de los próximos ${Number(plan.ventanaAutoDias || 45)} días al día`, "ok");
+          } finally { btn.disabled = false; }
+        }
+        else if (act === "cancel-ctr") {
+          if (confirm(`¿Cancelar el contrato ${plan.codigo} (${plan.cliente})?
+Se detendrá inmediatamente la creación automática de futuros servicios. Las OT ya creadas se conservan en el historial.`)) {
+            await ERP.update("pm_planes", plan.id, { estadoContrato: "Cancelado", autoGenerar: false, fechaCancelacion: todayISO() });
+            await ERP.add("erp_audit", { modulo: "PM", refId: plan.codigo, mensaje: `Contrato ${plan.codigo} cancelado (auto-generación detenida)` });
+            ERP.toast(`Contrato ${plan.codigo} cancelado`, "warn");
+          }
+        }
+        else if (act === "reactivate-ctr") {
+          if (confirm(`¿Reactivar el contrato ${plan.codigo} (${plan.cliente}) con generación automática?`)) {
+            await ERP.update("pm_planes", plan.id, { estadoContrato: "Activo", autoGenerar: true });
+            ERP.toast(`Contrato ${plan.codigo} reactivado`, "ok");
+            await generateServicesForContract({ ...plan, estadoContrato: "Activo", autoGenerar: true }, false);
+          }
+        }
+        else if (act === "edit") openPlanModal(plan);
         else if (act === "del") {
           if (confirm(`¿Eliminar el plan preventivo ${plan.codigo}?`)) {
             await ERP.remove("pm_planes", plan.id);
@@ -3316,25 +5235,46 @@
 
           try {
             const otCod = `OT-${1001 + ordenes.length}`;
+            const brEqsGen = !plan.equipoId && plan.sucursalNombre
+              ? getBranchEquipos(plan.cliente, plan.sucursalId, plan.sucursalNombre)
+              : [];
+            const eqLabelGen = plan.equipoId
+              ? (plan.equipoNombre || "Equipo")
+              : brEqsGen.length
+                ? (brEqsGen.length === 1 ? brEqsGen[0].nombre : `${brEqsGen[0].nombre} (+${brEqsGen.length - 1} eq.)`)
+                : "Por relevar en terreno (sin equipos cargados)";
+
             await ERP.add("pm_ordenes", {
               codigo: otCod,
               tipo: "Preventivo",
+              tipoServicio: "Preventivo",
+              planId: plan.id,
               planCodigo: plan.codigo,
-              equipoId: plan.equipoId || "",
-              equipo: plan.equipoNombre,
+              equipoId: plan.equipoId || brEqsGen[0]?.id || "",
+              equipo: eqLabelGen,
+              clienteId: plan.clienteId || "",
               cliente: plan.cliente,
+              sucursalId: plan.sucursalId || "",
+              sucursalNombre: plan.sucursalNombre || "",
               zona: plan.zona || "Zona Centro / RM",
               tecnicoId: plan.tecnicoId || "",
               tecnico: plan.tecnico || "Sin asignar",
+              tecnicos: plan.tecnico ? [plan.tecnico] : [],
+              tecnicoIds: plan.tecnicoId ? [plan.tecnicoId] : [],
               prioridad: "Media",
               estado: "Pendiente",
+              estadoPlanificacion: plan.tecnico ? "Confirmado" : "Pendiente",
               fecha: todayISO(),
+              fechaAsignada: todayISO(),
               horaVisita: "09:00",
+              horaInicio: "09:00",
+              horaTermino: "11:00",
               manoObra: 0,
               costoRepuestos: 0,
               repuestosUsados: [],
-              descripcion: `[${plan.codigo}] ${plan.nombre}\n${plan.checklist || ""}`.trim(),
-              notaDespacho: `Generada automáticamente desde Plan Preventivo ${plan.codigo}`
+              descripcion: `[${plan.codigo}] ${plan.nombre}${plan.sucursalNombre ? " · Local: " + plan.sucursalNombre : ""}\n${plan.checklist || ""}`.trim(),
+              infoServicio: `[${plan.codigo}] ${plan.nombre}${plan.sucursalNombre ? " · Local: " + plan.sucursalNombre : ""}\n${plan.checklist || ""}`.trim(),
+              notaDespacho: `Generada desde Plan Preventivo ${plan.codigo}`
             }, `OT Preventiva ${otCod} generada desde ${plan.codigo}`);
 
             await ERP.update("pm_planes", plan.id, {
@@ -3542,7 +5482,7 @@
         document.getElementById(id).addEventListener("input", renderChecklists);
         document.getElementById(id).addEventListener("change", renderChecklists);
       });
-      ["filterPlanSearch", "filterPlanEstado"].forEach(id => {
+      ["filterPlanSearch", "filterPlanModalidad", "filterPlanEstado"].forEach(id => {
         document.getElementById(id).addEventListener("input", renderPlanes);
         document.getElementById(id).addEventListener("change", renderPlanes);
       });
@@ -3573,9 +5513,14 @@
             PlantillaChecklist: eq.checklistTemplateName || "", PuntosChecklist: normalizeChecklistItems(eq.checklist).length
           })));
         } else if (activeTab === "planes") {
-          ERP.exportCSV(`NEXUS_PlanesMP_PM_${hoy}.csv`, planes.map(p => ({
-            Plan: p.codigo, Rutina: p.nombre, FrecuenciaDias: p.frecuenciaDias, Equipo: p.equipoNombre,
-            Cliente: p.cliente, Zona: p.zona, Tecnico: p.tecnico, UltimaFecha: p.ultimaFecha, ProximaFecha: p.proximaFecha
+          ERP.exportCSV(`NEXUS_Planes_y_Contratos_PM_${hoy}.csv`, planes.map(p => ({
+            Codigo: p.codigo, Modalidad: p.modalidad === "contrato" ? "Contrato" : "Individual",
+            Estado: p.modalidad === "contrato" ? (p.estadoContrato || "Activo") : getPlanStatus(p.proximaFecha).label,
+            Nombre: p.nombre, FrecuenciaDias: p.frecuenciaDias, MesInicio: p.mesInicio || "",
+            Moneda: p.moneda || "CLP", MontoMensualUF: p.montoMensualUF || 0, MontoMensualCLP: getContractMonthlyCLP(p),
+            Sucursales: p.modalidad === "contrato" ? (p.sucursalesContrato || []).length : (p.sucursalNombre || ""),
+            Equipo: p.equipoNombre, Cliente: p.cliente, Zona: p.zona, Tecnico: p.tecnico,
+            UltimaFecha: p.ultimaGeneracion || p.ultimaFecha || "", ProximaFecha: p.proximaFecha
           })));
         } else if (activeTab === "consumos") {
           ERP.exportCSV(`NEXUS_Consumos_PM_${hoy}.csv`, getConsumosRows());
@@ -3596,12 +5541,19 @@
 
       ERP.subscribe("pm_ordenes", (rows) => {
         ordenes = rows;
+        loadedFlags.ordenes = true;
+        tryAutoRunContracts();
         syncExternalLists();
         renderOrdenes();
         renderEquipos();
       });
       ERP.subscribe("pm_equipos", (rows) => {
         equipos = rows;
+        loadedFlags.equipos = true;
+        if (document.getElementById("modalSucEquipos").classList.contains("open")) renderSucEquiposModalList();
+        if (document.getElementById("modalContrato").classList.contains("open")) renderCtrSucursalesList();
+        renderPlanes();
+        tryAutoRunContracts();
         syncExternalLists();
         renderEquipos();
         renderChecklists();
@@ -3615,9 +5567,19 @@
         syncExternalLists();
         renderChecklists();
       });
+      let loadedFlags = { planes: false, ordenes: false, equipos: false };
+      function tryAutoRunContracts() {
+        if (autoContractRanOnce) return;
+        if (loadedFlags.planes && loadedFlags.ordenes && loadedFlags.equipos) {
+          autoContractRanOnce = true;
+          setTimeout(() => runContractAutoGenerator(false), 600);
+        }
+      }
       ERP.subscribe("pm_planes", (rows) => {
         planes = rows;
+        loadedFlags.planes = true;
         renderPlanes();
+        tryAutoRunContracts();
       });
       ERP.subscribe("mm_materiales", (rows) => {
         materialesMM = rows;
