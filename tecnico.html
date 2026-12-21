@@ -1032,6 +1032,9 @@
           </div>
         </div>
 
+        <div id="wNewEqBanner" class="ot-note" style="display:none;border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.1);color:var(--warn);">
+          <strong>Local sin equipos cargados en PM:</strong> agrega los equipos que atiendas hoy (nombre, marca/modelo, N° serie y categoría). Al guardar el informe se registrarán automáticamente en el Parque de Equipos de esta sucursal para próximas visitas del contrato.
+        </div>
         <div id="wEquiposList" style="display:flex;flex-direction:column;gap:11px;"></div>
 
         <div class="m-card">
@@ -1134,6 +1137,10 @@
           <label class="toggle-card" id="wSyncPmWrap" style="display:none;">
             <span>Actualizar <strong>N° Serie, Modelo y Estado</strong> en PM</span>
             <input type="checkbox" id="wSyncPm" checked />
+          </label>
+          <label class="toggle-card" id="wRegNewEqWrap" style="display:none;">
+            <span>Registrar <strong>equipo(s) nuevo(s)</strong> en Parque PM del local</span>
+            <input type="checkbox" id="wRegNewEq" checked />
           </label>
           <label class="toggle-card" id="wCloseOtWrap" style="display:none;">
             <span>Marcar OT vinculada como <strong>Finalizada</strong></span>
@@ -1777,6 +1784,7 @@
         return {
           equipoId: ov.equipoId || "",
           codigoActivo: ov.codigoActivo || "",
+          categoria: ov.categoria || "Hornos",
           nombre: ov.nombre || "",
           modelo: ov.modelo || "",
           serie: ov.serie || "",
@@ -1838,7 +1846,7 @@
 
       function createFreshWizState() {
         return {
-          codigo: "", fecha: todayISO(), otId: "", cliente: "",
+          codigo: "", fecha: todayISO(), otId: "", clienteId: "", cliente: "", sucursalId: "", sucursalNombre: "", zona: "", necesitaRelevamiento: false,
           tecnico: activeTech?.nombre || "", tipoVisita: "Correctivo",
           horaIni: "09:00", horaFin: "10:30",
           equipos: [createEqItem()], repuestosNuevos: [], fotos: ["", "", ""],
@@ -1846,7 +1854,7 @@
           chkSeguridad: true, chkParametros: true, chkMecanica: true,
           chkLimpieza: true, chkPruebaOp: true, chkCapacitacion: true,
           receptor: "", receptorRut: "", satisfaccion: 5,
-          firmaCliente: "", syncPm: true, closeOt: true
+          firmaCliente: "", syncPm: true, registerNewPmEq: true, closeOt: true
         };
       }
 
@@ -2188,37 +2196,92 @@
         return `INF-${base}`;
       }
 
+      function findBranchEquiposForOT(ot) {
+        if (!ot) return [];
+        const cLow = (ot.cliente || "").trim().toLowerCase();
+        const sId = String(ot.sucursalId || "");
+        const sLow = (ot.sucursalNombre || "").trim().toLowerCase();
+
+        // 1) Equipos reales en equiposPM que correspondan a esta sucursal
+        let branchEqs = equiposPM.filter(e => {
+          if (cLow && (e.cliente || "").trim().toLowerCase() !== cLow) return false;
+          if (sId && e.sucursalId && String(e.sucursalId) === sId) return true;
+          if (sLow && e.sucursalNombre && (e.sucursalNombre || "").trim().toLowerCase() === sLow) return true;
+          if (sId === "MATRIZ" && !e.sucursalId && !e.sucursalNombre) return true;
+          return false;
+        });
+
+        // 2) Fallback: si la OT trae lista equiposContrato con IDs
+        if (!branchEqs.length && Array.isArray(ot.equiposContrato) && ot.equiposContrato.length) {
+          const ids = new Set(ot.equiposContrato.map(x => String(x.equipoId || "")).filter(Boolean));
+          branchEqs = equiposPM.filter(e => ids.has(String(e.id)));
+        }
+        return branchEqs;
+      }
+
       function startReportFromOT(ot) {
         editingInfId = "";
         editingQueueTxId = "";
         const savedStart = localStorage.getItem("nexus_ot_start_" + ot.id);
-        const linkedPM = ot.equipoId
-          ? equiposPM.find(e => String(e.id) === String(ot.equipoId))
-          : equiposPM.find(e => (e.cliente || "").toLowerCase() === (ot.cliente || "").toLowerCase() && (ot.equipo || "").toLowerCase().includes((e.nombre || "").toLowerCase()));
-        const rChk = resolvePmChecklist(linkedPM);
+        const repText = Array.isArray(ot.repuestosUsados) && ot.repuestosUsados.length
+          ? "Repuestos en OT:\n" + ot.repuestosUsados.map(r => `- ${r.cantidad}x ${r.nombre} (${r.codigo})`).join("\n")
+          : "";
 
         wiz = createFreshWizState();
         wiz.codigo = generateNextFolio();
         wiz.otId = ot.id;
+        wiz.clienteId = ot.clienteId || "";
         wiz.cliente = ot.cliente || "";
+        wiz.sucursalId = ot.sucursalId || "";
+        wiz.sucursalNombre = ot.sucursalNombre || "";
+        wiz.zona = ot.zona || ot.region || "";
         wiz.tecnico = activeTech?.nombre || (isOtUnassigned(ot) ? "" : (ot.tecnico || ""));
         wiz.tipoVisita = ot.tipoServicio || ot.tipo || "Correctivo";
         wiz.horaIni = savedStart || ot.horaInicio || ot.horaVisita || nowTimeHHMM();
         wiz.horaFin = ot.horaTermino || nowTimeHHMM();
-        wiz.equipos = [createEqItem({
-          equipoId: linkedPM ? linkedPM.id : (ot.equipoId || ""),
-          codigoActivo: linkedPM ? (linkedPM.codigo || "") : "",
-          nombre: linkedPM ? (linkedPM.nombre || ot.equipo || "") : (ot.equipo || ""),
-          modelo: linkedPM ? (linkedPM.modelo || "") : "",
-          serie: linkedPM ? (linkedPM.serie || "") : "",
-          estado: "Operativo",
-          diagnostico: ot.infoServicio || ot.descripcion || "",
-          trabajos: Array.isArray(ot.repuestosUsados) && ot.repuestosUsados.length
-            ? "Repuestos en OT:\n" + ot.repuestosUsados.map(r => `- ${r.cantidad}x ${r.nombre} (${r.codigo})`).join("\n")
-            : "",
-          checklistTemplateName: rChk.templateName,
-          checklist: rChk.items
-        })];
+
+        const isContractOrBranch = Boolean(ot.planId || ot.planCodigo || ot.sucursalId || ot.sucursalNombre);
+        const branchEqs = isContractOrBranch ? findBranchEquiposForOT(ot) : [];
+
+        if (branchEqs.length) {
+          wiz.necesitaRelevamiento = false;
+          wiz.equipos = branchEqs.map((pmEq, idx) => {
+            const rChk = resolvePmChecklist(pmEq);
+            return createEqItem({
+              equipoId: pmEq.id,
+              codigoActivo: pmEq.codigo || "",
+              categoria: pmEq.categoria || "Hornos",
+              nombre: pmEq.nombre || "",
+              modelo: pmEq.modelo || "",
+              serie: pmEq.serie || "",
+              estado: pmEq.estado === "Fuera de Servicio" ? "Fuera de Servicio" : "Operativo",
+              diagnostico: idx === 0 ? (ot.infoServicio || ot.descripcion || "") : "",
+              trabajos: idx === 0 ? repText : "",
+              checklistTemplateName: rChk.templateName,
+              checklist: rChk.items
+            });
+          });
+        } else {
+          const isPlaceholder = String(ot.equipo || "").toLowerCase().includes("por relevar") || String(ot.equipo || "").toLowerCase().includes("sin equipos");
+          const linkedPM = (!isPlaceholder && ot.equipoId)
+            ? equiposPM.find(e => String(e.id) === String(ot.equipoId))
+            : (!isPlaceholder ? equiposPM.find(e => (e.cliente || "").toLowerCase() === (ot.cliente || "").toLowerCase() && (ot.equipo || "").toLowerCase().includes((e.nombre || "").toLowerCase())) : null);
+          const rChk = resolvePmChecklist(linkedPM);
+          wiz.necesitaRelevamiento = isPlaceholder || (isContractOrBranch && !linkedPM);
+          wiz.equipos = [createEqItem({
+            equipoId: linkedPM ? linkedPM.id : (isPlaceholder ? "" : (ot.equipoId || "")),
+            codigoActivo: linkedPM ? (linkedPM.codigo || "") : "",
+            categoria: linkedPM ? (linkedPM.categoria || "Hornos") : "Hornos",
+            nombre: linkedPM ? (linkedPM.nombre || "") : (isPlaceholder ? "" : (ot.equipo || "")),
+            modelo: linkedPM ? (linkedPM.modelo || "") : "",
+            serie: linkedPM ? (linkedPM.serie || "") : "",
+            estado: "Operativo",
+            diagnostico: ot.infoServicio || ot.descripcion || "",
+            trabajos: repText,
+            checklistTemplateName: rChk.templateName,
+            checklist: rChk.items
+          })];
+        }
         openEqIndex = 0;
         wizStep = 1;
         saveDraft(true);
@@ -2421,8 +2484,13 @@
         document.querySelectorAll("#wStarsRow .star-btn").forEach(b => b.classList.toggle("lit", Number(b.dataset.star) <= Number(wiz.satisfaccion || 5)));
 
         const hasLinkedPm = wiz.equipos.some(e => Boolean(e.equipoId));
+        const hasNewManualEq = wiz.equipos.some(e => !e.equipoId && (e.nombre || "").trim().length > 0);
         document.getElementById("wSyncPmWrap").style.display = hasLinkedPm ? "flex" : "none";
         document.getElementById("wSyncPm").checked = Boolean(wiz.syncPm);
+        document.getElementById("wRegNewEqWrap").style.display = hasNewManualEq ? "flex" : "none";
+        document.getElementById("wRegNewEq").checked = wiz.registerNewPmEq !== false;
+        const relBan = document.getElementById("wNewEqBanner");
+        if (relBan) relBan.style.display = (wiz.necesitaRelevamiento && !hasLinkedPm) ? "block" : "none";
 
         const otObj = ordenesPM.find(o => String(o.id) === String(wiz.otId));
         document.getElementById("wCloseOtWrap").style.display = (otObj && otObj.estado !== "Finalizada" && !editingInfId) ? "flex" : "none";
@@ -2452,9 +2520,18 @@
               </button>
               <div class="eq-acc-body">
                 <div class="m-field">
-                  <label>Nombre / Tipo de Equipo *</label>
+                  <label>Nombre / Tipo de Equipo * ${!eq.equipoId ? `<span class="mini-tag warn" style="margin-left:5px;">Nuevo en PM</span>` : ""}</label>
                   <input type="text" class="m-input" data-ef="nombre" data-idx="${idx}" value="${ERP.esc(eq.nombre)}" placeholder="Ej: Horno Rotativo Zucchelli #02" />
                 </div>
+                ${!eq.equipoId ? `
+                <div class="m-field">
+                  <label>Categoría del Equipo (para Parque PM)</label>
+                  <select class="m-select" data-ef="categoria" data-idx="${idx}">
+                    ${["Hornos", "Amasadoras / Sobadoras", "Fermentadoras", "Refrigeración", "Cocina / Freidoras", "General"].map(cat =>
+                      `<option value="${cat}" ${(eq.categoria || "Hornos") === cat ? "selected" : ""}>${cat}</option>`
+                    ).join("")}
+                  </select>
+                </div>` : ""}
                 <div class="grid-2-m">
                   <div class="m-field">
                     <label>Marca / Modelo</label>
@@ -2857,6 +2934,14 @@
       });
 
       const eqBox = document.getElementById("wEquiposList");
+      eqBox.addEventListener("change", (e) => {
+        const el = e.target.closest("select[data-ef]");
+        if (!el) return;
+        const i = Number(el.dataset.idx);
+        if (!wiz.equipos[i]) return;
+        wiz.equipos[i][el.dataset.ef] = el.value;
+        saveDraft();
+      });
       eqBox.addEventListener("input", (e) => {
         const note = e.target.closest("[data-chk-note]");
         if (note) {
@@ -3006,7 +3091,7 @@
           document.getElementById("wRecomendaciones").value = val;
         });
       });
-      const chkIds = { wChkSeguridad: "chkSeguridad", wChkParametros: "chkParametros", wChkMecanica: "chkMecanica", wChkLimpieza: "chkLimpieza", wChkPruebaOp: "chkPruebaOp", wChkCapacitacion: "chkCapacitacion", wSyncPm: "syncPm", wCloseOt: "closeOt" };
+      const chkIds = { wChkSeguridad: "chkSeguridad", wChkParametros: "chkParametros", wChkMecanica: "chkMecanica", wChkLimpieza: "chkLimpieza", wChkPruebaOp: "chkPruebaOp", wChkCapacitacion: "chkCapacitacion", wSyncPm: "syncPm", wRegNewEq: "registerNewPmEq", wCloseOt: "closeOt" };
       Object.entries(chkIds).forEach(([id, key]) => {
         document.getElementById(id).addEventListener("change", (e) => { wiz[key] = e.target.checked; saveDraft(true); });
       });
@@ -3039,6 +3124,7 @@
         const cleanEq = wiz.equipos.map(eq => ({
           equipoId: eq.equipoId || "",
           codigoActivo: (eq.codigoActivo || "").trim().toUpperCase(),
+          categoria: (eq.categoria || "Hornos").trim(),
           nombre: (eq.nombre || "").trim(),
           modelo: (eq.modelo || "").trim(),
           serie: (eq.serie || "").trim().toUpperCase(),
@@ -3092,7 +3178,11 @@
             fecha: wiz.fecha || todayISO(),
             otId: ot ? ot.id : (wiz.otId || ""),
             refOT: ot ? ot.codigo : "Directo",
+            clienteId: wiz.clienteId || (ot ? (ot.clienteId || "") : ""),
             cliente: wiz.cliente.trim(),
+            sucursalId: wiz.sucursalId || (ot ? (ot.sucursalId || "") : ""),
+            sucursalNombre: wiz.sucursalNombre || (ot ? (ot.sucursalNombre || "") : ""),
+            zona: wiz.zona || (ot ? (ot.zona || ot.region || "") : ""),
             equipo: eqSummary,
             equiposCount: cleanEq.length,
             equipos: cleanEq,
@@ -3123,6 +3213,7 @@
           cleanEq,
           parts,
           syncPm: Boolean(wiz.syncPm),
+          registerNewPmEq: wiz.registerNewPmEq !== false,
           closeOt: Boolean(wiz.closeOt),
           editId: editingInfId || ""
         };
@@ -3146,8 +3237,35 @@
             let savedId = job.editId || "";
             if (job.editId) await ERP.update("cs_informes", job.editId, job.payload);
             else savedId = await ERP.add("cs_informes", job.payload, `Informe móvil ${job.payload.codigo} emitido (${job.payload.cliente})`);
+            if (job.registerNewPmEq !== false) {
+              let eqIdx = 0;
+              for (const eq of (job.cleanEq || [])) {
+                if (eq.equipoId || !eq.nombre) continue;
+                const eqCod = eq.codigoActivo || `EQ-${101 + equiposPM.length + (++eqIdx)}`;
+                await ERP.add("pm_equipos", {
+                  codigo: eqCod,
+                  estado: eq.estado === "Fuera de Servicio" ? "Fuera de Servicio" : eq.estado === "En Espera Repuesto" ? "En Mantención" : "Operativo",
+                  nombre: eq.nombre,
+                  categoria: eq.categoria || "Hornos",
+                  energia: "Gas / Eléctrico",
+                  modelo: eq.modelo || "",
+                  serie: eq.serie || "",
+                  clienteId: job.payload.clienteId || "",
+                  cliente: job.payload.cliente || "",
+                  sucursalId: job.payload.sucursalId || "",
+                  sucursalNombre: job.payload.sucursalNombre || "",
+                  zona: job.payload.zona || "Zona Centro / RM",
+                  checklistTemplateName: eq.checklistTemplateName || "",
+                  checklist: Array.isArray(eq.checklist) ? eq.checklist.map(c => ({ texto: c.texto, critico: Boolean(c.critico) })) : [],
+                  registradoPorTecnico: true,
+                  registradoEnInforme: job.payload.codigo,
+                  imagen: ""
+                }).catch(() => {});
+              }
+            }
             if (job.payload.otId) {
               const otPatch = { tieneInforme: true, ultimoInformeId: savedId, ultimoInformeCodigo: job.payload.codigo };
+              if (job.payload.equipo) otPatch.equipo = job.payload.equipo;
               if (job.closeOt) { otPatch.estado = "Finalizada"; otPatch.estadoPlanificacion = "Ejecutado"; }
               await ERP.update("pm_ordenes", job.payload.otId, otPatch).catch(() => {});
             }
@@ -3257,14 +3375,54 @@
           }
         }
 
-        if (job.syncPm && !flags.pmSynced) {
-          for (const eq of job.cleanEq) {
-            if (!eq.equipoId) continue;
+        if ((job.syncPm || job.registerNewPmEq !== false) && !flags.pmSynced) {
+          let newSeq = 0;
+          for (let i = 0; i < job.cleanEq.length; i++) {
+            const eq = job.cleanEq[i];
             const pmEst = eq.estado === "Fuera de Servicio" ? "Fuera de Servicio" : eq.estado === "En Espera Repuesto" ? "En Mantención" : "Operativo";
-            const patch = { estado: pmEst, updatedAt: new Date().toISOString() };
-            if (eq.serie) patch.serie = eq.serie;
-            if (eq.modelo) patch.modelo = eq.modelo;
-            await withTimeout(db.collection("pm_equipos").doc(String(eq.equipoId)).update(patch), 8000).catch(() => {});
+            if (eq.equipoId && job.syncPm) {
+              const patch = { estado: pmEst, updatedAt: new Date().toISOString() };
+              if (eq.serie) patch.serie = eq.serie;
+              if (eq.modelo) patch.modelo = eq.modelo;
+              await withTimeout(db.collection("pm_equipos").doc(String(eq.equipoId)).update(patch), 8000).catch(() => {});
+            } else if (!eq.equipoId && job.registerNewPmEq !== false && eq.nombre) {
+              // Alta automática e idempotente de equipo relevado en terreno para esta sucursal
+              newSeq++;
+              const newEqId = `eq_mob_${job.txId}_${i}`;
+              const eqCod = eq.codigoActivo || `EQ-${101 + equiposPM.length + newSeq}`;
+              const newEqRec = {
+                codigo: eqCod,
+                estado: pmEst,
+                nombre: eq.nombre,
+                categoria: eq.categoria || "Hornos",
+                energia: "Gas / Eléctrico",
+                modelo: eq.modelo || "",
+                serie: eq.serie || "",
+                clienteId: job.payload.clienteId || "",
+                cliente: job.payload.cliente || "",
+                sucursalId: job.payload.sucursalId || "",
+                sucursalNombre: job.payload.sucursalNombre || "",
+                zona: job.payload.zona || "Zona Centro / RM",
+                checklistTemplateName: eq.checklistTemplateName || "",
+                checklist: Array.isArray(eq.checklist) ? eq.checklist.map(c => ({ texto: c.texto, critico: Boolean(c.critico) })) : [],
+                registradoPorTecnico: true,
+                registradoEnInforme: job.payload.codigo,
+                creadoPorUid: authUser?.uid || "",
+                creadoPorEmail: authUser?.email || "",
+                creadoPorNombre: authUser?.nombre || job.payload.tecnico || "",
+                imagen: "",
+                createdAt: job.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+              };
+              await withTimeout(db.collection("pm_equipos").doc(newEqId).set(newEqRec, { merge: true }), 9000).catch(() => {});
+            }
+          }
+          // Actualizar resumen de equipo en la OT si antes estaba "Por relevar"
+          if (job.payload.otId && job.payload.equipo) {
+            await withTimeout(db.collection("pm_ordenes").doc(String(job.payload.otId)).update({
+              equipo: job.payload.equipo,
+              updatedAt: new Date().toISOString()
+            }), 8000).catch(() => {});
           }
           flags.pmSynced = true;
           await persistJobProgress(job);
